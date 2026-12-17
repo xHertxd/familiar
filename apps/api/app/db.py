@@ -21,6 +21,8 @@ def init_pool() -> None:
             conninfo=settings.database_url,
             min_size=1,
             max_size=10,
+            max_idle=120,
+            check=ConnectionPool.check_connection,
             kwargs={"row_factory": dict_row, "prepare_threshold": None},
             open=True,
         )
