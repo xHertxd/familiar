@@ -33,13 +33,14 @@ FAMILIAR is **not** a medical diagnostic tool, does **not** claim to restore mem
 - **Single-Frame Capture (`WhoIsThisScanner.tsx`):** Captures one frame only on deliberate patient tap (or photo select) and discards raw frames immediately after inference.
 - **Strict 3+2 Result States:** `MATCH` (passes `T_MATCH` and `T_MARGIN`), `UNKNOWN`, `UNCERTAIN` (narrow margin or multiple faces), `NO_FACE`, `POOR_QUALITY`. Never guesses identity.
 
-### 4. Familiar Voices (Approved Family Recordings)
-- Caregiver browser microphone recorder (`MediaRecorder`) and audio file upload to private Supabase Storage (`familiar-media`) with short-lived signed URLs + delete.
-- Patient player (`/patient`, `/patient/voices`) explicitly labels every clip as **"Recorded voice message"**, never auto-plays, and provides **Play**, **Pause**, **Resume**, **Stop**, and **Volume** controls.
+- **Familiar Voices & Remote Drop-Ins:**
+  - Caregiver browser microphone recorder (`MediaRecorder`) and audio file upload to private Supabase Storage (`familiar-media`) with short-lived signed URLs + delete.
+  - **Immediate Screen Drop-Ins (`POST /caregiver/recordings/{id}/dropin` / `is_dropin=true`):** Caregivers anywhere can push a voice message immediately to the patient's screen—Patient Mode polls every 5s and displays a full-screen overlay (`"Voice message from <name>"` + giant **Play** button + small **ignore** link), explicitly badged as *"Recorded voice message"*.
+  - Patient player (`/patient`, `/patient/voices`) explicitly labels every clip as **"Recorded voice message"**, never auto-plays, and provides **Play**, **Pause**, **Resume**, **Stop**, and **Volume** controls.
 
 ### 5. Daily Reminders & Routine Tracking
 - Caregiver create, edit, pause/resume, and archive reminders (`once`, `daily`, `weekdays`, `weekends`, `weekly` with `days_of_week`) + recent patient event history.
-- Patient Today's Routine & Next Due Reminder banner (`/patient`, `/patient/reminders`) with **"Got it"** (`acknowledged`) and **"Dismiss"** (`dismissed`) using UUID `client_event_id` idempotency (`acknowledged` never means medication intake).
+- **Permanent Urgency-Colored Reminders Sidebar (`RemindersSidebar.tsx`):** Always visible in Patient Mode without clicking a separate tab—due/medicine reminders **flash red** until acknowledged (**"Got it"**), upcoming soon show **amber**, later today show **sky blue**, and acknowledged/dismissed reminders turn **calm green** (using UUID `client_event_id` idempotency; `acknowledged` never means medication intake).
 
 ### 6. Constrained Bilingual Voice Assistant (English + Hindi)
 - Push-to-talk audio clip (Groq `whisper-large-v3-turbo`), typed command box, and quick-tap chips (`POST /api/v1/patient/voice`).

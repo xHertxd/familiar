@@ -23,7 +23,7 @@ Never deviate from these without explicitly updating them first and noting it in
 ## 3. Local Dev & Verification Commands
 - **Backend (`apps/api`, Python 3.11 via `uv`):**
   - Install/sync: `cd apps/api && uv sync --extra dev`
-  - Run server: `cd apps/api && .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000`
+  - Run server: `cd apps/api && .\.venv\Scripts\uvicorn.exe app.main:app --reload --reload-dir app --port 8000`
   - Run tests: `cd apps/api && .\.venv\Scripts\python.exe -m pytest -v`
 - **Frontend (`apps/web`, Next.js + TS + Tailwind):**
   - Install: `cd apps/web && npm install`

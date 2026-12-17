@@ -16,7 +16,8 @@
 - [x] **Patient Mode & Voice AI (`apps/api/app/routers/patient.py`, `app/services/reminders.py`, `app/services/voice.py`):**
   - `/patient/profile`, `/patient/people` (strips `private_notes`), `/patient/recordings` (`"Recorded voice message"`), `/patient/reminders` + `client_event_id` idempotent events, `/patient/help-request`, `/patient/recognition`, and `/patient/voice` (Groq Whisper STT + constrained LLM + deterministic fallback).
 - [x] **Frontend & Offline PWA (`apps/web`):**
-  - `/`, `/how-to-use`, `/login` (Caregiver login+signup; Patient Device login-only), `/caregiver` (+ `/caregiver/people` alias, edit patient/reminder/contact, webcam face enrolment, mic recorder, WebAuthn registration, offline guard), `/patient` (+ `/patient/voices` & `/patient/reminders` aliases, Pause/Resume/Stop/Volume, Read Aloud + Stop Speaking, biometric unlock, `Who is this?` single-frame scanner, Help confirmation modal).
+  - `/`, `/how-to-use`, `/login` (Caregiver login+signup; Patient Device login-only), `/caregiver` (+ `/caregiver/people` alias, edit patient/reminder/contact, webcam face enrolment, mic recorder + remote Drop-In sender, WebAuthn registration, offline guard), `/patient` (+ `/patient/voices` & `/patient/reminders` aliases, permanent urgency-colored Reminders Sidebar with flashing-red medicine/due alerts, full-screen Caregiver Voice Drop-In overlay with Play/ignore, 5s live sync, Pause/Resume/Stop/Volume, Read Aloud + Stop Speaking, biometric unlock, `Who is this?` single-frame scanner, Help confirmation modal).
+  - Cloudflare Workers static export config (`wrangler.jsonc` + `output: "export"`).
   - Installable PWA manifest (`/manifest.webmanifest`), Service Worker (`public/sw.js`), IndexedDB snapshot cache, IndexedDB audio blob cache, and offline reminder outbox.
 - [x] `apps/api` tests passing (`12/12` in `tests/test_foundation.py` & `tests/test_caregiver_and_patient.py`)
 - [x] `apps/web` production build passing (`npm run build`)
