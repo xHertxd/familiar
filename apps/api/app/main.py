@@ -1,5 +1,7 @@
 from contextlib import asynccontextmanager
 import logging
+import os
+import threading
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -7,6 +9,7 @@ from fastapi.responses import JSONResponse
 from app.config import get_settings
 from app.db import close_pool, init_pool
 from app.routers import auth, caregiver, health, patient
+from app.services.face import _get_face_app
 
 logging.basicConfig(
     level=logging.INFO,
@@ -14,9 +17,19 @@ logging.basicConfig(
 )
 
 
+def _warmup_face_async() -> None:
+    try:
+        _get_face_app()
+        logging.getLogger(__name__).info("Face recognition model warmed up.")
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Face model warmup deferred: %s", exc)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_pool()
+    if not os.environ.get("PYTEST_CURRENT_TEST"):
+        threading.Thread(target=_warmup_face_async, daemon=True).start()
     try:
         yield
     finally:

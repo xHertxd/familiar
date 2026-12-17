@@ -187,7 +187,38 @@ def list_patient_recordings(
     target_patient_id = resolve_patient_scope(ctx, patient_id)
     with get_conn() as conn:
         _, recordings = _load_patient_people_and_recordings(conn, target_patient_id)
-    return {"recordings": recordings}
+        dropin_row = conn.execute(
+            """
+            SELECT ae.id, ae.resource_id, ae.change_summary, ae.created_at,
+                   r.title, r.storage_path, pp.display_name AS person_name
+            FROM audit_events ae
+            JOIN recordings r ON r.id = ae.resource_id
+            LEFT JOIN person_profiles pp ON pp.id = r.person_profile_id AND pp.is_active = true
+            WHERE ae.patient_id = %s
+              AND ae.action = 'dropin_sent'
+              AND ae.resource_type = 'recording'
+              AND ae.created_at >= now() - interval '15 minutes'
+              AND r.is_active = true
+            ORDER BY ae.created_at DESC
+            LIMIT 1
+            """,
+            (target_patient_id,),
+        ).fetchone()
+
+    latest_dropin = None
+    if dropin_row:
+        summary = dropin_row.get("change_summary") or {}
+        sender = summary.get("sender_name") or dropin_row.get("person_name") or "Caregiver"
+        latest_dropin = {
+            "id": str(dropin_row["id"]),
+            "recording_id": str(dropin_row["resource_id"]),
+            "title": dropin_row["title"],
+            "sender_name": sender,
+            "label": "Recorded voice message",
+            "playback_url": _safe_signed_url(dropin_row["storage_path"]),
+            "created_at": dropin_row["created_at"].isoformat(),
+        }
+    return {"recordings": recordings, "latest_dropin": latest_dropin}
 
 
 @router.get("/reminders")

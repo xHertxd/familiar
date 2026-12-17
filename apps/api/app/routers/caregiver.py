@@ -559,7 +559,7 @@ async def enrol_person_faces(
                     person_profile_id, patient_id, embedding, model_version,
                     detector_score, quality_metrics, created_by
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s::double precision[], %s, %s, %s, %s)
                 RETURNING id
                 """,
                 (
@@ -657,6 +657,8 @@ async def upload_recording(
     title: str = Form(..., min_length=1, max_length=160),
     person_profile_id: UUID | None = Form(default=None),
     duration_seconds: int | None = Form(default=None, ge=0, le=600),
+    is_dropin: bool = Form(default=False),
+    sender_name: str | None = Form(default=None, max_length=120),
     file: UploadFile = File(...),
     ctx: AuthContext = Depends(require_caregiver),
 ) -> dict:
@@ -677,10 +679,11 @@ async def upload_recording(
             detail="Audio recording must be 15 MB or smaller.",
         )
 
+    linked_person_name: str | None = None
     if person_profile_id is not None:
         with get_conn() as conn:
             owner_check = conn.execute(
-                "SELECT 1 FROM person_profiles WHERE id = %s AND patient_id = %s",
+                "SELECT display_name FROM person_profiles WHERE id = %s AND patient_id = %s",
                 (person_profile_id, patient_id),
             ).fetchone()
             if not owner_check:
@@ -688,6 +691,7 @@ async def upload_recording(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Linked person profile does not belong to this patient.",
                 )
+            linked_person_name = owner_check["display_name"]
 
     ext = Path(file.filename or "").suffix.lower() or {
         "audio/webm": ".webm",
@@ -705,6 +709,8 @@ async def upload_recording(
         stored_path = storage_service.upload_bytes(object_path, audio_bytes, mime)
     except StorageError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+    resolved_sender = (sender_name or "").strip() or linked_person_name or "Caregiver"
 
     with get_conn() as conn:
         rec = conn.execute(
@@ -736,9 +742,52 @@ async def upload_recording(
             resource_id=rec["id"],
             change_summary={"title": rec["title"], "mime_type": mime},
         )
+        if is_dropin:
+            record_audit_event(
+                conn,
+                patient_id=patient_id,
+                actor_id=ctx.user_id,
+                action="dropin_sent",
+                resource_type="recording",
+                resource_id=rec["id"],
+                change_summary={"title": rec["title"], "sender_name": resolved_sender},
+            )
 
     rec["playback_url"] = _safe_signed_url(rec["storage_path"])
     return {"recording": rec}
+
+
+@router.post("/recordings/{recording_id}/dropin")
+def send_recording_dropin(
+    recording_id: UUID,
+    sender_name: str | None = Form(default=None, max_length=120),
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    """Broadcast an existing recording as an immediate full-screen drop-in on the patient device."""
+    with get_conn() as conn:
+        rec = conn.execute(
+            """
+            SELECT r.id, r.patient_id, r.title, pp.display_name AS person_name
+            FROM recordings r
+            LEFT JOIN person_profiles pp ON pp.id = r.person_profile_id
+            WHERE r.id = %s AND r.is_active = true
+            """,
+            (recording_id,),
+        ).fetchone()
+        if not rec:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recording not found.")
+        verify_caregiver_patient_access(ctx, rec["patient_id"])
+        resolved_sender = (sender_name or "").strip() or rec.get("person_name") or "Caregiver"
+        record_audit_event(
+            conn,
+            patient_id=rec["patient_id"],
+            actor_id=ctx.user_id,
+            action="dropin_sent",
+            resource_type="recording",
+            resource_id=rec["id"],
+            change_summary={"title": rec["title"], "sender_name": resolved_sender},
+        )
+    return {"ok": True, "sender_name": resolved_sender}
 
 
 @router.delete("/recordings/{recording_id}")

@@ -96,7 +96,7 @@ def analyze_single_face_frame(
         "det_score": round(det_score, 3),
     }
 
-    if brightness < 35.0:
+    if brightness < 20.0:
         return FaceAnalysisResult(
             state="POOR_QUALITY",
             reason="Lighting is too dim. Move toward a brighter light and try again.",
@@ -104,7 +104,7 @@ def analyze_single_face_frame(
             detector_score=det_score,
             quality_metrics=metrics,
         )
-    if blur_var < 25.0:
+    if blur_var < 8.0:
         return FaceAnalysisResult(
             state="POOR_QUALITY",
             reason="The photo looks blurry. Hold the camera steady and try again.",
