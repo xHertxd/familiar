@@ -144,8 +144,9 @@ export default function LoginPage() {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-12">
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
         <div className="flex items-center justify-between">
-          <Link href="/" className="text-sm font-medium text-teal-700 hover:underline">
-            ← Home
+          <Link href="/" className="flex items-center gap-2 text-sm font-semibold text-teal-700 hover:underline">
+            <img src="/logo.png" alt="FAMILIAR logo" className="h-7 w-7 rounded-lg" />
+            <span>FAMILIAR</span>
           </Link>
           <Link href="/how-to-use" className="text-sm text-slate-600 hover:underline">
             How to Use

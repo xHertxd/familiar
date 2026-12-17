@@ -606,13 +606,16 @@ export default function PatientHomePage() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-5 py-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-teal-700">
-            FAMILIAR · {copy.modeTag} · {isOnline ? copy.syncLive : copy.syncOffline}
-          </p>
-          <h1 className={`${headingScaleCls} font-bold text-slate-900`}>
-            {profile ? copy.greetingTitle(profile.patient.display_name) : "Hello"}
-          </h1>
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="FAMILIAR logo" className="h-11 w-11 rounded-xl shadow-sm" />
+          <div>
+            <p className="text-sm font-semibold text-teal-700">
+              FAMILIAR · {copy.modeTag} · {isOnline ? copy.syncLive : copy.syncOffline}
+            </p>
+            <h1 className={`${headingScaleCls} font-bold text-slate-900`}>
+              {profile ? copy.greetingTitle(profile.patient.display_name) : "Hello"}
+            </h1>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isSpeaking && (

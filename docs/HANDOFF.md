@@ -16,7 +16,7 @@
 - [x] **Patient Mode, Hindi Localization, SSE Push & Voice AI (`apps/api/app/routers/patient.py`, `app/events.py`, `apps/web/src/lib/i18n.ts`):**
   - `/patient/stream` Server-Sent Events live push (`fetch` stream with 15s polling safety net), full English (`en`) & Hindi (`hi`) Patient Mode localization (`i18n.ts`), `RemindersSidebar` gentle Web Audio chime & 10-minute Snooze button, `/patient/profile`, `/patient/people` (strips `private_notes`), `/patient/recordings`, `/patient/reminders` + `client_event_id` idempotent events, `/patient/help-request`, `/patient/recognition`, and `/patient/voice`.
 - [x] **Frontend & Offline PWA (`apps/web`):**
-  - Custom FAMILIAR favicon & app icons (`src/app/favicon.ico`, `src/app/icon.svg`, `src/app/apple-icon.png`, `public/icon-192.png`, `public/icon-512.png`), `/manifest.webmanifest`, Service Worker (`public/sw.js`), IndexedDB snapshot/audio/outbox offline cache, Cloudflare Workers static export (`wrangler.jsonc` + `output: "export"`).
+  - Custom FAMILIAR logo & app icons (`src/app/favicon.ico`, `src/app/icon.png`, `src/app/apple-icon.png`, `public/logo.png`, `public/icon-192.png`, `public/icon-512.png`), `/manifest.webmanifest`, Service Worker (`public/sw.js`), IndexedDB snapshot/audio/outbox offline cache, Cloudflare Workers static export (`wrangler.jsonc` + `output: "export"`).
 - [x] `apps/api` tests passing (`17/17` in `tests/test_foundation.py`, `tests/test_caregiver_and_patient.py`, `tests/test_improvements.py`)
 - [x] `apps/web` production build passing (`npm run build`)
 - [x] Summary updated in `Familiar.md`

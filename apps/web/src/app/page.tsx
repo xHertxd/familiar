@@ -28,9 +28,12 @@ export default function HomePage() {
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8 px-6 py-12">
       <header className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-semibold uppercase tracking-wider text-teal-700">
-            FAMILIAR (Memocare)
-          </p>
+          <div className="flex items-center gap-3">
+            <img src="/logo.png" alt="FAMILIAR logo" className="h-10 w-10 rounded-xl shadow-sm" />
+            <p className="text-sm font-semibold uppercase tracking-wider text-teal-700">
+              FAMILIAR (Memocare)
+            </p>
+          </div>
           <Link
             href="/how-to-use"
             className="rounded-full border border-teal-200 bg-teal-50 px-4 py-1.5 text-sm font-semibold text-teal-800 hover:bg-teal-100"

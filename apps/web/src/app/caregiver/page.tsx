@@ -343,13 +343,16 @@ export default function CaregiverPage() {
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-6 py-8">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-            Caregiver Portal
-          </p>
-          <h1 className="text-2xl font-bold text-slate-900">
-            {activePatient ? `Managing ${activePatient.display_name}` : "Caregiver Dashboard"}
-          </h1>
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="FAMILIAR logo" className="h-10 w-10 rounded-xl shadow-sm" />
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+              Caregiver Portal
+            </p>
+            <h1 className="text-2xl font-bold text-slate-900">
+              {activePatient ? `Managing ${activePatient.display_name}` : "Caregiver Dashboard"}
+            </h1>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
