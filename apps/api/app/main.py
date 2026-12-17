@@ -28,7 +28,7 @@ def _warmup_face_async() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_pool()
-    if not os.environ.get("PYTEST_CURRENT_TEST"):
+    if settings.face_warmup_on_start and not os.environ.get("PYTEST_CURRENT_TEST"):
         threading.Thread(target=_warmup_face_async, daemon=True).start()
     try:
         yield

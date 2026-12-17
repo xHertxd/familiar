@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     face_model_name: str = "buffalo_sc"
     face_match_threshold: float = 0.45
     face_margin_threshold: float = 0.08
+    face_warmup_on_start: bool = True
 
     caregiver_unlock_ttl_minutes: int = 30
     patient_session_ttl_hours: int = 24 * 7

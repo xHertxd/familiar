@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: familiar-api
+    runtime: docker
+    dockerfilePath: apps/api/Dockerfile
+    dockerContext: apps/api
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: STORAGE_BACKEND
+        value: supabase
+      - key: SUPABASE_STORAGE_BUCKET
+        value: familiar-media
+      - key: FACE_MODEL_NAME
+        value: buffalo_sc
+      - key: FACE_MATCH_THRESHOLD
+        value: "0.45"
+      - key: FACE_MARGIN_THRESHOLD
+        value: "0.08"
+      - key: FACE_WARMUP_ON_START
+        value: "false"
+      - key: GROQ_STT_MODEL
+        value: whisper-large-v3-turbo
+      - key: GROQ_LLM_MODEL
+        value: openai/gpt-oss-20b
+      - key: APP_SECRET_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false

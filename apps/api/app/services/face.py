@@ -2,7 +2,6 @@ from dataclasses import dataclass
 import threading
 import time
 from typing import Any
-import cv2
 import numpy as np
 
 from app.config import get_settings
@@ -42,6 +41,17 @@ def analyze_single_face_frame(
     extract_avatar: bool = False,
 ) -> FaceAnalysisResult:
     """Decode an image in memory, run quality checks, and extract a normalized 512-d embedding."""
+    try:
+        import cv2
+    except ImportError:
+        return FaceAnalysisResult(
+            state="POOR_QUALITY",
+            reason="Face recognition dependencies are not installed on this server.",
+            embedding=None,
+            detector_score=0.0,
+            quality_metrics={"missing_deps": True},
+        )
+
     arr = np.frombuffer(image_bytes, dtype=np.uint8)
     bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
     if bgr is None or bgr.size == 0:
