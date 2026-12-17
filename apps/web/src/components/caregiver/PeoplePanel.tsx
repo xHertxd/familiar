@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import type { CaregiverPerson } from "@/lib/types";
 
@@ -24,6 +24,80 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
   const [aliasesText, setAliasesText] = useState("");
   const [saving, setSaving] = useState(false);
   const [enrollingId, setEnrollingId] = useState<string | null>(null);
+  const [webcamPerson, setWebcamPerson] = useState<CaregiverPerson | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
+
+  function closeWebcamEnrol() {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setWebcamPerson(null);
+  }
+
+  async function openWebcamEnrol(p: CaregiverPerson) {
+    onError("");
+    setWebcamPerson(p);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+    } catch {
+      closeWebcamEnrol();
+      onError("Webcam permission denied or unavailable. You can upload photos instead.");
+    }
+  }
+
+  async function captureWebcamEnrol() {
+    if (!webcamPerson || !videoRef.current) return;
+    const video = videoRef.current;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob(
+      async (blob) => {
+        if (!blob) return;
+        setEnrollingId(webcamPerson.id);
+        onError("");
+        try {
+          const form = new FormData();
+          form.append("save_avatar", "true");
+          form.append("files", blob, "webcam-enrol.jpg");
+          const res = await apiFetch<{ enrolled_ids: string[] }>(
+            `/caregiver/people/${webcamPerson.id}/enrolment`,
+            {
+              method: "POST",
+              authMode: "caregiver",
+              body: form,
+            }
+          );
+          onNotice(`Enrolled ${res.enrolled_ids.length} webcam photo for ${webcamPerson.display_name}.`);
+          closeWebcamEnrol();
+          await onRefresh();
+        } catch (err) {
+          onError(err instanceof Error ? err.message : "Webcam enrolment failed.");
+        } finally {
+          setEnrollingId(null);
+        }
+      },
+      "image/jpeg",
+      0.9
+    );
+  }
 
   function resetForm() {
     setEditingId(null);
@@ -251,6 +325,37 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
         </button>
       </form>
 
+      {webcamPerson && (
+        <div className="rounded-xl border-2 border-slate-300 bg-white p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-base font-bold text-slate-900">
+              Webcam Face Enrolment for {webcamPerson.display_name}
+            </h4>
+            <button
+              type="button"
+              onClick={closeWebcamEnrol}
+              className="text-xs font-semibold text-slate-600 underline"
+            >
+              Close Camera
+            </button>
+          </div>
+          <video
+            ref={videoRef}
+            playsInline
+            muted
+            className="w-full max-w-md rounded-lg bg-slate-900"
+          />
+          <button
+            type="button"
+            disabled={enrollingId === webcamPerson.id}
+            onClick={() => void captureWebcamEnrol()}
+            className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+          >
+            {enrollingId === webcamPerson.id ? "Enrolling..." : "Capture & Enrol Photo"}
+          </button>
+        </div>
+      )}
+
       {previewPerson && (
         <div className="rounded-xl border-2 border-teal-500 bg-teal-50 p-5 space-y-2">
           <div className="flex items-center justify-between">
@@ -339,6 +444,14 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
                       }}
                     />
                   </label>
+                  <button
+                    type="button"
+                    disabled={enrollingId === p.id}
+                    onClick={() => void openWebcamEnrol(p)}
+                    className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                  >
+                    Snap Webcam
+                  </button>
                   <button
                     type="button"
                     onClick={() => setPreviewPerson(p)}

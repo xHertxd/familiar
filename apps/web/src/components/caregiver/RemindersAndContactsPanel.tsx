@@ -25,6 +25,7 @@ export function RemindersPanel({
   onError,
   onNotice,
 }: RemindersProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [instruction, setInstruction] = useState("");
   const [timeOfDay, setTimeOfDay] = useState("09:00");
@@ -32,35 +33,62 @@ export function RemindersPanel({
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>([0, 2, 4]);
   const [saving, setSaving] = useState(false);
 
+  function resetForm() {
+    setEditingId(null);
+    setTitle("");
+    setInstruction("");
+    setTimeOfDay("09:00");
+    setRecurrence("daily");
+    setDaysOfWeek([0, 2, 4]);
+  }
+
+  function startEdit(r: CaregiverReminder) {
+    setEditingId(r.id);
+    setTitle(r.title);
+    setInstruction(r.instruction || "");
+    setTimeOfDay(r.time_of_day.slice(0, 5));
+    setRecurrence(r.recurrence_rule);
+    setDaysOfWeek(r.days_of_week || []);
+  }
+
   function toggleDay(dayIdx: number) {
     setDaysOfWeek((prev) =>
       prev.includes(dayIdx) ? prev.filter((d) => d !== dayIdx) : [...prev, dayIdx]
     );
   }
 
-  async function handleCreate(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
     onError("");
     try {
-      await apiFetch(`/caregiver/patients/${patientId}/reminders`, {
-        method: "POST",
-        authMode: "caregiver",
-        body: JSON.stringify({
-          title,
-          instruction: instruction || null,
-          time_of_day: timeOfDay,
-          timezone: patientTimezone || "Asia/Kolkata",
-          recurrence_rule: recurrence,
-          days_of_week: recurrence === "weekly" ? daysOfWeek : [],
-        }),
-      });
-      setTitle("");
-      setInstruction("");
-      onNotice("Reminder created.");
+      const payload = {
+        title,
+        instruction: instruction || null,
+        time_of_day: timeOfDay,
+        timezone: patientTimezone || "Asia/Kolkata",
+        recurrence_rule: recurrence,
+        days_of_week: recurrence === "weekly" ? daysOfWeek : [],
+      };
+      if (editingId) {
+        await apiFetch(`/caregiver/reminders/${editingId}`, {
+          method: "PATCH",
+          authMode: "caregiver",
+          body: JSON.stringify(payload),
+        });
+        onNotice(`Updated reminder "${title}".`);
+      } else {
+        await apiFetch(`/caregiver/patients/${patientId}/reminders`, {
+          method: "POST",
+          authMode: "caregiver",
+          body: JSON.stringify(payload),
+        });
+        onNotice("Reminder created.");
+      }
+      resetForm();
       await onRefresh();
     } catch (err) {
-      onError(err instanceof Error ? err.message : "Could not create reminder.");
+      onError(err instanceof Error ? err.message : "Could not save reminder.");
     } finally {
       setSaving(false);
     }
@@ -99,10 +127,24 @@ export function RemindersPanel({
   return (
     <div className="space-y-6">
       <form
-        onSubmit={handleCreate}
+        onSubmit={handleSubmit}
         className="rounded-xl border border-slate-200 bg-white p-5 space-y-4"
       >
-        <h3 className="text-lg font-semibold text-slate-900">Create Daily Reminder</h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-slate-900">
+            {editingId ? "Edit Reminder" : "Create Daily Reminder"}
+          </h3>
+          {editingId && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="text-sm text-slate-600 hover:underline"
+            >
+              Cancel Edit
+            </button>
+          )}
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="sm:col-span-2">
             <label className="mb-1 block text-sm font-medium text-slate-700">Title *</label>
@@ -180,7 +222,7 @@ export function RemindersPanel({
           disabled={saving}
           className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
         >
-          {saving ? "Saving..." : "Add Reminder"}
+          {saving ? "Saving..." : editingId ? "Save Changes" : "Add Reminder"}
         </button>
       </form>
 
@@ -214,7 +256,14 @@ export function RemindersPanel({
                   </div>
                   {r.instruction && <p className="mt-1 text-sm text-slate-600">{r.instruction}</p>}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => startEdit(r)}
+                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    Edit
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleTogglePause(r)}
@@ -274,34 +323,59 @@ export function ContactsPanel({
   onError,
   onNotice,
 }: ContactsProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [relationship, setRelationship] = useState("");
   const [phone, setPhone] = useState("");
   const [isPrimary, setIsPrimary] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  async function handleCreate(e: FormEvent) {
+  function resetForm() {
+    setEditingId(null);
+    setName("");
+    setRelationship("");
+    setPhone("");
+    setIsPrimary(true);
+  }
+
+  function startEdit(c: TrustedContact) {
+    setEditingId(c.id);
+    setName(c.name);
+    setRelationship(c.relationship);
+    setPhone(c.phone_number);
+    setIsPrimary(c.is_primary);
+  }
+
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
     onError("");
     try {
-      await apiFetch(`/caregiver/patients/${patientId}/contacts`, {
-        method: "POST",
-        authMode: "caregiver",
-        body: JSON.stringify({
-          name,
-          relationship,
-          phone_number: phone,
-          is_primary: isPrimary,
-        }),
-      });
-      setName("");
-      setRelationship("");
-      setPhone("");
-      onNotice("Trusted contact added.");
+      const payload = {
+        name,
+        relationship,
+        phone_number: phone,
+        is_primary: isPrimary,
+      };
+      if (editingId) {
+        await apiFetch(`/caregiver/contacts/${editingId}`, {
+          method: "PATCH",
+          authMode: "caregiver",
+          body: JSON.stringify(payload),
+        });
+        onNotice(`Updated contact ${name}.`);
+      } else {
+        await apiFetch(`/caregiver/patients/${patientId}/contacts`, {
+          method: "POST",
+          authMode: "caregiver",
+          body: JSON.stringify(payload),
+        });
+        onNotice("Trusted contact added.");
+      }
+      resetForm();
       await onRefresh();
     } catch (err) {
-      onError(err instanceof Error ? err.message : "Could not add contact.");
+      onError(err instanceof Error ? err.message : "Could not save contact.");
     } finally {
       setSaving(false);
     }
@@ -339,10 +413,23 @@ export function ContactsPanel({
   return (
     <div className="space-y-6">
       <form
-        onSubmit={handleCreate}
+        onSubmit={handleSubmit}
         className="rounded-xl border border-slate-200 bg-white p-5 space-y-4"
       >
-        <h3 className="text-lg font-semibold text-slate-900">Add Trusted Help Contact</h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-slate-900">
+            {editingId ? "Edit Trusted Contact" : "Add Trusted Help Contact"}
+          </h3>
+          {editingId && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="text-sm text-slate-600 hover:underline"
+            >
+              Cancel Edit
+            </button>
+          )}
+        </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">Name *</label>
@@ -391,7 +478,7 @@ export function ContactsPanel({
           disabled={saving}
           className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
         >
-          {saving ? "Saving..." : "Add Contact"}
+          {saving ? "Saving..." : editingId ? "Save Changes" : "Add Contact"}
         </button>
       </form>
 
@@ -424,7 +511,14 @@ export function ContactsPanel({
                   </div>
                   <p className="text-sm text-slate-700">{c.phone_number}</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => startEdit(c)}
+                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    Edit
+                  </button>
                   {!c.is_primary && (
                     <button
                       type="button"

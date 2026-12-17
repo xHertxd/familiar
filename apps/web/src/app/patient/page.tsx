@@ -12,11 +12,14 @@ import {
 } from "@/lib/api";
 import {
   getReminderOutbox,
+  loadCachedAudioUrl,
   loadPatientSnapshot,
+  precacheRecordingAudio,
   queueReminderOutbox,
   removeOutboxItem,
   savePatientSnapshot,
 } from "@/lib/offline";
+import { getPasskeyAssertion, isWebAuthnSupported } from "@/lib/webauthn";
 import type {
   PatientPerson,
   PatientReminderOccurrence,
@@ -55,15 +58,17 @@ export default function PatientHomePage() {
   const [reminders, setReminders] = useState<PatientReminderOccurrence[]>([]);
   const [nextDue, setNextDue] = useState<PatientReminderOccurrence | null>(null);
 
-  // Caregiver PIN unlock modal
+  // Caregiver PIN + Biometrics unlock modal
   const [showUnlock, setShowUnlock] = useState(false);
   const [pin, setPin] = useState("");
   const [unlockError, setUnlockError] = useState<string | null>(null);
+  const [webauthnSupported, setWebauthnSupported] = useState(false);
 
-  // Audio playback
+  // Audio playback (Play / Pause / Resume / Stop / Volume)
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [playingTitle, setPlayingTitle] = useState<string | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
   const [volume, setVolume] = useState(0.9);
 
   // Browser TTS
@@ -104,22 +109,47 @@ export default function PatientHomePage() {
     setIsSpeaking(false);
   }
 
-  function playRecording(recId: string, title: string, url: string | null) {
-    if (!url) return;
+  async function playRecording(recId: string, title: string, url: string | null) {
     stopSpeaking();
+    const cachedUrl = await loadCachedAudioUrl(recId);
+    const resolvedUrl = navigator.onLine && url ? url : cachedUrl || url;
+    if (!resolvedUrl) return;
     if (!audioRef.current) {
       audioRef.current = new Audio();
       audioRef.current.onended = () => {
         setPlayingId(null);
         setPlayingTitle(null);
+        setIsPaused(false);
       };
     }
     audioRef.current.pause();
-    audioRef.current.src = url;
+    audioRef.current.src = resolvedUrl;
     audioRef.current.volume = volume;
-    void audioRef.current.play();
+    try {
+      await audioRef.current.play();
+    } catch {
+      if (cachedUrl && cachedUrl !== resolvedUrl) {
+        audioRef.current.src = cachedUrl;
+        await audioRef.current.play();
+      }
+    }
     setPlayingId(recId);
     setPlayingTitle(title);
+    setIsPaused(false);
+  }
+
+  function pauseRecordingAudio() {
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setIsPaused(true);
+    }
+  }
+
+  function resumeRecordingAudio() {
+    if (audioRef.current && audioRef.current.paused) {
+      void audioRef.current.play();
+      setIsPaused(false);
+    }
   }
 
   function stopRecordingAudio() {
@@ -129,6 +159,7 @@ export default function PatientHomePage() {
     }
     setPlayingId(null);
     setPlayingTitle(null);
+    setIsPaused(false);
   }
 
   const flushOfflineOutbox = useCallback(async () => {
@@ -181,6 +212,7 @@ export default function PatientHomePage() {
         nextDue: remRes.next_due,
         updatedAt: new Date().toISOString(),
       });
+      void precacheRecordingAudio(recRes.recordings);
     } catch {
       if (pairedId) {
         const cached = await loadPatientSnapshot(pairedId);
@@ -207,6 +239,12 @@ export default function PatientHomePage() {
     if (!getPatientToken()) {
       router.replace("/login?mode=patient");
       return;
+    }
+    setWebauthnSupported(isWebAuthnSupported());
+    const params = new URLSearchParams(window.location.search);
+    const qSec = params.get("section") as PatientSection | null;
+    if (qSec && ["home", "people", "voices", "reminders"].includes(qSec)) {
+      setSection(qSec);
     }
     setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
     const onOnline = () => {
@@ -243,6 +281,37 @@ export default function PatientHomePage() {
       router.push("/caregiver");
     } catch (err) {
       setUnlockError(err instanceof Error ? err.message : "Incorrect PIN.");
+    }
+  }
+
+  async function handleBiometricUnlock() {
+    const patientId = profile?.patient.id || getPairedPatientId();
+    if (!patientId) return;
+    setUnlockError(null);
+    try {
+      const optRes = await apiFetch<{ options: Record<string, unknown>; challenge_token: string }>(
+        "/auth/webauthn/unlock/options",
+        {
+          method: "POST",
+          body: JSON.stringify({ patient_id: patientId }),
+        }
+      );
+      const credential = await getPasskeyAssertion(optRes.options);
+      const res = await apiFetch<{ access_token: string; patient_id: string }>(
+        "/auth/webauthn/unlock/verify",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            patient_id: patientId,
+            challenge_token: optRes.challenge_token,
+            credential,
+          }),
+        }
+      );
+      setCaregiverSession(res.access_token, res.patient_id);
+      router.push("/caregiver");
+    } catch (err) {
+      setUnlockError(err instanceof Error ? err.message : "Biometric unlock failed.");
     }
   }
 
@@ -485,6 +554,15 @@ export default function PatientHomePage() {
             >
               Unlock
             </button>
+            {webauthnSupported && isOnline && (
+              <button
+                type="button"
+                onClick={() => void handleBiometricUnlock()}
+                className="rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-900 hover:bg-teal-100"
+              >
+                Use Biometrics
+              </button>
+            )}
             <button
               type="button"
               onClick={() => router.push("/login")}
@@ -621,12 +699,29 @@ export default function PatientHomePage() {
               }}
               aria-label="Volume"
             />
+            {isPaused ? (
+              <button
+                type="button"
+                onClick={resumeRecordingAudio}
+                className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white"
+              >
+                Resume
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={pauseRecordingAudio}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800"
+              >
+                Pause
+              </button>
+            )}
             <button
               type="button"
               onClick={stopRecordingAudio}
               className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold text-white"
             >
-              Stop Audio
+              Stop
             </button>
           </div>
         </div>
@@ -788,17 +883,36 @@ export default function PatientHomePage() {
                       )}
                     </div>
                     {active ? (
-                      <button
-                        type="button"
-                        onClick={stopRecordingAudio}
-                        className="rounded-xl bg-slate-900 px-5 py-3 text-base font-bold text-white"
-                      >
-                        Stop
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        {isPaused ? (
+                          <button
+                            type="button"
+                            onClick={resumeRecordingAudio}
+                            className="rounded-xl bg-teal-600 px-5 py-3 text-base font-bold text-white"
+                          >
+                            Resume
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={pauseRecordingAudio}
+                            className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-base font-bold text-slate-800"
+                          >
+                            Pause
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={stopRecordingAudio}
+                          className="rounded-xl bg-slate-900 px-5 py-3 text-base font-bold text-white"
+                        >
+                          Stop
+                        </button>
+                      </div>
                     ) : (
                       <button
                         type="button"
-                        onClick={() => playRecording(rec.id, rec.title, rec.playback_url)}
+                        onClick={() => void playRecording(rec.id, rec.title, rec.playback_url)}
                         className="rounded-xl bg-teal-600 px-5 py-3 text-base font-bold text-white hover:bg-teal-700"
                       >
                         Play Message

@@ -1,9 +1,10 @@
 import type { PatientPerson, PatientReminderOccurrence, RecordingItem, TrustedContact } from "./types";
 
 const DB_NAME = "familiar_offline_v1";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const CACHE_STORE = "patient_cache";
 const OUTBOX_STORE = "reminder_outbox";
+const AUDIO_STORE = "audio_blobs";
 
 export type OfflinePatientSnapshot = {
   patientId: string;
@@ -39,6 +40,9 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(OUTBOX_STORE)) {
         db.createObjectStore(OUTBOX_STORE, { keyPath: "clientEventId" });
+      }
+      if (!db.objectStoreNames.contains(AUDIO_STORE)) {
+        db.createObjectStore(AUDIO_STORE, { keyPath: "id" });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -111,5 +115,55 @@ export async function removeOutboxItem(clientEventId: string): Promise<void> {
     });
   } catch {
     // ignore
+  }
+}
+
+export async function precacheRecordingAudio(recordings: RecordingItem[]): Promise<void> {
+  if (typeof window === "undefined" || !navigator.onLine) return;
+  try {
+    const db = await openDb();
+    for (const rec of recordings) {
+      if (!rec.playback_url) continue;
+      try {
+        const exists = await new Promise<boolean>((resolve) => {
+          const tx = db.transaction(AUDIO_STORE, "readonly");
+          const req = tx.objectStore(AUDIO_STORE).getKey(rec.id);
+          req.onsuccess = () => resolve(Boolean(req.result));
+          req.onerror = () => resolve(false);
+        });
+        if (exists) continue;
+        const resp = await fetch(rec.playback_url);
+        if (!resp.ok) continue;
+        const blob = await resp.blob();
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(AUDIO_STORE, "readwrite");
+          tx.objectStore(AUDIO_STORE).put({ id: rec.id, blob });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {
+        // skip individual audio fetch failure
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export async function loadCachedAudioUrl(recordingId: string): Promise<string | null> {
+  try {
+    const db = await openDb();
+    const record = await new Promise<{ id: string; blob: Blob } | undefined>((resolve, reject) => {
+      const tx = db.transaction(AUDIO_STORE, "readonly");
+      const req = tx.objectStore(AUDIO_STORE).get(recordingId);
+      req.onsuccess = () => resolve(req.result as { id: string; blob: Blob } | undefined);
+      req.onerror = () => reject(req.error);
+    });
+    if (record?.blob) {
+      return URL.createObjectURL(record.blob);
+    }
+    return null;
+  } catch {
+    return null;
   }
 }

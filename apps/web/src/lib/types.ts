@@ -6,6 +6,7 @@ export type PatientRow = {
   care_preferences?: Record<string, unknown>;
   role?: string;
   has_pin?: boolean;
+  passkey_count?: number;
 };
 
 export type CaregiverPerson = {

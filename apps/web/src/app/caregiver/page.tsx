@@ -17,6 +17,7 @@ import {
   getCaregiverToken,
   getPairedPatientId,
 } from "@/lib/api";
+import { createPasskeyCredential, isWebAuthnSupported } from "@/lib/webauthn";
 import type {
   AuditEventRow,
   CaregiverPerson,
@@ -34,14 +35,21 @@ export default function CaregiverPage() {
   const [patients, setPatients] = useState<PatientRow[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
   const [tab, setTab] = useState<TabId>("people");
+  const [isOnline, setIsOnline] = useState(true);
 
-  // Add patient modal/inline form
+  // Add / Edit patient inline forms
   const [showAddPatient, setShowAddPatient] = useState(false);
   const [newPatientName, setNewPatientName] = useState("");
   const [newPatientLang, setNewPatientLang] = useState<"en" | "hi">("en");
+  const [showEditPatient, setShowEditPatient] = useState(false);
+  const [editPatientName, setEditPatientName] = useState("");
+  const [editPatientLang, setEditPatientLang] = useState<"en" | "hi">("en");
+  const [editPatientTz, setEditPatientTz] = useState("Asia/Kolkata");
 
-  // Quick-unlock PIN
+  // Quick-unlock PIN + WebAuthn
   const [pin, setPin] = useState("");
+  const [webauthnReady, setWebauthnReady] = useState(false);
+  const [registeringPasskey, setRegisteringPasskey] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -101,6 +109,19 @@ export default function CaregiverPage() {
       router.replace("/login");
       return;
     }
+    setWebauthnReady(isWebAuthnSupported());
+    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+    const onOn = () => setIsOnline(true);
+    const onOff = () => setIsOnline(false);
+    window.addEventListener("online", onOn);
+    window.addEventListener("offline", onOff);
+
+    const params = new URLSearchParams(window.location.search);
+    const qTab = params.get("tab") as TabId | null;
+    if (qTab && ["people", "voices", "reminders", "contacts", "audit"].includes(qTab)) {
+      setTab(qTab);
+    }
+
     apiFetch<{ patients: PatientRow[] }>("/caregiver/patients", { authMode: "caregiver" })
       .then((res) => {
         setPatients(res.patients);
@@ -109,6 +130,11 @@ export default function CaregiverPage() {
         if (found) setSelectedId(found.id);
       })
       .catch((err: Error) => setError(err.message));
+
+    return () => {
+      window.removeEventListener("online", onOn);
+      window.removeEventListener("offline", onOff);
+    };
   }, [router]);
 
   useEffect(() => {
@@ -138,6 +164,78 @@ export default function CaregiverPage() {
       setStatusMsg(`Added patient profile "${created.display_name}".`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add patient.");
+    }
+  }
+
+  function openEditPatient() {
+    if (!activePatient) return;
+    setEditPatientName(activePatient.display_name);
+    setEditPatientLang(activePatient.preferred_language);
+    setEditPatientTz(activePatient.timezone || "Asia/Kolkata");
+    setShowEditPatient((v) => !v);
+    setShowAddPatient(false);
+  }
+
+  async function handleUpdatePatient(e: FormEvent) {
+    e.preventDefault();
+    if (!selectedId) return;
+    setError(null);
+    setStatusMsg(null);
+    try {
+      const res = await apiFetch<{ patient: PatientRow }>(`/caregiver/patients/${selectedId}`, {
+        method: "PATCH",
+        authMode: "caregiver",
+        body: JSON.stringify({
+          display_name: editPatientName,
+          preferred_language: editPatientLang,
+          timezone: editPatientTz,
+        }),
+      });
+      setPatients((prev) =>
+        prev.map((p) => (p.id === selectedId ? { ...p, ...res.patient } : p))
+      );
+      setShowEditPatient(false);
+      setStatusMsg(`Updated settings for "${res.patient.display_name}".`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update patient.");
+    }
+  }
+
+  async function handleRegisterBiometrics() {
+    if (!selectedId) return;
+    setRegisteringPasskey(true);
+    setError(null);
+    setStatusMsg(null);
+    try {
+      const optRes = await apiFetch<{ options: Record<string, unknown>; challenge_token: string }>(
+        "/auth/webauthn/register/options",
+        {
+          method: "POST",
+          authMode: "caregiver",
+          body: JSON.stringify({ device_name: navigator.platform || "Caregiver Device" }),
+        }
+      );
+      const credential = await createPasskeyCredential(optRes.options);
+      await apiFetch("/auth/webauthn/register/verify", {
+        method: "POST",
+        authMode: "caregiver",
+        body: JSON.stringify({
+          patient_id: selectedId,
+          device_name: navigator.platform || "Caregiver Device",
+          challenge_token: optRes.challenge_token,
+          credential,
+        }),
+      });
+      setPatients((prev) =>
+        prev.map((p) => ({ ...p, passkey_count: (p.passkey_count || 0) + 1 }))
+      );
+      setStatusMsg(
+        "Device biometrics registered! You can now use Fingerprint / Face ID / Windows Hello from Patient Mode Caregiver Unlock."
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Biometric registration failed.");
+    } finally {
+      setRegisteringPasskey(false);
     }
   }
 
@@ -234,6 +332,11 @@ export default function CaregiverPage() {
         </div>
       </header>
 
+      {!isOnline && (
+        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-950">
+          Offline — reconnect to save caregiver changes or upload recordings.
+        </p>
+      )}
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {statusMsg && (
         <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{statusMsg}</p>
@@ -242,15 +345,29 @@ export default function CaregiverPage() {
       {/* Patient selector + Add Patient + Quick-Unlock PIN */}
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-slate-900">Patient Profiles</h2>
-            <button
-              type="button"
-              onClick={() => setShowAddPatient((v) => !v)}
-              className="rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
-            >
-              {showAddPatient ? "Cancel" : "+ Add Patient"}
-            </button>
+            <div className="flex gap-2">
+              {activePatient && (
+                <button
+                  type="button"
+                  onClick={openEditPatient}
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  {showEditPatient ? "Cancel Edit" : "Edit Patient"}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddPatient((v) => !v);
+                  setShowEditPatient(false);
+                }}
+                className="rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+              >
+                {showAddPatient ? "Cancel" : "+ Add Patient"}
+              </button>
+            </div>
           </div>
 
           {patients.length > 0 ? (
@@ -291,19 +408,57 @@ export default function CaregiverPage() {
               </div>
               <button
                 type="submit"
-                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                disabled={!isOnline}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
               >
                 Create Patient Profile
+              </button>
+            </form>
+          )}
+
+          {showEditPatient && activePatient && (
+            <form onSubmit={handleUpdatePatient} className="space-y-3 border-t border-slate-100 pt-3">
+              <div className="grid gap-2 sm:grid-cols-3">
+                <input
+                  type="text"
+                  required
+                  value={editPatientName}
+                  onChange={(e) => setEditPatientName(e.target.value)}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+                <select
+                  value={editPatientLang}
+                  onChange={(e) => setEditPatientLang(e.target.value as "en" | "hi")}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                >
+                  <option value="en">English</option>
+                  <option value="hi">Hindi</option>
+                </select>
+                <input
+                  type="text"
+                  required
+                  value={editPatientTz}
+                  onChange={(e) => setEditPatientTz(e.target.value)}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={!isOnline}
+                className="rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+              >
+                Save Patient Settings
               </button>
             </form>
           )}
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-          <h2 className="text-base font-semibold text-slate-900">Quick-Unlock PIN (4–6 digits)</h2>
+          <h2 className="text-base font-semibold text-slate-900">Quick-Unlock (PIN &amp; Biometrics)</h2>
           <p className="text-xs text-slate-600">
-            Unlock Caregiver Mode from the patient&apos;s device without re-typing email & password.
-            {activePatient?.has_pin ? " (Configured)" : " (Not configured yet)"}
+            Unlock Caregiver Mode from the patient&apos;s device without re-typing email &amp; password.
+            {activePatient?.has_pin ? " PIN: Configured." : " PIN: Not set."}
+            {activePatient?.passkey_count ? ` Biometrics: ${activePatient.passkey_count} passkey(s).` : ""}
           </p>
           <form onSubmit={handleSavePin} className="flex flex-wrap items-center gap-3">
             <input
@@ -318,11 +473,21 @@ export default function CaregiverPage() {
             />
             <button
               type="submit"
-              disabled={!selectedId}
+              disabled={!selectedId || !isOnline}
               className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
             >
               Save PIN
             </button>
+            {webauthnReady && (
+              <button
+                type="button"
+                disabled={!selectedId || !isOnline || registeringPasskey}
+                onClick={() => void handleRegisterBiometrics()}
+                className="rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-900 hover:bg-teal-100 disabled:opacity-50"
+              >
+                {registeringPasskey ? "Waiting for Biometrics..." : "Register Device Biometrics"}
+              </button>
+            )}
           </form>
         </div>
       </section>
