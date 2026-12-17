@@ -82,10 +82,10 @@ FAMILIAR serves two very different users inside one responsive web app (PWA):
 - **Layout:** Responsive 2-column on desktop (`Main Workspace + 360px Sticky Reminders Sidebar`), single-column stacked on mobile.
 
 #### Top Bar & Banners
-- Brand + Patient greeting (*"Hello, <Name>"*), Mode tag (`Patient Mode`), Sync badge (`Live Sync` / `Offline Mode`).
+- Brand + Patient greeting (*"Hello, <Name>"*), **Day Clock Orientation line** (*"Thursday Evening · Safe at home"* in `en`/`hi`), Mode tag (`Patient Mode`), Sync badge (`Live Sync` / `Offline Mode`).
 - **Always-visible `Stop Speaking` button** (rose/red, appears whenever TTS is speaking).
 - Small secondary links in top-right: **How to Use**, **Caregiver Unlock**.
-- **Offline Warning Banner** (shown automatically when `!isOnline`): calmly explains saved people, voices, and reminders still work and confirmations will sync later.
+- **Offline Warning Banner** (shown automatically when `!isOnline`): calmly explains saved people, voices, moments, and reminders still work and confirmations will sync later.
 
 #### Persistent Voice / Text Assistant Bar
 - Large **Tap/Hold Mic** button (`isListening` pulsing state / `Transcribing...`), disabled cleanly offline.
@@ -96,11 +96,13 @@ FAMILIAR serves two very different users inside one responsive web app (PWA):
 #### Sticky Audio Playback Bar (Visible when any recording is playing)
 - Explicit badge: **"Recorded voice message"**, Recording title, **Volume slider**, **Pause / Resume** button, **Stop** button.
 
-#### Main Navigation Views (`section`: `home` | `people` | `voices`)
-1. **`home` (Default — 3 Large Action Cards):**
+#### Main Navigation Views (`section`: `home` | `people` | `voices` | `moments`)
+1. **`home` (Default — Large Action Cards):**
    - **Who is this? / Trusted People** (Hero teal card — shows saved count; opens `people` view).
    - **Familiar Voices** (Card — shows recording count; opens `voices` view).
    - **I Need Help** (Warm amber card — shows primary contact name & relationship; opens Help modal).
+   - **Memory Moments** (Optional card when moments exist — opens declarative `moments` view).
+   - **1-Tap Calm Reassurance Card** (Optional Soft Sage card when caregiver pinned a reassurance recording — plays immediately with Pause/Stop bar).
 2. **`people` (Back button + Face Scanner + People Cards):**
    - **`WhoIsThisScanner` Component:**
      - Live camera `<video>` preview + **Start Camera** / **Stop Camera** + **Check Who This Is** (single-frame capture) + **"Or Choose Photo"** file picker fallback.
@@ -109,6 +111,8 @@ FAMILIAR serves two very different users inside one responsive web app (PWA):
    - **Approved Trusted People List:** Cards with avatar/initials, display name, relationship, `introduction`, `conversation_prompt`, **Read Aloud** button, and linked voice message buttons. *(Never shows `private_notes`.)*
 3. **`voices` (Back button + Familiar Voices List):**
    - Each card has **"Recorded voice message"** badge, title, sender name & relationship, and **Play / Pause / Resume / Stop** controls.
+4. **`moments` (Back button + Memory Moments Digital Life Story):**
+   - Warm photo, title, person featured, declarative story text (never a quiz), **Read Aloud** button, and optional linked **Play Recorded Message** button.
 
 #### Permanent `RemindersSidebar` (`src/components/patient/RemindersSidebar.tsx`)
 - Header with title, count badge, and **Enable Alerts** (`Notification` permission opt-in button / `Alerts On` badge).
@@ -146,16 +150,18 @@ FAMILIAR serves two very different users inside one responsive web app (PWA):
 4. **Co-Caregivers:** List of authorised caregivers (email, role) + **Add Caregiver by Email** form + **Revoke** button (`primary_caregiver` only).
 5. **Privacy, Consent & Data Deletion:** Plain summary of zero raw frame/audio retention + typed-name confirmation **"Delete Patient Data"** (`primary_caregiver` only).
 
-#### 5 Caregiver Workspace Tabs
+#### 6 Caregiver Workspace Tabs
 1. **People (`PeoplePanel.tsx`):**
    - Add / Edit / Deactivate / Reactivate person profile (`display_name`, `relationship`, `introduction`, `conversation_prompt`, `phonetic_aliases`, caregiver-only `private_notes`).
    - **Face Enrolment Section per Person:** Upload 1–3 photos OR **Open Webcam & Snap Photo**, optional *Save cropped avatar thumbnail* toggle, list of enrolled face samples (detector score + date) with individual **Revoke Sample** buttons.
    - **Preview Patient View** toggle showing exact patient card (without `private_notes`).
 2. **Familiar Voices (`VoicesPanel.tsx`):**
-   - **Record with Mic** (`MediaRecorder` live timer + audio preview) OR **Upload Audio File**, Title, optional linked person, optional sender name, and **"Send immediately as live Drop-In"** checkbox.
-   - Saved recordings list with inline `<audio controls>` player, **Send Drop-In Now** button, and **Delete** button.
-3. **Reminders (`RemindersAndContactsPanel.tsx`):**
-   - Create reminder (`title`, `time_of_day`, `recurrence_rule` `daily`/`once`/`weekdays`/`weekends`/`weekly` with Mon–Sun day chips, optional `instruction`).
+   - **Record with Mic** (`MediaRecorder` live timer + audio preview) OR **Upload Audio File**, Title, optional linked person, optional sender name, **"Send immediately as live Drop-In"** checkbox, and **"Pin as 1-tap Calm Reassurance"** toggle.
+   - Saved recordings list with inline `<audio controls>` player, **Pin as Reassurance**, **Send Drop-In Now**, and **Delete** buttons.
+3. **Memory Moments (`MomentsPanel.tsx`):**
+   - Add positive photo + declarative story caption + optional person & linked voice clip + list/delete.
+4. **Reminders (`RemindersAndContactsPanel.tsx`):**
+   - Create reminder (`title`, `time_of_day`, `person_profile_id` optional portrait, `recurrence_rule` `daily`/`once`/`weekdays`/`weekends`/`weekly` with Mon–Sun day chips, optional `instruction`).
    - Active/Paused list with **Pause / Resume** and **Delete** buttons + Recent Patient Acknowledgement History list.
 4. **Trusted Contacts (`RemindersAndContactsPanel.tsx`):**
    - Add contact (`name`, `relationship`, `phone_number`, `is_primary` toggle) + list with **Make Primary** and **Deactivate** buttons.

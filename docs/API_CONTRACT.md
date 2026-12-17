@@ -48,11 +48,15 @@ Every mutation writes an entry to `audit_events`.
 - `POST /caregiver/people/{person_id}/enrolment` — Multipart upload (1–3 photos) → quality check + extract embedding → store in `face_enrolments` (discards raw frames; optional avatar crop if `save_avatar=true`).
 - `DELETE /caregiver/enrolments/{enrolment_id}` — Revoke a specific face enrolment.
 
-### Familiar Voices (Recordings)
-- `GET /caregiver/patients/{patient_id}/recordings` — List all recordings + signed playback URLs.
-- `POST /caregiver/patients/{patient_id}/recordings` — Multipart audio upload (`title`, optional `person_profile_id`, `duration_seconds`).
+### Familiar Voices (Recordings) & Memory Moments
+- `GET /caregiver/patients/{patient_id}/recordings` — List all recordings + signed playback URLs (`is_reassurance` included).
+- `POST /caregiver/patients/{patient_id}/recordings` — Multipart audio upload (`title`, optional `person_profile_id`, `duration_seconds`, `is_dropin`, `is_reassurance`).
+- `PATCH /caregiver/recordings/{recording_id}/reassurance` — Pin or unpin a recording as the 1-tap Calm Reassurance message.
 - `POST /caregiver/recordings/{recording_id}/dropin` — Push an instant SSE Drop-In notification to Patient Mode.
 - `DELETE /caregiver/recordings/{recording_id}` — Deactivate & remove recording from storage.
+- `GET /caregiver/patients/{patient_id}/moments` — List active Digital Life Story Memory Moments.
+- `POST /caregiver/patients/{patient_id}/moments` — Create declarative Memory Moment (`title`, `story_text`, optional photo, person, and recording).
+- `DELETE /caregiver/moments/{moment_id}` — Deactivate & delete Memory Moment photo from storage.
 
 ### Reminders & Trusted Contacts
 - `GET /caregiver/patients/{patient_id}/reminders` — List reminders + recent `reminder_events`.
@@ -99,11 +103,12 @@ All responses automatically strip `private_notes` and inactive items (`is_active
   - When `state` is `UNKNOWN` or `UNCERTAIN`: `person` is `null` and `message` is neutral (e.g., `"I'm not sure who this is."`).
   - When `state` is `NO_FACE` or `POOR_QUALITY`: `person` is `null` with a simple camera/lighting hint.
 
-### Familiar Voices
-- `GET /patient/recordings` — Active approved recordings with short-lived signed playback URLs + explicit label `"Recorded voice message"`.
+### Familiar Voices & Memory Moments
+- `GET /patient/recordings` — Active approved recordings with short-lived signed playback URLs + explicit label `"Recorded voice message"` + pinned `reassurance_recording`.
+- `GET /patient/moments` — Caregiver-curated declarative Digital Life Story cards (`photo_url`, `title`, `story_text`, optional linked audio).
 
 ### Reminders
-- `GET /patient/reminders` — Today's calculated occurrences + next due reminder + current event status (`scheduled`/`sent`/`acknowledged`/`dismissed`).
+- `GET /patient/reminders` — Today's calculated occurrences (including optional linked `person_avatar_url` & `person_name`) + next due reminder + current event status (`scheduled`/`sent`/`acknowledged`/`dismissed`).
 - `POST /patient/reminders/{reminder_id}/events` — Record `sent`, `acknowledged`, or `dismissed` with `client_event_id` (UUID) for idempotent offline sync.
 
 ### Voice Assistant & Help

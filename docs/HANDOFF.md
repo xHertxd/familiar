@@ -1,23 +1,23 @@
 # FAMILIAR — Live Session Handoff
 
-**Last Updated:** 2026-12-17  
-**Current Phase:** Production Hardening & Complete MVP Polish (`21/21` pytest, `eslint` 0 errors, `npm run build` clean)
+**Last Updated:** 2026-12-18  
+**Current Phase:** Research-Backed Clinical Enhancements Complete (`23/23` pytest, `eslint` 0 errors, `npm run build` clean)
 
 ---
 
 ## What Is Built & Verified
-- [x] Architecture, 14-table SQL schema, API contract, 24h build plan, teammate guide, pitch Q&A, and collaboration rules (`AGENTS.md`, `COLLAB_RULES.md`, `.agents/rules/collab_rules.md`)
+- [x] Architecture, 15-table SQL schema (`memory_moments`, `recordings.is_reassurance`, `reminders.person_profile_id`), API contract, 24h build plan, teammate guide, pitch Q&A, UI/UX handoff, and collaboration rules (`AGENTS.md`, `COLLAB_RULES.md`, `.agents/rules/collab_rules.md`)
 - [x] **Auth, Auto-Refresh, Recovery, Rate Limiting & Hard Mode Isolation (`apps/api/app/routers/auth.py`, `app/ratelimit.py`, `app/security.py`, `app/services/passkey.py`):**
   - Caregiver signup (with consent acknowledgement), login, password recovery (`POST /auth/caregiver/recover`), `POST /auth/caregiver/refresh` automatic token renewal, Argon2id 4–6 digit PIN with 5-attempt lockout, scoped `pat_...` patient session tokens (`403` on `/caregiver/*`), **OS Biometrics / WebAuthn Passkeys**, and sliding-window rate limits (`app/ratelimit.py`).
-- [x] **Caregiver Portal, Co-Caregivers, Paired Devices, Consent & Daily Digest (`apps/api/app/routers/caregiver.py`, `apps/web/src/app/caregiver/page.tsx`):**
-  - Multi-patient create/edit/delete (`DELETE /caregiver/patients/{id}` cascades DB + private storage for `primary_caregiver`), **Co-Caregiver invite & revoke** (`GET/POST /caregiver/patients/{id}/caregivers`, `DELETE /caregiver/caregivers/{id}`), `person_profiles` CRUD (`avatar_url` thumbnails, individual face sample list & revoke), `recordings` private storage + remote Drop-In push, `reminders` CRUD, `trusted_contacts` CRUD, **Paired Patient Devices** viewer & revoke, **Daily Digest** summary, and `audit_events`.
+- [x] **Caregiver Portal, Co-Caregivers, Paired Devices, Moments, Consent & Daily Digest (`apps/api/app/routers/caregiver.py`, `apps/web/src/app/caregiver/page.tsx`):**
+  - Multi-patient create/edit/delete (`DELETE /caregiver/patients/{id}` cascades DB + private storage for `primary_caregiver`), **Co-Caregiver invite & revoke**, `person_profiles` CRUD (`avatar_url` thumbnails, individual face sample list & revoke), `recordings` private storage + Drop-Ins + **Calm Reassurance pin** (`PATCH /caregiver/recordings/{id}/reassurance`), **Memory Moments** (`MomentsPanel.tsx`), `reminders` CRUD (with optional person portrait), `trusted_contacts` CRUD, **Paired Patient Devices** viewer & revoke, **Daily Digest** summary, and `audit_events`.
 - [x] **3-State Face Recognition (`apps/api/app/services/face.py`):**
   - InsightFace (`buffalo_sc` ONNX) + OpenCV quality checks + strict `MATCH` / `UNKNOWN` / `UNCERTAIN` / `NO_FACE` / `POOR_QUALITY` states + `recognition_attempts` telemetry.
-- [x] **Patient Mode, Hindi Localization, SSE Push, Browser Alerts & Voice AI (`apps/api/app/routers/patient.py`, `app/events.py`, `apps/web/src/lib/i18n.ts`):**
-  - `/patient/stream` Server-Sent Events live push, full English (`en`) & Hindi (`hi`) Patient Mode localization, `RemindersSidebar` gentle chime + 10-min Snooze + opt-in browser `Notification` alerts, `/patient/profile`, `/patient/people` (strips `private_notes`), `/patient/recordings`, `/patient/reminders` + `client_event_id` idempotent events, `/patient/help-request`, `/patient/recognition`, and `/patient/voice`.
+- [x] **Patient Mode, Day Clock, Memory Moments, Hindi Localization, SSE Push, Browser Alerts & Voice AI (`apps/api/app/routers/patient.py`, `app/events.py`, `apps/web/src/lib/i18n.ts`):**
+  - **Day Clock** orientation header (`en`/`hi`), **1-tap Calm Reassurance** card, **Memory Moments** view (`GET /patient/moments`, never a quiz), `/patient/stream` Server-Sent Events live push, full English (`en`) & Hindi (`hi`) localization, `RemindersSidebar` portrait/chime/Snooze/browser `Notification` alerts, `/patient/profile`, `/patient/people` (strips `private_notes`), `/patient/recordings`, `/patient/reminders` + `client_event_id` idempotency, `/patient/help-request`, `/patient/recognition`, and `/patient/voice`.
 - [x] **Frontend & Offline PWA (`apps/web`):**
-  - Custom FAMILIAR logo & app icons, `/manifest.webmanifest`, Service Worker (`public/sw.js`), IndexedDB snapshot/audio/outbox offline cache, Cloudflare Workers static export (`wrangler.jsonc` + `output: "export"`).
-- [x] `apps/api` tests passing (`21/21` in `tests/test_foundation.py`, `tests/test_caregiver_and_patient.py`, `tests/test_improvements.py`)
+  - Custom FAMILIAR logo & app icons, `/manifest.webmanifest`, Service Worker (`public/sw.js`), IndexedDB snapshot/audio/moments/outbox offline cache, Cloudflare Workers static export (`wrangler.jsonc` + `output: "export"`).
+- [x] `apps/api` tests passing (`23/23` in `tests/test_foundation.py`, `tests/test_caregiver_and_patient.py`, `tests/test_improvements.py`)
 - [x] `apps/web` lint (`npm run lint`, 0 errors) & production build (`npm run build`, 14 static pages) passing
 - [x] Docs & summary updated in `docs/` (`UI_UX_HANDOFF.md` for design handoff) and `Familiar.md`
 

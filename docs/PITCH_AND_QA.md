@@ -60,12 +60,17 @@
 ### Q8: "What about 'I need help'—is this an emergency 911/112 replacement?"
 **Answer:** No, we explicitly state it is not an emergency service. When the patient asks for help or taps **I Need Help**, the app shows their caregiver-configured `trusted_contact` and **always requires an explicit confirmation step** before initiating a call or logging `confirmed` in `help_requests`.
 
+### Q9: "Till what stage of Alzheimer's is FAMILIAR valid, and what clinical research backs your features?"
+**Answer:**
+- **Stage scope:** Built for **MCI, Mild (early), and Early-Moderate** Alzheimer's—supporting independent use early on and shifting to caregiver-mediated prompts (Voice Drop-Ins, 1-tap Reassurance) in moderate stages. We explicitly state it is **not** designed for late/severe self-use.
+- **Clinical grounding:** Our **Day Clock** header addresses temporal disorientation and sundowning; **Memory Moments** and **Calm Reassurance** apply **Individual Reminiscence Therapy** (*Woods et al., Cochrane 2018*, 22 RCTs, 1,972 patients) and **Digital Life Story** principles—using warm, declarative stories and familiar voices rather than harsh *"50 First Dates"*-style reality orientation, while never claiming to cure or reverse dementia.
+
 ---
 
 ## 5. Current Implementation Status (Live Check)
 - **Built & Verified (Blocks 1–6 Complete):**
-  - Architecture + 14-table Supabase Postgres schema + private `familiar-media` bucket + FastAPI auth/PIN/WebAuthn passkey/password recovery/RBAC/rate-limit/storage foundation.
-  - Multi-patient & Co-Caregiver access control (`primary_caregiver` invite/revoke + full patient account/media erasure), `person_profiles`, `recordings` + instant SSE Drop-Ins, `reminders`, `trusted_contacts`, Daily Digest, and `audit_events`.
+  - Architecture + 15-table Supabase Postgres schema + private `familiar-media` bucket + FastAPI auth/PIN/WebAuthn passkey/password recovery/RBAC/rate-limit/storage foundation.
+  - Multi-patient & Co-Caregiver access control (`primary_caregiver` invite/revoke + full patient account/media erasure), `person_profiles`, `recordings` (with Drop-Ins & Calm Reassurance pin), `memory_moments`, `reminders` (with optional caregiver portrait), `trusted_contacts`, Daily Digest, and `audit_events`.
   - InsightFace (`buffalo_sc`) 3-state pipeline + Groq Whisper & grounded `openai/gpt-oss-20b` Voice AI.
-  - Patient Mode screens (`Who is this?`, `Familiar Voices`, permanent urgency `RemindersSidebar` with chime/snooze/browser `Notification` alerts, `I Need Help` confirmation, English + Hindi UI, `How to Use`) + PWA manifest, Service Worker, and IndexedDB offline audio & reminder outbox sync.
-  - `pytest` (**21/21 passing**), `npm run lint` (**0 errors**), and `npm run build` (**14/14 static routes**) verified.
+  - Patient Mode screens (**Day Clock** header, `Who is this?`, `Memory Moments`, 1-tap `Calm Reassurance`, `Familiar Voices`, permanent urgency `RemindersSidebar` with chime/snooze/browser `Notification` alerts, `I Need Help` confirmation, English + Hindi UI, `How to Use`) + PWA manifest, Service Worker, and IndexedDB offline audio/moments/reminder outbox sync.
+  - `pytest` (**23/23 passing**), `npm run lint` (**0 errors**), and `npm run build` (**14/14 static routes**) verified.
