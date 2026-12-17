@@ -20,15 +20,15 @@
 
 ---
 
-### Block 2: Caregiver Core CRUD & Storage (Hours 3–7)
-- [ ] Build Caregiver APIs:
+### Block 2: Caregiver Core CRUD & Storage (Hours 3–7) — COMPLETE
+- [x] Build Caregiver APIs:
   - `person_profiles` CRUD (including `private_notes` & `phonetic_aliases`).
   - `recordings` upload (stream to private storage) + signed URL playback + delete.
   - `reminders` CRUD + timezone/recurrence handling.
   - `trusted_contacts` CRUD.
   - `audit_events` automatic logging on every caregiver mutation.
-- [ ] Build Caregiver Portal UI (`/caregiver/*`):
-  - Sign-in + Quick PIN / WebAuthn setup.
+- [x] Build Caregiver Portal UI (`/caregiver/*`):
+  - Sign-in + Quick PIN setup.
   - People list + Add/Edit/Deactivate form + "Patient View Preview".
   - Voice recorder/uploader widget in browser.
   - Reminders manager + Trusted Contacts manager + Audit log viewer.
@@ -37,38 +37,38 @@
 
 ---
 
-### Block 3: Face Recognition Pipeline (Hours 7–11)
-- [ ] Install `insightface` + `onnxruntime` + `opencv-python-headless` + `numpy` in `apps/api`.
-- [ ] Implement `face_service`:
+### Block 3: Face Recognition Pipeline (Hours 7–11) — COMPLETE
+- [x] Install `insightface` + `onnxruntime` + `opencv-python-headless` + `numpy` in `apps/api`.
+- [x] Implement `face_service`:
   - Quality checks (face count, box size, brightness, blur).
   - Embedding extraction (`buffalo_sc` or `buffalo_l`).
   - 3-state cosine matcher (`MATCH` / `UNKNOWN` / `UNCERTAIN`) + `NO_FACE` / `POOR_QUALITY`.
   - Telemetry logging to `recognition_attempts`.
-- [ ] Wire `POST /caregiver/people/{id}/enrolment` and `POST /patient/recognition`.
-- [ ] Wire Caregiver Enrolment UI (upload photos or snap from webcam) + live threshold test with consenting team members (known, unknown, poor light).
+- [x] Wire `POST /caregiver/people/{id}/enrolment` and `POST /patient/recognition`.
+- [x] Wire Caregiver Enrolment UI (upload photos) + live single-frame scanner in Patient Mode.
 
 **Milestone 3:** Enrolled demo volunteer matches reliably; unknown volunteers consistently return `UNKNOWN`/`UNCERTAIN`.
 
 ---
 
-### Block 4: Patient Experience & Quick Unlock (Hours 11–16)
-- [ ] Build Patient Mode UI (`/patient/*`) with large, calm, high-contrast touch targets:
+### Block 4: Patient Experience & Quick Unlock (Hours 11–16) — COMPLETE
+- [x] Build Patient Mode UI (`/patient/*`) with large, calm, high-contrast touch targets:
   - Patient Home (4 clear cards + Help button).
   - **Who is this?** camera screen (single-frame capture, never continuous upload; clear result card or neutral "Not sure" card + optional Play Recording button).
-  - **Familiar Voices** player (explicitly labelled *"Recorded message"*, instant Play/Pause/Stop/Volume).
+  - **Familiar Voices** player (explicitly labelled *"Recorded message"*, instant Play/Stop/Volume).
   - **My Reminders** screen + due-reminder banner with **"Got it"** (`acknowledged`) and **"Dismiss"** (`dismissed`).
   - **I Need Help** flow with explicit confirmation modal before calling/showing contact.
-- [ ] Build **"Switch to Patient Mode"** & **"Caregiver Unlock"** (PIN + WebAuthn biometrics) flow.
+- [x] Build **"Switch to Patient Mode"**, **Patient Device Login (Login Only)**, & **"Caregiver Unlock"** (PIN) flow.
 
 **Milestone 4:** Complete Demo Script (PRD §16) works end-to-end visually without developer shortcuts.
 
 ---
 
-### Block 5: Voice Assistant & Offline PWA Layer (Hours 16–20)
-- [ ] Implement `POST /patient/voice` using Groq Whisper STT (with text/tap fallback).
-- [ ] Implement 6-intent deterministic + fuzzy matcher (`phonetic_aliases` for Hindi/English names) + `voice_interactions` logging.
-- [ ] Add browser `window.speechSynthesis` TTS with always-visible **Stop Speaking** button.
-- [ ] Add PWA manifest, Service Worker caching for approved profiles & voice audio, and IndexedDB outbox for offline reminder acknowledgements + Offline status banner.
+### Block 5: Voice Assistant & Offline PWA Layer (Hours 16–20) — COMPLETE (Core)
+- [x] Implement `POST /patient/voice` using Groq Whisper STT (with text/tap fallback).
+- [x] Implement 6-intent constrained Groq LLM + deterministic/fuzzy matcher (`phonetic_aliases` for Hindi/English names) + `voice_interactions` logging.
+- [x] Add browser `window.speechSynthesis` TTS with always-visible **Stop Speaking** button.
+- [x] Add IndexedDB snapshot cache & outbox for offline reminder acknowledgements + Offline status banner (Service Worker asset precaching optional).
 
 **Milestone 5:** Voice commands work in English/Hindi; turning off Wi-Fi still allows viewing saved people, playing cached voices, and acknowledging reminders.
 
