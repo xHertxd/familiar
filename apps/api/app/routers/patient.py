@@ -1,13 +1,18 @@
+import asyncio
 from datetime import datetime, timezone
+import json
 import time
 from typing import Any
 from uuid import UUID
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
+from fastapi.responses import StreamingResponse
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.db import get_conn
+from app.events import subscribe_patient_events, unsubscribe_patient_events
+from app.ratelimit import rate_limit
 from app.security import AuthContext, get_auth_context, resolve_patient_scope
 from app.services.face import analyze_single_face_frame, match_embeddings, measure_ms
 from app.services.reminders import build_today_occurrences
@@ -166,6 +171,41 @@ def get_patient_profile(
         "primary_contact": primary_contact,
         "mode": ctx.role,
     }
+
+
+@router.get("/stream")
+async def stream_patient_updates(
+    request: Request,
+    patient_id: UUID | None = Query(default=None),
+    ctx: AuthContext = Depends(get_auth_context),
+):
+    """Server-Sent Events stream notifying Patient Mode immediately of caregiver updates/drop-ins."""
+    target_patient_id = resolve_patient_scope(ctx, patient_id)
+    subscription = subscribe_patient_events(target_patient_id)
+
+    async def event_generator():
+        try:
+            yield f"event: connected\ndata: {json.dumps({'patient_id': str(target_patient_id)})}\n\n"
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    event_name = await asyncio.wait_for(subscription[1].get(), timeout=25.0)
+                    yield f"event: {event_name}\ndata: {json.dumps({'patient_id': str(target_patient_id)})}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": keepalive\n\n"
+        finally:
+            unsubscribe_patient_events(target_patient_id, subscription)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.get("/people")
@@ -355,7 +395,7 @@ def log_help_request(
     }
 
 
-@router.post("/voice")
+@router.post("/voice", dependencies=[Depends(rate_limit("patient_voice", 30, 60))])
 async def handle_patient_voice(
     text: str | None = Form(default=None),
     input_mode: str | None = Form(default=None),
@@ -534,7 +574,7 @@ async def handle_patient_voice(
     }
 
 
-@router.post("/recognition")
+@router.post("/recognition", dependencies=[Depends(rate_limit("patient_recognition", 25, 60))])
 async def recognize_person(
     file: UploadFile = File(...),
     patient_id: UUID | None = Query(default=None),

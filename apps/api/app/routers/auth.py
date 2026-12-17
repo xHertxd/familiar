@@ -8,6 +8,7 @@ from pydantic import BaseModel, EmailStr, Field
 from app.audit import record_audit_event
 from app.config import get_settings
 from app.db import get_conn
+from app.ratelimit import rate_limit
 from app.security import (
     AuthContext,
     hash_secret,
@@ -37,6 +38,10 @@ class SignupRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str = Field(min_length=1, max_length=512)
 
 
 class SetPinRequest(BaseModel):
@@ -80,7 +85,7 @@ def _require_supabase_auth_config() -> tuple[str, str]:
     return settings.supabase_url.rstrip("/"), settings.supabase_anon_key
 
 
-@router.post("/caregiver/signup")
+@router.post("/caregiver/signup", dependencies=[Depends(rate_limit("caregiver_signup", 10, 60))])
 def caregiver_signup(body: SignupRequest) -> dict:
     sb_url, sb_anon = _require_supabase_auth_config()
     with httpx.Client(timeout=15.0) as client:
@@ -130,7 +135,7 @@ def caregiver_signup(body: SignupRequest) -> dict:
     }
 
 
-@router.post("/caregiver/login")
+@router.post("/caregiver/login", dependencies=[Depends(rate_limit("caregiver_login", 15, 60))])
 def caregiver_login(body: LoginRequest) -> dict:
     sb_url, sb_anon = _require_supabase_auth_config()
     with httpx.Client(timeout=15.0) as client:
@@ -169,6 +174,33 @@ def caregiver_login(body: LoginRequest) -> dict:
     }
 
 
+@router.post("/caregiver/refresh", dependencies=[Depends(rate_limit("caregiver_refresh", 20, 60))])
+def caregiver_refresh(body: RefreshRequest) -> dict:
+    """Exchange a Supabase refresh_token for a fresh access_token + refresh_token."""
+    sb_url, sb_anon = _require_supabase_auth_config()
+    with httpx.Client(timeout=15.0) as client:
+        resp = client.post(
+            f"{sb_url}/auth/v1/token?grant_type=refresh_token",
+            headers={"apikey": sb_anon, "Content-Type": "application/json"},
+            json={"refresh_token": body.refresh_token},
+        )
+    try:
+        data = resp.json()
+    except Exception:
+        data = {}
+    if resp.status_code >= 400 or not data.get("access_token"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=data.get("error_description") or data.get("msg") or "Session expired. Please sign in again.",
+        )
+    user = data.get("user") or {}
+    return {
+        "access_token": data["access_token"],
+        "refresh_token": data.get("refresh_token") or body.refresh_token,
+        "user": {"id": str(user.get("id", "")), "email": user.get("email")},
+    }
+
+
 @router.post("/caregiver/pin")
 def set_caregiver_pin(body: SetPinRequest, ctx: AuthContext = Depends(require_caregiver)) -> dict:
     verify_caregiver_patient_access(ctx, body.patient_id)
@@ -192,7 +224,7 @@ def set_caregiver_pin(body: SetPinRequest, ctx: AuthContext = Depends(require_ca
     return {"ok": True}
 
 
-@router.post("/caregiver/unlock")
+@router.post("/caregiver/unlock", dependencies=[Depends(rate_limit("caregiver_unlock", 12, 60))])
 def unlock_caregiver_with_pin(body: PinUnlockRequest) -> dict:
     now = datetime.now(timezone.utc)
     with get_conn() as conn:

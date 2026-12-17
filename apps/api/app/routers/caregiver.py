@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from app.audit import record_audit_event
 from app.config import get_settings
 from app.db import get_conn
+from app.events import notify_patient_update
 from app.security import (
     AuthContext,
     generate_opaque_token,
@@ -17,6 +18,7 @@ from app.security import (
     verify_caregiver_patient_access,
 )
 from app.services.face import analyze_single_face_frame
+from app.services.reminders import build_today_occurrences
 from app.storage import StorageError, storage_service
 
 router = APIRouter(prefix="/caregiver", tags=["caregiver"])
@@ -244,7 +246,24 @@ def update_patient(
             resource_id=patient_id,
             change_summary=summary,
         )
+    notify_patient_update(patient_id, "sync")
     return {"patient": patient}
+
+
+@router.get("/patients/{patient_id}/patient-sessions")
+def list_patient_sessions(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    with get_conn() as conn:
+        sessions = conn.execute(
+            """
+            SELECT id, patient_id, device_label, expires_at, created_at
+            FROM patient_sessions
+            WHERE patient_id = %s AND revoked_at IS NULL AND expires_at > now()
+            ORDER BY created_at DESC
+            """,
+            (patient_id,),
+        ).fetchall()
+    return {"sessions": sessions}
 
 
 @router.post("/patients/{patient_id}/patient-session", status_code=status.HTTP_201_CREATED)
@@ -328,9 +347,30 @@ def list_people(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver))
             """,
             (patient_id,),
         ).fetchall()
+        enrolment_rows = conn.execute(
+            """
+            SELECT id, person_profile_id, detector_score, created_at
+            FROM face_enrolments
+            WHERE patient_id = %s AND revoked_at IS NULL
+            ORDER BY created_at ASC
+            """,
+            (patient_id,),
+        ).fetchall()
+
+    enrolments_by_person: dict[str, list[dict[str, Any]]] = {}
+    for erow in enrolment_rows:
+        key = str(erow["person_profile_id"])
+        enrolments_by_person.setdefault(key, []).append(
+            {
+                "id": erow["id"],
+                "detector_score": erow.get("detector_score"),
+                "created_at": erow["created_at"],
+            }
+        )
 
     for row in rows:
         row["avatar_url"] = _safe_signed_url(row.get("avatar_storage_path"))
+        row["enrolments"] = enrolments_by_person.get(str(row["id"]), [])
     return {"people": rows}
 
 
@@ -375,7 +415,9 @@ def create_person(
             change_summary={"display_name": person["display_name"], "relationship": person["relationship"]},
         )
     person["enrolment_count"] = 0
+    person["enrolments"] = []
     person["avatar_url"] = None
+    notify_patient_update(patient_id, "sync")
     return {"person": person}
 
 
@@ -463,6 +505,7 @@ def update_person(
             change_summary=summary,
         )
     person["avatar_url"] = _safe_signed_url(person.get("avatar_storage_path"))
+    notify_patient_update(existing["patient_id"], "sync")
     return {"person": person}
 
 
@@ -494,6 +537,7 @@ def deactivate_person(person_id: UUID, ctx: AuthContext = Depends(require_caregi
             resource_id=person_id,
             change_summary={"display_name": existing["display_name"]},
         )
+    notify_patient_update(existing["patient_id"], "sync")
     return {"ok": True}
 
 
@@ -596,6 +640,7 @@ async def enrol_person_faces(
             change_summary={"enrolled_count": len(enrolled_ids), "rejected_count": len(rejected)},
         )
 
+    notify_patient_update(person["patient_id"], "sync")
     return {
         "enrolled_ids": enrolled_ids,
         "rejected": rejected,
@@ -622,6 +667,7 @@ def revoke_face_enrolment(enrolment_id: UUID, ctx: AuthContext = Depends(require
             resource_type="face_enrolment",
             resource_id=enrolment_id,
         )
+    notify_patient_update(row["patient_id"], "sync")
     return {"ok": True}
 
 
@@ -754,6 +800,7 @@ async def upload_recording(
             )
 
     rec["playback_url"] = _safe_signed_url(rec["storage_path"])
+    notify_patient_update(patient_id, "dropin" if is_dropin else "sync")
     return {"recording": rec}
 
 
@@ -787,6 +834,7 @@ def send_recording_dropin(
             resource_id=rec["id"],
             change_summary={"title": rec["title"], "sender_name": resolved_sender},
         )
+    notify_patient_update(rec["patient_id"], "dropin")
     return {"ok": True, "sender_name": resolved_sender}
 
 
@@ -816,6 +864,7 @@ def delete_recording(recording_id: UUID, ctx: AuthContext = Depends(require_care
         storage_service.delete_object(rec["storage_path"])
     except StorageError:
         pass
+    notify_patient_update(rec["patient_id"], "sync")
     return {"ok": True}
 
 
@@ -893,6 +942,7 @@ def create_reminder(
             resource_id=reminder["id"],
             change_summary={"title": reminder["title"], "time_of_day": body.time_of_day.strftime("%H:%M")},
         )
+    notify_patient_update(patient_id, "sync")
     return {"reminder": _serialize_reminder(reminder)}
 
 
@@ -970,6 +1020,7 @@ def update_reminder(
             resource_id=reminder_id,
             change_summary=summary,
         )
+    notify_patient_update(existing["patient_id"], "sync")
     return {"reminder": _serialize_reminder(reminder)}
 
 
@@ -997,6 +1048,7 @@ def delete_reminder(reminder_id: UUID, ctx: AuthContext = Depends(require_caregi
             resource_id=reminder_id,
             change_summary={"title": existing["title"]},
         )
+    notify_patient_update(existing["patient_id"], "sync")
     return {"ok": True}
 
 
@@ -1059,6 +1111,7 @@ def create_contact(
             resource_id=contact["id"],
             change_summary={"name": contact["name"], "is_primary": contact["is_primary"]},
         )
+    notify_patient_update(patient_id, "sync")
     return {"contact": contact}
 
 
@@ -1133,6 +1186,7 @@ def update_contact(
             resource_id=contact_id,
             change_summary=summary,
         )
+    notify_patient_update(existing["patient_id"], "sync")
     return {"contact": contact}
 
 
@@ -1185,4 +1239,90 @@ def get_recognition_telemetry(patient_id: UUID, ctx: AuthContext = Depends(requi
         "total_attempts": total,
         "by_state": by_state,
         "avg_latency_ms": avg_latency,
+    }
+
+
+@router.get("/patients/{patient_id}/digest")
+def get_caregiver_digest(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    """Return a concise daily summary of today's reminders, help requests, and voice assistant usage."""
+    verify_caregiver_patient_access(ctx, patient_id)
+    with get_conn() as conn:
+        patient = conn.execute(
+            """
+            SELECT id, display_name, timezone, preferred_language
+            FROM patients
+            WHERE id = %s
+            """,
+            (patient_id,),
+        ).fetchone()
+        if not patient:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found.")
+
+        reminders = conn.execute(
+            """
+            SELECT id, patient_id, title, instruction, time_of_day, timezone,
+                   recurrence_rule, days_of_week, start_date, status
+            FROM reminders
+            WHERE patient_id = %s AND status != 'archived'
+            ORDER BY time_of_day ASC
+            """,
+            (patient_id,),
+        ).fetchall()
+        events = conn.execute(
+            """
+            SELECT id, reminder_id, scheduled_for, event_type, actor_type, occurred_at
+            FROM reminder_events
+            WHERE patient_id = %s AND occurred_at >= now() - interval '36 hours'
+            ORDER BY occurred_at ASC
+            """,
+            (patient_id,),
+        ).fetchall()
+        help_requests = conn.execute(
+            """
+            SELECT id, trigger_source, status, created_at
+            FROM help_requests
+            WHERE patient_id = %s AND created_at >= now() - interval '24 hours'
+            ORDER BY created_at DESC
+            LIMIT 10
+            """,
+            (patient_id,),
+        ).fetchall()
+        voice_interactions = conn.execute(
+            """
+            SELECT id, input_mode, language, transcript_text, mapped_intent,
+                   confidence, was_resolved, latency_ms, created_at
+            FROM voice_interactions
+            WHERE patient_id = %s AND created_at >= now() - interval '24 hours'
+            ORDER BY created_at DESC
+            LIMIT 10
+            """,
+            (patient_id,),
+        ).fetchall()
+
+    occurrences, _ = build_today_occurrences(
+        reminders,
+        events,
+        default_timezone=patient.get("timezone") or "Asia/Kolkata",
+    )
+    acknowledged_count = sum(1 for o in occurrences if o["status"] == "acknowledged")
+    pending_count = sum(
+        1 for o in occurrences if o["status"] not in ("acknowledged", "dismissed", "cancelled")
+    )
+    overdue_count = sum(
+        1
+        for o in occurrences
+        if o.get("is_due") and o["status"] not in ("acknowledged", "dismissed", "cancelled")
+    )
+
+    return {
+        "patient": patient,
+        "reminders_summary": {
+            "total_today": len(occurrences),
+            "acknowledged_count": acknowledged_count,
+            "pending_count": pending_count,
+            "overdue_count": overdue_count,
+            "occurrences": occurrences,
+        },
+        "recent_help_requests": help_requests,
+        "recent_voice_interactions": voice_interactions,
     }
