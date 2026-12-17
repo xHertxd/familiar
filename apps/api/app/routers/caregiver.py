@@ -1,8 +1,12 @@
-from datetime import datetime, timedelta, timezone
-from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import datetime, time, timedelta, timezone
+from pathlib import Path
+from typing import Any
+from uuid import UUID, uuid4
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
+from app.audit import record_audit_event
 from app.config import get_settings
 from app.db import get_conn
 from app.security import (
@@ -12,8 +16,22 @@ from app.security import (
     require_caregiver,
     verify_caregiver_patient_access,
 )
+from app.services.face import analyze_single_face_frame
+from app.storage import StorageError, storage_service
 
 router = APIRouter(prefix="/caregiver", tags=["caregiver"])
+
+_MAX_RECORDING_BYTES = 15 * 1024 * 1024
+_ALLOWED_AUDIO_TYPES = {
+    "audio/webm",
+    "audio/wav",
+    "audio/x-wav",
+    "audio/mpeg",
+    "audio/mp3",
+    "audio/mp4",
+    "audio/m4a",
+    "audio/ogg",
+}
 
 
 class CreatePatientRequest(BaseModel):
@@ -22,8 +40,104 @@ class CreatePatientRequest(BaseModel):
     preferred_language: str = Field(default="en", pattern="^(en|hi)$")
 
 
+class UpdatePatientRequest(BaseModel):
+    display_name: str | None = Field(default=None, min_length=1, max_length=120)
+    timezone: str | None = None
+    preferred_language: str | None = Field(default=None, pattern="^(en|hi)$")
+    care_preferences: dict[str, Any] | None = None
+
+
 class PatientSessionRequest(BaseModel):
     device_label: str = Field(default="Patient Web App", min_length=1, max_length=80)
+
+
+class CreatePersonRequest(BaseModel):
+    display_name: str = Field(min_length=1, max_length=120)
+    relationship: str = Field(min_length=1, max_length=80)
+    introduction: str | None = Field(default=None, max_length=500)
+    conversation_prompt: str | None = Field(default=None, max_length=500)
+    private_notes: str | None = Field(default=None, max_length=1000)
+    phonetic_aliases: list[str] = Field(default_factory=list)
+
+
+class UpdatePersonRequest(BaseModel):
+    display_name: str | None = Field(default=None, min_length=1, max_length=120)
+    relationship: str | None = Field(default=None, min_length=1, max_length=80)
+    introduction: str | None = Field(default=None, max_length=500)
+    conversation_prompt: str | None = Field(default=None, max_length=500)
+    private_notes: str | None = Field(default=None, max_length=1000)
+    phonetic_aliases: list[str] | None = None
+    is_active: bool | None = None
+
+
+class CreateReminderRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=160)
+    instruction: str | None = Field(default=None, max_length=500)
+    time_of_day: time
+    timezone: str = "Asia/Kolkata"
+    recurrence_rule: str = Field(
+        default="daily",
+        pattern="^(once|daily|weekdays|weekends|weekly)$",
+    )
+    days_of_week: list[int] = Field(default_factory=list)
+
+
+class UpdateReminderRequest(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=160)
+    instruction: str | None = Field(default=None, max_length=500)
+    time_of_day: time | None = None
+    timezone: str | None = None
+    recurrence_rule: str | None = Field(
+        default=None,
+        pattern="^(once|daily|weekdays|weekends|weekly)$",
+    )
+    days_of_week: list[int] | None = None
+    status: str | None = Field(default=None, pattern="^(active|paused|archived)$")
+
+
+class CreateContactRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    relationship: str = Field(min_length=1, max_length=80)
+    phone_number: str = Field(min_length=3, max_length=40)
+    is_primary: bool = False
+
+
+class UpdateContactRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    relationship: str | None = Field(default=None, min_length=1, max_length=80)
+    phone_number: str | None = Field(default=None, min_length=3, max_length=40)
+    is_primary: bool | None = None
+    is_active: bool | None = None
+
+
+def _clean_aliases(aliases: list[str]) -> list[str]:
+    return [a.strip() for a in aliases if a and a.strip()]
+
+
+def _validate_days_of_week(days: list[int]) -> list[int]:
+    cleaned = sorted(set(days))
+    if any(d < 0 or d > 6 for d in cleaned):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="days_of_week values must be between 0 (Mon) and 6 (Sun).",
+        )
+    return cleaned
+
+
+def _safe_signed_url(path: str | None) -> str | None:
+    if not path:
+        return None
+    try:
+        return storage_service.create_signed_url(path, expires_in_seconds=600)
+    except StorageError:
+        return None
+
+
+def _serialize_reminder(row: dict) -> dict:
+    tod = row.get("time_of_day")
+    if isinstance(tod, time):
+        row = {**row, "time_of_day": tod.strftime("%H:%M")}
+    return row
 
 
 @router.get("/patients")
@@ -45,6 +159,7 @@ def list_patients(ctx: AuthContext = Depends(require_caregiver)) -> dict:
 
 @router.post("/patients", status_code=status.HTTP_201_CREATED)
 def create_patient(body: CreatePatientRequest, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    clean_name = body.display_name.strip()
     with get_conn() as conn:
         patient = conn.execute(
             """
@@ -52,7 +167,7 @@ def create_patient(body: CreatePatientRequest, ctx: AuthContext = Depends(requir
             VALUES (%s, %s, %s)
             RETURNING id, display_name, timezone, preferred_language, care_preferences, created_at
             """,
-            (body.display_name.strip(), body.timezone, body.preferred_language),
+            (clean_name, body.timezone, body.preferred_language),
         ).fetchone()
         conn.execute(
             """
@@ -61,12 +176,72 @@ def create_patient(body: CreatePatientRequest, ctx: AuthContext = Depends(requir
             """,
             (patient["id"], ctx.user_id),
         )
-        conn.execute(
-            """
-            INSERT INTO audit_events (patient_id, actor_id, action, resource_type, resource_id, change_summary)
-            VALUES (%s, %s, 'created', 'patient', %s, %s::jsonb)
+        record_audit_event(
+            conn,
+            patient_id=patient["id"],
+            actor_id=ctx.user_id,
+            action="created",
+            resource_type="patient",
+            resource_id=patient["id"],
+            change_summary={"display_name": clean_name},
+        )
+    return {"patient": patient}
+
+
+@router.patch("/patients/{patient_id}")
+def update_patient(
+    patient_id: UUID,
+    body: UpdatePatientRequest,
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    updates: list[str] = []
+    params: list[Any] = []
+    summary: dict[str, Any] = {}
+
+    if body.display_name is not None:
+        updates.append("display_name = %s")
+        params.append(body.display_name.strip())
+        summary["display_name"] = body.display_name.strip()
+    if body.timezone is not None:
+        updates.append("timezone = %s")
+        params.append(body.timezone.strip())
+        summary["timezone"] = body.timezone.strip()
+    if body.preferred_language is not None:
+        updates.append("preferred_language = %s")
+        params.append(body.preferred_language)
+        summary["preferred_language"] = body.preferred_language
+    if body.care_preferences is not None:
+        updates.append("care_preferences = care_preferences || %s")
+        params.append(Jsonb(body.care_preferences))
+        summary["care_preferences"] = body.care_preferences
+
+    if not updates:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No fields to update.")
+
+    updates.append("updated_at = now()")
+    params.append(patient_id)
+
+    with get_conn() as conn:
+        patient = conn.execute(
+            f"""
+            UPDATE patients
+            SET {', '.join(updates)}
+            WHERE id = %s
+            RETURNING id, display_name, timezone, preferred_language, care_preferences, updated_at
             """,
-            (patient["id"], ctx.user_id, patient["id"], '{"display_name": "' + body.display_name.strip().replace('"', '') + '"}'),
+            tuple(params),
+        ).fetchone()
+        if not patient:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found.")
+        record_audit_event(
+            conn,
+            patient_id=patient_id,
+            actor_id=ctx.user_id,
+            action="updated",
+            resource_type="patient",
+            resource_id=patient_id,
+            change_summary=summary,
         )
     return {"patient": patient}
 
@@ -92,12 +267,14 @@ def create_patient_session(
             """,
             (patient_id, token_digest, body.device_label.strip(), ctx.user_id, expires_at),
         ).fetchone()
-        conn.execute(
-            """
-            INSERT INTO audit_events (patient_id, actor_id, action, resource_type, resource_id, change_summary)
-            VALUES (%s, %s, 'patient_session_created', 'patient_session', %s, '{"role": "patient"}'::jsonb)
-            """,
-            (patient_id, ctx.user_id, session["id"]),
+        record_audit_event(
+            conn,
+            patient_id=patient_id,
+            actor_id=ctx.user_id,
+            action="patient_session_created",
+            resource_type="patient_session",
+            resource_id=session["id"],
+            change_summary={"device_label": body.device_label.strip()},
         )
 
     return {
@@ -116,11 +293,846 @@ def revoke_patient_session(session_id: UUID, ctx: AuthContext = Depends(require_
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient session not found.")
         verify_caregiver_patient_access(ctx, row["patient_id"])
         conn.execute("UPDATE patient_sessions SET revoked_at = now() WHERE id = %s", (session_id,))
-        conn.execute(
-            """
-            INSERT INTO audit_events (patient_id, actor_id, action, resource_type, resource_id)
-            VALUES (%s, %s, 'patient_session_revoked', 'patient_session', %s)
-            """,
-            (row["patient_id"], ctx.user_id, session_id),
+        record_audit_event(
+            conn,
+            patient_id=row["patient_id"],
+            actor_id=ctx.user_id,
+            action="patient_session_revoked",
+            resource_type="patient_session",
+            resource_id=session_id,
         )
     return {"ok": True}
+
+
+# ----------------------------------------------------------------------------
+# Trusted People (person_profiles)
+# ----------------------------------------------------------------------------
+
+@router.get("/patients/{patient_id}/people")
+def list_people(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT pp.id, pp.patient_id, pp.display_name, pp.relationship,
+                   pp.introduction, pp.conversation_prompt, pp.private_notes,
+                   pp.phonetic_aliases, pp.avatar_storage_path, pp.is_active,
+                   pp.created_at, pp.updated_at,
+                   COUNT(fe.id) FILTER (WHERE fe.revoked_at IS NULL) AS enrolment_count
+            FROM person_profiles pp
+            LEFT JOIN face_enrolments fe ON fe.person_profile_id = pp.id
+            WHERE pp.patient_id = %s
+            GROUP BY pp.id
+            ORDER BY pp.is_active DESC, pp.created_at ASC
+            """,
+            (patient_id,),
+        ).fetchall()
+
+    for row in rows:
+        row["avatar_url"] = _safe_signed_url(row.get("avatar_storage_path"))
+    return {"people": rows}
+
+
+@router.post("/patients/{patient_id}/people", status_code=status.HTTP_201_CREATED)
+def create_person(
+    patient_id: UUID,
+    body: CreatePersonRequest,
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    aliases = _clean_aliases(body.phonetic_aliases)
+    with get_conn() as conn:
+        person = conn.execute(
+            """
+            INSERT INTO person_profiles (
+                patient_id, display_name, relationship, introduction,
+                conversation_prompt, private_notes, phonetic_aliases, created_by
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING id, patient_id, display_name, relationship, introduction,
+                      conversation_prompt, private_notes, phonetic_aliases,
+                      avatar_storage_path, is_active, created_at, updated_at
+            """,
+            (
+                patient_id,
+                body.display_name.strip(),
+                body.relationship.strip(),
+                body.introduction.strip() if body.introduction else None,
+                body.conversation_prompt.strip() if body.conversation_prompt else None,
+                body.private_notes.strip() if body.private_notes else None,
+                aliases,
+                ctx.user_id,
+            ),
+        ).fetchone()
+        record_audit_event(
+            conn,
+            patient_id=patient_id,
+            actor_id=ctx.user_id,
+            action="created",
+            resource_type="person_profile",
+            resource_id=person["id"],
+            change_summary={"display_name": person["display_name"], "relationship": person["relationship"]},
+        )
+    person["enrolment_count"] = 0
+    person["avatar_url"] = None
+    return {"person": person}
+
+
+@router.patch("/people/{person_id}")
+def update_person(
+    person_id: UUID,
+    body: UpdatePersonRequest,
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    with get_conn() as conn:
+        existing = conn.execute(
+            "SELECT patient_id FROM person_profiles WHERE id = %s",
+            (person_id,),
+        ).fetchone()
+        if not existing:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Person profile not found.")
+        verify_caregiver_patient_access(ctx, existing["patient_id"])
+
+        updates: list[str] = []
+        params: list[Any] = []
+        summary: dict[str, Any] = {}
+
+        if body.display_name is not None:
+            updates.append("display_name = %s")
+            params.append(body.display_name.strip())
+            summary["display_name"] = body.display_name.strip()
+        if body.relationship is not None:
+            updates.append("relationship = %s")
+            params.append(body.relationship.strip())
+            summary["relationship"] = body.relationship.strip()
+        if body.introduction is not None:
+            val = body.introduction.strip() or None
+            updates.append("introduction = %s")
+            params.append(val)
+            summary["introduction_updated"] = True
+        if body.conversation_prompt is not None:
+            val = body.conversation_prompt.strip() or None
+            updates.append("conversation_prompt = %s")
+            params.append(val)
+            summary["conversation_prompt_updated"] = True
+        if body.private_notes is not None:
+            val = body.private_notes.strip() or None
+            updates.append("private_notes = %s")
+            params.append(val)
+            summary["private_notes_updated"] = True
+        if body.phonetic_aliases is not None:
+            cleaned = _clean_aliases(body.phonetic_aliases)
+            updates.append("phonetic_aliases = %s")
+            params.append(cleaned)
+            summary["phonetic_aliases"] = cleaned
+        if body.is_active is not None:
+            updates.append("is_active = %s")
+            params.append(body.is_active)
+            summary["is_active"] = body.is_active
+
+        if not updates:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No fields to update.")
+
+        updates.append("updated_at = now()")
+        params.append(person_id)
+
+        person = conn.execute(
+            f"""
+            UPDATE person_profiles
+            SET {', '.join(updates)}
+            WHERE id = %s
+            RETURNING id, patient_id, display_name, relationship, introduction,
+                      conversation_prompt, private_notes, phonetic_aliases,
+                      avatar_storage_path, is_active, created_at, updated_at
+            """,
+            tuple(params),
+        ).fetchone()
+        if body.is_active is False:
+            conn.execute(
+                "UPDATE face_enrolments SET revoked_at = now() WHERE person_profile_id = %s AND revoked_at IS NULL",
+                (person_id,),
+            )
+        record_audit_event(
+            conn,
+            patient_id=existing["patient_id"],
+            actor_id=ctx.user_id,
+            action="updated",
+            resource_type="person_profile",
+            resource_id=person_id,
+            change_summary=summary,
+        )
+    person["avatar_url"] = _safe_signed_url(person.get("avatar_storage_path"))
+    return {"person": person}
+
+
+@router.delete("/people/{person_id}")
+def deactivate_person(person_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    with get_conn() as conn:
+        existing = conn.execute(
+            "SELECT patient_id, display_name FROM person_profiles WHERE id = %s",
+            (person_id,),
+        ).fetchone()
+        if not existing:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Person profile not found.")
+        verify_caregiver_patient_access(ctx, existing["patient_id"])
+
+        conn.execute(
+            "UPDATE person_profiles SET is_active = false, updated_at = now() WHERE id = %s",
+            (person_id,),
+        )
+        conn.execute(
+            "UPDATE face_enrolments SET revoked_at = now() WHERE person_profile_id = %s AND revoked_at IS NULL",
+            (person_id,),
+        )
+        record_audit_event(
+            conn,
+            patient_id=existing["patient_id"],
+            actor_id=ctx.user_id,
+            action="deactivated",
+            resource_type="person_profile",
+            resource_id=person_id,
+            change_summary={"display_name": existing["display_name"]},
+        )
+    return {"ok": True}
+
+
+@router.post("/people/{person_id}/enrolment", status_code=status.HTTP_201_CREATED)
+async def enrol_person_faces(
+    person_id: UUID,
+    save_avatar: bool = Form(default=True),
+    files: list[UploadFile] = File(...),
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    if not files or len(files) > 3:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Upload between 1 and 3 face photos.",
+        )
+
+    with get_conn() as conn:
+        person = conn.execute(
+            "SELECT id, patient_id, display_name, avatar_storage_path FROM person_profiles WHERE id = %s",
+            (person_id,),
+        ).fetchone()
+        if not person:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Person profile not found.")
+        verify_caregiver_patient_access(ctx, person["patient_id"])
+
+    settings = get_settings()
+    enrolled_ids: list[str] = []
+    rejected: list[dict[str, str]] = []
+    avatar_path = person.get("avatar_storage_path")
+
+    for idx, upload in enumerate(files):
+        raw_bytes = await upload.read()
+        try:
+            if not raw_bytes or len(raw_bytes) > 5 * 1024 * 1024:
+                rejected.append({"file": upload.filename or f"photo_{idx+1}", "reason": "Photo must be non-empty and under 5 MB."})
+                continue
+            analysis = analyze_single_face_frame(
+                raw_bytes,
+                extract_avatar=bool(save_avatar and avatar_path is None),
+            )
+        finally:
+            # Privacy rule: never retain raw enrolment frames
+            del raw_bytes
+
+        if analysis.state != "OK" or analysis.embedding is None:
+            rejected.append({"file": upload.filename or f"photo_{idx+1}", "reason": analysis.reason})
+            continue
+
+        if save_avatar and avatar_path is None and analysis.avatar_jpeg:
+            try:
+                avatar_path = storage_service.upload_bytes(
+                    f"patients/{person['patient_id']}/avatars/{person_id}.jpg",
+                    analysis.avatar_jpeg,
+                    "image/jpeg",
+                )
+            except StorageError:
+                pass
+
+        with get_conn() as conn:
+            row = conn.execute(
+                """
+                INSERT INTO face_enrolments (
+                    person_profile_id, patient_id, embedding, model_version,
+                    detector_score, quality_metrics, created_by
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                RETURNING id
+                """,
+                (
+                    person_id,
+                    person["patient_id"],
+                    analysis.embedding,
+                    settings.face_model_name,
+                    analysis.detector_score,
+                    Jsonb(analysis.quality_metrics),
+                    ctx.user_id,
+                ),
+            ).fetchone()
+            enrolled_ids.append(str(row["id"]))
+
+    if not enrolled_ids:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=rejected[0]["reason"] if rejected else "No usable face found in uploaded photos.",
+        )
+
+    with get_conn() as conn:
+        if avatar_path and avatar_path != person.get("avatar_storage_path"):
+            conn.execute(
+                "UPDATE person_profiles SET avatar_storage_path = %s, updated_at = now() WHERE id = %s",
+                (avatar_path, person_id),
+            )
+        record_audit_event(
+            conn,
+            patient_id=person["patient_id"],
+            actor_id=ctx.user_id,
+            action="face_enrolled",
+            resource_type="person_profile",
+            resource_id=person_id,
+            change_summary={"enrolled_count": len(enrolled_ids), "rejected_count": len(rejected)},
+        )
+
+    return {
+        "enrolled_ids": enrolled_ids,
+        "rejected": rejected,
+        "avatar_url": _safe_signed_url(avatar_path),
+    }
+
+
+@router.delete("/enrolments/{enrolment_id}")
+def revoke_face_enrolment(enrolment_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT patient_id, person_profile_id FROM face_enrolments WHERE id = %s",
+            (enrolment_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Enrolment not found.")
+        verify_caregiver_patient_access(ctx, row["patient_id"])
+        conn.execute("UPDATE face_enrolments SET revoked_at = now() WHERE id = %s", (enrolment_id,))
+        record_audit_event(
+            conn,
+            patient_id=row["patient_id"],
+            actor_id=ctx.user_id,
+            action="face_enrolment_revoked",
+            resource_type="face_enrolment",
+            resource_id=enrolment_id,
+        )
+    return {"ok": True}
+
+
+# ----------------------------------------------------------------------------
+# Familiar Voices (recordings)
+# ----------------------------------------------------------------------------
+
+@router.get("/patients/{patient_id}/recordings")
+def list_recordings(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT r.id, r.patient_id, r.person_profile_id, r.title, r.storage_path,
+                   r.mime_type, r.duration_seconds, r.is_active, r.created_at,
+                   pp.display_name AS person_name
+            FROM recordings r
+            LEFT JOIN person_profiles pp ON pp.id = r.person_profile_id
+            WHERE r.patient_id = %s AND r.is_active = true
+            ORDER BY r.created_at DESC
+            """,
+            (patient_id,),
+        ).fetchall()
+
+    for row in rows:
+        row["playback_url"] = _safe_signed_url(row["storage_path"])
+    return {"recordings": rows}
+
+
+@router.post("/patients/{patient_id}/recordings", status_code=status.HTTP_201_CREATED)
+async def upload_recording(
+    patient_id: UUID,
+    title: str = Form(..., min_length=1, max_length=160),
+    person_profile_id: UUID | None = Form(default=None),
+    duration_seconds: int | None = Form(default=None, ge=0, le=600),
+    file: UploadFile = File(...),
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    mime = (file.content_type or "audio/webm").split(";")[0].strip().lower()
+    if mime not in _ALLOWED_AUDIO_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported audio format '{mime}'. Use WebM, WAV, MP3, MP4/M4A, or OGG.",
+        )
+
+    audio_bytes = await file.read()
+    if not audio_bytes:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Audio file is empty.")
+    if len(audio_bytes) > _MAX_RECORDING_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Audio recording must be 15 MB or smaller.",
+        )
+
+    if person_profile_id is not None:
+        with get_conn() as conn:
+            owner_check = conn.execute(
+                "SELECT 1 FROM person_profiles WHERE id = %s AND patient_id = %s",
+                (person_profile_id, patient_id),
+            ).fetchone()
+            if not owner_check:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Linked person profile does not belong to this patient.",
+                )
+
+    ext = Path(file.filename or "").suffix.lower() or {
+        "audio/webm": ".webm",
+        "audio/wav": ".wav",
+        "audio/x-wav": ".wav",
+        "audio/mpeg": ".mp3",
+        "audio/mp3": ".mp3",
+        "audio/mp4": ".m4a",
+        "audio/m4a": ".m4a",
+        "audio/ogg": ".ogg",
+    }.get(mime, ".webm")
+
+    object_path = f"patients/{patient_id}/recordings/{uuid4()}{ext}"
+    try:
+        stored_path = storage_service.upload_bytes(object_path, audio_bytes, mime)
+    except StorageError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+    with get_conn() as conn:
+        rec = conn.execute(
+            """
+            INSERT INTO recordings (
+                patient_id, person_profile_id, title, storage_path,
+                mime_type, duration_seconds, created_by
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            RETURNING id, patient_id, person_profile_id, title, storage_path,
+                      mime_type, duration_seconds, is_active, created_at
+            """,
+            (
+                patient_id,
+                person_profile_id,
+                title.strip(),
+                stored_path,
+                mime,
+                duration_seconds,
+                ctx.user_id,
+            ),
+        ).fetchone()
+        record_audit_event(
+            conn,
+            patient_id=patient_id,
+            actor_id=ctx.user_id,
+            action="uploaded",
+            resource_type="recording",
+            resource_id=rec["id"],
+            change_summary={"title": rec["title"], "mime_type": mime},
+        )
+
+    rec["playback_url"] = _safe_signed_url(rec["storage_path"])
+    return {"recording": rec}
+
+
+@router.delete("/recordings/{recording_id}")
+def delete_recording(recording_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    with get_conn() as conn:
+        rec = conn.execute(
+            "SELECT patient_id, title, storage_path FROM recordings WHERE id = %s",
+            (recording_id,),
+        ).fetchone()
+        if not rec:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recording not found.")
+        verify_caregiver_patient_access(ctx, rec["patient_id"])
+
+        conn.execute("UPDATE recordings SET is_active = false WHERE id = %s", (recording_id,))
+        record_audit_event(
+            conn,
+            patient_id=rec["patient_id"],
+            actor_id=ctx.user_id,
+            action="deleted",
+            resource_type="recording",
+            resource_id=recording_id,
+            change_summary={"title": rec["title"]},
+        )
+
+    try:
+        storage_service.delete_object(rec["storage_path"])
+    except StorageError:
+        pass
+    return {"ok": True}
+
+
+# ----------------------------------------------------------------------------
+# Reminders
+# ----------------------------------------------------------------------------
+
+@router.get("/patients/{patient_id}/reminders")
+def list_reminders(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    with get_conn() as conn:
+        reminders = conn.execute(
+            """
+            SELECT id, patient_id, title, instruction, time_of_day, timezone,
+                   recurrence_rule, days_of_week, start_date, status, created_at, updated_at
+            FROM reminders
+            WHERE patient_id = %s AND status != 'archived'
+            ORDER BY time_of_day ASC, created_at ASC
+            """,
+            (patient_id,),
+        ).fetchall()
+        events = conn.execute(
+            """
+            SELECT id, reminder_id, scheduled_for, event_type, actor_type, occurred_at
+            FROM reminder_events
+            WHERE patient_id = %s
+            ORDER BY occurred_at DESC
+            LIMIT 40
+            """,
+            (patient_id,),
+        ).fetchall()
+    return {
+        "reminders": [_serialize_reminder(r) for r in reminders],
+        "recent_events": events,
+    }
+
+
+@router.post("/patients/{patient_id}/reminders", status_code=status.HTTP_201_CREATED)
+def create_reminder(
+    patient_id: UUID,
+    body: CreateReminderRequest,
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    days = _validate_days_of_week(body.days_of_week)
+    with get_conn() as conn:
+        reminder = conn.execute(
+            """
+            INSERT INTO reminders (
+                patient_id, title, instruction, time_of_day, timezone,
+                recurrence_rule, days_of_week, created_by, updated_by
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s::smallint[], %s, %s)
+            RETURNING id, patient_id, title, instruction, time_of_day, timezone,
+                      recurrence_rule, days_of_week, start_date, status, created_at, updated_at
+            """,
+            (
+                patient_id,
+                body.title.strip(),
+                body.instruction.strip() if body.instruction else None,
+                body.time_of_day,
+                body.timezone,
+                body.recurrence_rule,
+                days,
+                ctx.user_id,
+                ctx.user_id,
+            ),
+        ).fetchone()
+        record_audit_event(
+            conn,
+            patient_id=patient_id,
+            actor_id=ctx.user_id,
+            action="created",
+            resource_type="reminder",
+            resource_id=reminder["id"],
+            change_summary={"title": reminder["title"], "time_of_day": body.time_of_day.strftime("%H:%M")},
+        )
+    return {"reminder": _serialize_reminder(reminder)}
+
+
+@router.patch("/reminders/{reminder_id}")
+def update_reminder(
+    reminder_id: UUID,
+    body: UpdateReminderRequest,
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    with get_conn() as conn:
+        existing = conn.execute(
+            "SELECT patient_id FROM reminders WHERE id = %s",
+            (reminder_id,),
+        ).fetchone()
+        if not existing:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reminder not found.")
+        verify_caregiver_patient_access(ctx, existing["patient_id"])
+
+        updates: list[str] = []
+        params: list[Any] = []
+        summary: dict[str, Any] = {}
+
+        if body.title is not None:
+            updates.append("title = %s")
+            params.append(body.title.strip())
+            summary["title"] = body.title.strip()
+        if body.instruction is not None:
+            updates.append("instruction = %s")
+            params.append(body.instruction.strip() or None)
+            summary["instruction_updated"] = True
+        if body.time_of_day is not None:
+            updates.append("time_of_day = %s")
+            params.append(body.time_of_day)
+            summary["time_of_day"] = body.time_of_day.strftime("%H:%M")
+        if body.timezone is not None:
+            updates.append("timezone = %s")
+            params.append(body.timezone)
+            summary["timezone"] = body.timezone
+        if body.recurrence_rule is not None:
+            updates.append("recurrence_rule = %s")
+            params.append(body.recurrence_rule)
+            summary["recurrence_rule"] = body.recurrence_rule
+        if body.days_of_week is not None:
+            days = _validate_days_of_week(body.days_of_week)
+            updates.append("days_of_week = %s::smallint[]")
+            params.append(days)
+            summary["days_of_week"] = days
+        if body.status is not None:
+            updates.append("status = %s")
+            params.append(body.status)
+            summary["status"] = body.status
+
+        if not updates:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No fields to update.")
+
+        updates.extend(["updated_by = %s", "updated_at = now()"])
+        params.extend([ctx.user_id, reminder_id])
+
+        reminder = conn.execute(
+            f"""
+            UPDATE reminders
+            SET {', '.join(updates)}
+            WHERE id = %s
+            RETURNING id, patient_id, title, instruction, time_of_day, timezone,
+                      recurrence_rule, days_of_week, start_date, status, created_at, updated_at
+            """,
+            tuple(params),
+        ).fetchone()
+        record_audit_event(
+            conn,
+            patient_id=existing["patient_id"],
+            actor_id=ctx.user_id,
+            action="updated",
+            resource_type="reminder",
+            resource_id=reminder_id,
+            change_summary=summary,
+        )
+    return {"reminder": _serialize_reminder(reminder)}
+
+
+@router.delete("/reminders/{reminder_id}")
+def delete_reminder(reminder_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    with get_conn() as conn:
+        existing = conn.execute(
+            "SELECT patient_id, title FROM reminders WHERE id = %s",
+            (reminder_id,),
+        ).fetchone()
+        if not existing:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reminder not found.")
+        verify_caregiver_patient_access(ctx, existing["patient_id"])
+
+        conn.execute(
+            "UPDATE reminders SET status = 'archived', updated_by = %s, updated_at = now() WHERE id = %s",
+            (ctx.user_id, reminder_id),
+        )
+        record_audit_event(
+            conn,
+            patient_id=existing["patient_id"],
+            actor_id=ctx.user_id,
+            action="archived",
+            resource_type="reminder",
+            resource_id=reminder_id,
+            change_summary={"title": existing["title"]},
+        )
+    return {"ok": True}
+
+
+# ----------------------------------------------------------------------------
+# Trusted Contacts
+# ----------------------------------------------------------------------------
+
+@router.get("/patients/{patient_id}/contacts")
+def list_contacts(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    with get_conn() as conn:
+        contacts = conn.execute(
+            """
+            SELECT id, patient_id, name, relationship, phone_number,
+                   is_primary, is_active, created_at, updated_at
+            FROM trusted_contacts
+            WHERE patient_id = %s
+            ORDER BY is_active DESC, is_primary DESC, created_at ASC
+            """,
+            (patient_id,),
+        ).fetchall()
+    return {"contacts": contacts}
+
+
+@router.post("/patients/{patient_id}/contacts", status_code=status.HTTP_201_CREATED)
+def create_contact(
+    patient_id: UUID,
+    body: CreateContactRequest,
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    with get_conn() as conn:
+        if body.is_primary:
+            conn.execute(
+                "UPDATE trusted_contacts SET is_primary = false WHERE patient_id = %s AND is_primary = true",
+                (patient_id,),
+            )
+        contact = conn.execute(
+            """
+            INSERT INTO trusted_contacts (patient_id, name, relationship, phone_number, is_primary, created_by)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            RETURNING id, patient_id, name, relationship, phone_number,
+                      is_primary, is_active, created_at, updated_at
+            """,
+            (
+                patient_id,
+                body.name.strip(),
+                body.relationship.strip(),
+                body.phone_number.strip(),
+                body.is_primary,
+                ctx.user_id,
+            ),
+        ).fetchone()
+        record_audit_event(
+            conn,
+            patient_id=patient_id,
+            actor_id=ctx.user_id,
+            action="created",
+            resource_type="trusted_contact",
+            resource_id=contact["id"],
+            change_summary={"name": contact["name"], "is_primary": contact["is_primary"]},
+        )
+    return {"contact": contact}
+
+
+@router.patch("/contacts/{contact_id}")
+def update_contact(
+    contact_id: UUID,
+    body: UpdateContactRequest,
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    with get_conn() as conn:
+        existing = conn.execute(
+            "SELECT patient_id FROM trusted_contacts WHERE id = %s",
+            (contact_id,),
+        ).fetchone()
+        if not existing:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trusted contact not found.")
+        verify_caregiver_patient_access(ctx, existing["patient_id"])
+
+        if body.is_primary:
+            conn.execute(
+                "UPDATE trusted_contacts SET is_primary = false WHERE patient_id = %s AND id != %s",
+                (existing["patient_id"], contact_id),
+            )
+
+        updates: list[str] = []
+        params: list[Any] = []
+        summary: dict[str, Any] = {}
+
+        if body.name is not None:
+            updates.append("name = %s")
+            params.append(body.name.strip())
+            summary["name"] = body.name.strip()
+        if body.relationship is not None:
+            updates.append("relationship = %s")
+            params.append(body.relationship.strip())
+            summary["relationship"] = body.relationship.strip()
+        if body.phone_number is not None:
+            updates.append("phone_number = %s")
+            params.append(body.phone_number.strip())
+            summary["phone_updated"] = True
+        if body.is_primary is not None:
+            updates.append("is_primary = %s")
+            params.append(body.is_primary)
+            summary["is_primary"] = body.is_primary
+        if body.is_active is not None:
+            updates.append("is_active = %s")
+            params.append(body.is_active)
+            summary["is_active"] = body.is_active
+
+        if not updates:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No fields to update.")
+
+        updates.append("updated_at = now()")
+        params.append(contact_id)
+
+        contact = conn.execute(
+            f"""
+            UPDATE trusted_contacts
+            SET {', '.join(updates)}
+            WHERE id = %s
+            RETURNING id, patient_id, name, relationship, phone_number,
+                      is_primary, is_active, created_at, updated_at
+            """,
+            tuple(params),
+        ).fetchone()
+        record_audit_event(
+            conn,
+            patient_id=existing["patient_id"],
+            actor_id=ctx.user_id,
+            action="updated",
+            resource_type="trusted_contact",
+            resource_id=contact_id,
+            change_summary=summary,
+        )
+    return {"contact": contact}
+
+
+# ----------------------------------------------------------------------------
+# Audit Log & Recognition Telemetry
+# ----------------------------------------------------------------------------
+
+@router.get("/patients/{patient_id}/audit")
+def list_audit_events(
+    patient_id: UUID,
+    limit: int = Query(default=50, ge=1, le=200),
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    with get_conn() as conn:
+        events = conn.execute(
+            """
+            SELECT id, patient_id, actor_id, action, resource_type, resource_id, change_summary, created_at
+            FROM audit_events
+            WHERE patient_id = %s
+            ORDER BY created_at DESC
+            LIMIT %s
+            """,
+            (patient_id, limit),
+        ).fetchall()
+    return {"events": events}
+
+
+@router.get("/patients/{patient_id}/telemetry/recognition")
+def get_recognition_telemetry(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT result_state, COUNT(*) AS count, ROUND(AVG(latency_ms))::int AS avg_latency_ms
+            FROM recognition_attempts
+            WHERE patient_id = %s
+            GROUP BY result_state
+            """,
+            (patient_id,),
+        ).fetchall()
+    by_state = {r["result_state"]: r["count"] for r in rows}
+    total = sum(r["count"] for r in rows)
+    avg_latency = (
+        round(sum((r["avg_latency_ms"] or 0) * r["count"] for r in rows) / total)
+        if total
+        else 0
+    )
+    return {
+        "total_attempts": total,
+        "by_state": by_state,
+        "avg_latency_ms": avg_latency,
+    }
