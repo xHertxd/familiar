@@ -12,6 +12,8 @@ All endpoints except `/health` and `/auth/*` require a valid Bearer token (`Care
 | `GET` | `/health` | Public | Returns DB + face model readiness (`200 OK`) |
 | `POST` | `/auth/caregiver/signup` | Public | Create caregiver account + initial patient profile |
 | `POST` | `/auth/caregiver/login` | Public | Email/password login → Caregiver JWT |
+| `POST` | `/auth/caregiver/refresh` | Public | Exchange refresh token for fresh Caregiver JWT |
+| `POST` | `/auth/caregiver/recover` | Public | Send Supabase password reset email (rate-limited) |
 | `POST` | `/auth/caregiver/pin` | Caregiver | Set or update 4–6 digit quick-unlock PIN |
 | `POST` | `/auth/caregiver/unlock` | Paired Device | Verify PIN (rate-limited) + `patient_id` → fresh Caregiver JWT |
 | `POST` | `/auth/webauthn/register/options` | Caregiver | Start OS biometric passkey registration |
@@ -26,9 +28,15 @@ All endpoints except `/health` and `/auth/*` require a valid Bearer token (`Care
 Any request using a Patient Session Token receives `403 Forbidden`.  
 Every mutation writes an entry to `audit_events`.
 
-### Patient & Mode Setup
+### Patient, Co-Caregivers & Mode Setup
 - `GET /caregiver/patients` — List patients accessible to this caregiver.
+- `POST /caregiver/patients` — Create a new patient profile (caller becomes `primary_caregiver`).
 - `PATCH /caregiver/patients/{patient_id}` — Update `display_name`, `timezone`, `preferred_language`, `care_preferences`.
+- `DELETE /caregiver/patients/{patient_id}` — Permanently delete patient, cascaded DB records, and private media (`primary_caregiver` only).
+- `GET /caregiver/patients/{patient_id}/caregivers` — List active co-caregivers for this patient.
+- `POST /caregiver/patients/{patient_id}/caregivers` — Grant caregiver access to an existing caregiver account by email (`primary_caregiver` only).
+- `DELETE /caregiver/caregivers/{membership_id}` — Revoke co-caregiver access (`primary_caregiver` only).
+- `GET /caregiver/patients/{patient_id}/patient-sessions` — List active paired Patient Mode device sessions.
 - `POST /caregiver/patients/{patient_id}/patient-session` — Issue a scoped `patient`-role session token for Patient Mode.
 - `DELETE /caregiver/patient-sessions/{session_id}` — Revoke an active patient session.
 
@@ -43,6 +51,7 @@ Every mutation writes an entry to `audit_events`.
 ### Familiar Voices (Recordings)
 - `GET /caregiver/patients/{patient_id}/recordings` — List all recordings + signed playback URLs.
 - `POST /caregiver/patients/{patient_id}/recordings` — Multipart audio upload (`title`, optional `person_profile_id`, `duration_seconds`).
+- `POST /caregiver/recordings/{recording_id}/dropin` — Push an instant SSE Drop-In notification to Patient Mode.
 - `DELETE /caregiver/recordings/{recording_id}` — Deactivate & remove recording from storage.
 
 ### Reminders & Trusted Contacts
@@ -54,9 +63,10 @@ Every mutation writes an entry to `audit_events`.
 - `POST /caregiver/patients/{patient_id}/contacts` — Add trusted contact.
 - `PATCH /caregiver/contacts/{contact_id}` — Edit / deactivate trusted contact.
 
-### Audit & Evaluation Telemetry
+### Audit, Digest & Evaluation Telemetry
 - `GET /caregiver/patients/{patient_id}/audit` — Chronological `audit_events`.
 - `GET /caregiver/patients/{patient_id}/telemetry/recognition` — Aggregated `MATCH`/`UNKNOWN`/`UNCERTAIN` stats & average latency.
+- `GET /caregiver/patients/{patient_id}/digest` — Daily summary of reminders, help requests, and voice queries.
 
 ---
 
@@ -64,8 +74,9 @@ Every mutation writes an entry to `audit_events`.
 
 All responses automatically strip `private_notes` and inactive items (`is_active = false`).
 
-### Profile & Approved People
+### Profile, Live Stream & Approved People
 - `GET /patient/profile` — Patient display name, language, `care_preferences`, and active primary trusted contact.
+- `GET /patient/stream` — Server-Sent Events (SSE) push stream for live caregiver updates and Voice Drop-Ins.
 - `GET /patient/people` — Active approved `person_profiles` (name, relationship, intro, prompt, avatar signed URL, linked recording IDs) — **for offline IndexedDB sync & browsing**.
 
 ### Face Recognition (`Who is this?`)

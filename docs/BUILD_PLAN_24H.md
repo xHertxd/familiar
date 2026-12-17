@@ -75,14 +75,14 @@
 ---
 
 ### Block 6: Hardening, Tests & Demo Rehearsal (Hours 20–24) — COMPLETE
-- [x] Write & run pytest integration suite (17/17 passing across `test_foundation.py`, `test_caregiver_and_patient.py`, `test_improvements.py`):
+- [x] Write & run pytest integration suite (21/21 passing across `test_foundation.py`, `test_caregiver_and_patient.py`, `test_improvements.py`):
   - Patient token blocked (`403`) on all `/caregiver/*` endpoints.
   - Deactivated profile never matches or appears in `/patient/people`.
   - `private_notes` absent from all `/patient/*` payloads.
   - Reminder `acknowledged` event does not imply medication taken & handles duplicate `client_event_id`.
-  - Auth token refresh validation, rate limiting (`429`), paired device listing, Daily Digest, and face enrolment sample listing/revocation.
-- [x] Add real-time SSE push (`/patient/stream`), PNG PWA icons, Hindi UI (`i18n.ts`), caregiver accessibility preferences (`font_scale`, `tts_rate`, `auto_read_match`), and reminder chime/snooze.
-- [x] Prepare production deployment (`wrangler.jsonc` Cloudflare Workers static assets + Render Docker FastAPI service).
+  - Auth token refresh, password recovery (`/auth/caregiver/recover`), rate limiting (`429`), paired device listing, Daily Digest, face enrolment sample listing/revocation, co-caregiver invite/revoke (`primary_caregiver` enforced), and full patient data deletion (`DELETE /caregiver/patients/{id}`).
+- [x] Add real-time SSE push (`/patient/stream`), PNG PWA icons, Hindi UI (`i18n.ts`), caregiver accessibility preferences (`font_scale`, `tts_rate`, `auto_read_match`), reminder chime/snooze, opt-in browser `Notification` alerts, and signup consent acknowledgement.
+- [x] Verify frontend `npm run lint` (0 errors) and `npm run build` (14/14 static pages) + production deployment configs (`wrangler.jsonc`, Render Docker).
 
 ---
 

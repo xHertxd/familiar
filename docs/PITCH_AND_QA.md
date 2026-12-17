@@ -63,8 +63,9 @@
 ---
 
 ## 5. Current Implementation Status (Live Check)
-- **Built & Verified (Blocks 1–6 Core):**
-  - Architecture + 14-table Supabase Postgres schema + private `familiar-media` bucket + FastAPI auth/PIN/WebAuthn passkey/RBAC/storage foundation.
-  - Caregiver CRUD (multi-patient, `person_profiles`, `recordings`, `reminders`, `trusted_contacts`, `audit_events`) + InsightFace 3-state pipeline + Groq Whisper/LLM Voice AI.
-  - Patient Mode screens (Who is this?, Familiar Voices Play/Pause/Resume/Stop, Reminders, I Need Help confirmation, How to Use) + PWA manifest, Service Worker, and IndexedDB offline audio & reminder outbox sync.
-  - `pytest` (12/12 passing) and `npm run build` verified.
+- **Built & Verified (Blocks 1–6 Complete):**
+  - Architecture + 14-table Supabase Postgres schema + private `familiar-media` bucket + FastAPI auth/PIN/WebAuthn passkey/password recovery/RBAC/rate-limit/storage foundation.
+  - Multi-patient & Co-Caregiver access control (`primary_caregiver` invite/revoke + full patient account/media erasure), `person_profiles`, `recordings` + instant SSE Drop-Ins, `reminders`, `trusted_contacts`, Daily Digest, and `audit_events`.
+  - InsightFace (`buffalo_sc`) 3-state pipeline + Groq Whisper & grounded `openai/gpt-oss-20b` Voice AI.
+  - Patient Mode screens (`Who is this?`, `Familiar Voices`, permanent urgency `RemindersSidebar` with chime/snooze/browser `Notification` alerts, `I Need Help` confirmation, English + Hindi UI, `How to Use`) + PWA manifest, Service Worker, and IndexedDB offline audio & reminder outbox sync.
+  - `pytest` (**21/21 passing**), `npm run lint` (**0 errors**), and `npm run build` (**14/14 static routes**) verified.

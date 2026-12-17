@@ -16,11 +16,12 @@ FAMILIAR is **not** a medical diagnostic tool, does **not** claim to restore mem
 
 ## What Is Built (All 9 Features + Post-Launch Enhancements)
 
-### 1. Hard Caregiver vs. Patient Mode Separation + Auto-Refresh + Rate Limiting
-- `POST /api/v1/auth/caregiver/signup`, `login`, & `POST /api/v1/auth/caregiver/refresh` (with transparent 401 auto-refresh retry in `apps/web/src/lib/api.ts`).
+### 1. Hard Caregiver vs. Patient Mode Separation + Auto-Refresh + Co-Caregivers
+- `POST /api/v1/auth/caregiver/signup` (with consent acknowledgement), `login`, `recover` (password reset email), & `POST /api/v1/auth/caregiver/refresh` (with transparent 401 auto-refresh retry in `apps/web/src/lib/api.ts`).
 - `POST /api/v1/auth/caregiver/pin` & `POST /api/v1/auth/caregiver/unlock` using Argon2id PIN hashing with 5-attempt lockout.
-- Sliding-window rate limiting (`app/ratelimit.py`) protecting auth signup/login/unlock, `/patient/voice`, and `/patient/recognition`.
+- Sliding-window rate limiting (`app/ratelimit.py`) protecting auth signup/login/recover/unlock, `/patient/voice`, and `/patient/recognition`.
 - **OS Biometrics / WebAuthn Passkeys (`app/services/passkey.py`, `src/lib/webauthn.ts`)** stored in `webauthn_credentials` (public key + sign count only).
+- **Co-Caregivers & Full Data Deletion:** Primary caregivers can invite/revoke additional authorised caregivers by email (`GET/POST /caregiver/patients/{id}/caregivers`, `DELETE /caregiver/caregivers/{id}`) and permanently erase a patient profile plus all private media (`DELETE /caregiver/patients/{id}`).
 - **Paired Patient Devices Manager:** `GET/POST /caregiver/patients/{id}/patient-sessions` and `DELETE /caregiver/patient-sessions/{session_id}` let caregivers view and remotely revoke active Patient Mode devices; patient tokens receive `403 Forbidden` on all `/caregiver/*` routes.
 
 ### 2. Trusted People, Avatar Thumbnails & Sample Management
@@ -38,7 +39,7 @@ FAMILIAR is **not** a medical diagnostic tool, does **not** claim to restore mem
 
 ### 5. Daily Reminders, Gentle Chime, 10-Min Snooze & Caregiver Digest
 - Caregiver reminder CRUD + **Daily Digest** card (`GET /api/v1/caregiver/patients/{id}/digest`) showing today's acknowledged/remaining/overdue counts, 24h help requests, and recent voice assistant activity.
-- **Permanent Urgency-Colored Reminders Sidebar (`RemindersSidebar.tsx`):** Always visible in Patient Mode; due reminders **flash red** with a gentle one-time Web Audio chime, **Got it** acknowledgement, 10-minute local **Snooze**, **Dismiss**, and **Read Aloud** (with explicit disclaimer that acknowledgement never proves medication intake).
+- **Permanent Urgency-Colored Reminders Sidebar (`RemindersSidebar.tsx`):** Always visible in Patient Mode; due reminders **flash red** with a gentle one-time Web Audio chime, opt-in **browser `Notification` alerts**, **Got it** acknowledgement, 10-minute local **Snooze**, **Dismiss**, and **Read Aloud** (with explicit disclaimer that acknowledgement never proves medication intake).
 
 ### 6. Bilingual English & Hindi Interface + Voice Assistant
 - Complete Patient Mode UI translation in English (`en`) and Hindi (`hi`) via `apps/web/src/lib/i18n.ts` alongside font scaling (`normal`, `large`, `xlarge`) and TTS speed (`tts_rate`).
@@ -56,6 +57,6 @@ FAMILIAR is **not** a medical diagnostic tool, does **not** claim to restore mem
 ---
 
 ## Verification Status
-- **Backend tests (`apps/api`):** `pytest -v` → **17 passed** (`tests/test_foundation.py` + `tests/test_caregiver_and_patient.py` + `tests/test_improvements.py`).
-- **Frontend build (`apps/web`):** `npm run build` → compiled with zero TypeScript/Turbopack errors (12 static pages).
+- **Backend tests (`apps/api`):** `pytest -v` → **21 passed** (`tests/test_foundation.py` + `tests/test_caregiver_and_patient.py` + `tests/test_improvements.py`).
+- **Frontend checks (`apps/web`):** `npm run lint` (**0 errors**) and `npm run build` (**14 static routes** compiled cleanly).
 - **Workspace Rules:** `.agents/rules/collab_rules.md` active alongside `AGENTS.md` and `COLLAB_RULES.md`.
