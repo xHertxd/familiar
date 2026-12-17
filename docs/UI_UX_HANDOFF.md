@@ -171,3 +171,18 @@ FAMILIAR serves two very different users inside one responsive web app (PWA):
 - **Static Export Constraint:** `apps/web` uses Next.js `output: "export"` (for Cloudflare Workers). Keep all pages `"use client"` where interactive, avoid server-only runtime APIs, and keep standard `<img>` tags (or unoptimized images) for dynamic signed storage URLs.
 - **React 19 Lint Rule:** Do not call `setState` synchronously inside `useEffect`; use [clientHooks.ts](file:///r:/Memocare/apps/web/src/lib/clientHooks.ts) (`useIsOnline`, `useClientSnapshot`) or `queueMicrotask`.
 - **Keep Props & API Contracts Intact:** Preserve existing API payloads in [types.ts](file:///r:/Memocare/apps/web/src/lib/types.ts) and [api.ts](file:///r:/Memocare/apps/web/src/lib/api.ts) so redesigned components plug straight in without backend rewrites.
+
+---
+
+## 5. Brand Color Palette (Strict Design Tokens)
+
+| Token | Pantone Reference | Hex | Intended Usage |
+|---|---|---|---|
+| **Deep Teal** | `PANTONE 5467 C` | `#174C45` | Primary brand actions, Patient hero card, Caregiver primary CTAs, active nav, Voice Drop-In overlay background |
+| **Warm Ivory** | `PANTONE 7527 C` | `#F7F5EF` | Global page background canvas (calm, non-glare light theme) & primary text on dark teal/charcoal |
+| **Soft Sage** | `PANTONE 5575 C` | `#A9BDAA` | Verified `MATCH` highlight tint, completed/acknowledged reminder accents, calm secondary badges |
+| **Warm Sand** | `PANTONE 4655 C` | `#D9C6A5` | Card borders, subtle warm surface dividers, upcoming reminder tint, secondary pill backgrounds |
+| **Muted Amber** | `PANTONE 7563 C` | `#C58D50` | **"I Need Help"** card/CTA, snoozed/attention badges, offline safe-mode banner accent |
+| **Charcoal** | `PANTONE 426 C` | `#292F2D` | Primary high-contrast body & heading text, secondary dark buttons (Unlock, Stop audio) |
+
+*(Use crisp `#FFFFFF` elevated cards with `#D9C6A5` 1px borders on top of `#F7F5EF` Warm Ivory canvas, and keep a muted terracotta/crimson like `#B84A39` strictly for urgent due-now reminder alerts, `Stop Speaking`, and destructive delete warnings.)*
