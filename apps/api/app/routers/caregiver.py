@@ -146,7 +146,8 @@ def list_patients(ctx: AuthContext = Depends(require_caregiver)) -> dict:
         rows = conn.execute(
             """
             SELECT p.id, p.display_name, p.timezone, p.preferred_language,
-                   p.care_preferences, cm.role, (cm.pin_hash IS NOT NULL) AS has_pin
+                   p.care_preferences, cm.role, (cm.pin_hash IS NOT NULL) AS has_pin,
+                   (SELECT COUNT(*) FROM webauthn_credentials wc WHERE wc.user_id = cm.user_id) AS passkey_count
             FROM patients p
             JOIN caregiver_memberships cm ON cm.patient_id = p.id
             WHERE cm.user_id = %s AND cm.status = 'active'
