@@ -19,7 +19,7 @@
   - Custom FAMILIAR logo & app icons, `/manifest.webmanifest`, Service Worker (`public/sw.js`), IndexedDB snapshot/audio/outbox offline cache, Cloudflare Workers static export (`wrangler.jsonc` + `output: "export"`).
 - [x] `apps/api` tests passing (`21/21` in `tests/test_foundation.py`, `tests/test_caregiver_and_patient.py`, `tests/test_improvements.py`)
 - [x] `apps/web` lint (`npm run lint`, 0 errors) & production build (`npm run build`, 14 static pages) passing
-- [x] Docs & summary updated in `docs/` and `Familiar.md`
+- [x] Docs & summary updated in `docs/` (`UI_UX_HANDOFF.md` for design handoff) and `Familiar.md`
 
 ## Active Blockers / Setup Needed
 - None for local development (`apps/api/.env` verified connected to Supabase Postgres + Storage + Groq).
