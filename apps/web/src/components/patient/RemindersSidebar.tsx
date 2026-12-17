@@ -57,10 +57,15 @@ export function RemindersSidebar({
   const chimePlayedRef = useRef<Set<string>>(new Set());
   const notifSentRef = useRef<Set<string>>(new Set());
   const initialNotifPerm = useClientSnapshot(
-    () => (typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported"),
+    () =>
+      typeof window !== "undefined" && "Notification" in window
+        ? Notification.permission
+        : "unsupported",
     "unsupported"
   );
-  const [notifPermOverride, setNotifPermOverride] = useState<NotificationPermission | "unsupported" | null>(null);
+  const [notifPermOverride, setNotifPermOverride] = useState<
+    NotificationPermission | "unsupported" | null
+  >(null);
   const notifPermission = notifPermOverride ?? initialNotifPerm;
 
   useEffect(() => {
@@ -130,42 +135,61 @@ export function RemindersSidebar({
   }
 
   const titleSize =
-    fontScale === "xlarge" ? "text-xl" : fontScale === "normal" ? "text-base" : "text-lg";
+    fontScale === "xlarge"
+      ? "text-headline-md"
+      : fontScale === "normal"
+      ? "text-body-lg font-semibold"
+      : "text-headline-sm";
   const bodySize =
-    fontScale === "xlarge" ? "text-base" : fontScale === "normal" ? "text-xs" : "text-sm";
+    fontScale === "xlarge"
+      ? "text-body-lg"
+      : fontScale === "normal"
+      ? "text-body-sm"
+      : "text-body-md";
 
   return (
-    <aside className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:sticky lg:top-6 space-y-4">
-      <div className="border-b border-slate-100 pb-3 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-slate-900">{copy.todayRemindersTitle}</h2>
-          <div className="flex items-center gap-1.5">
+    <aside className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg lg:sticky lg:top-6 flex flex-col gap-gutter-md">
+      {/* Header matching Stitch Today's Reminders */}
+      <div className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-sm">
+        <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
+          <h2 className="font-headline text-headline-md text-on-surface">
+            {copy.todayRemindersTitle}
+          </h2>
+          <div className="flex items-center gap-gutter-xs">
             {notifPermission === "default" && (
               <button
                 type="button"
                 onClick={() => void requestBrowserNotifications()}
-                className="rounded-full border border-teal-300 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 hover:bg-teal-100"
+                className="inline-flex items-center gap-gutter-xs min-h-[36px] px-gutter-sm bg-tertiary-container rounded-full font-label text-label-sm text-on-tertiary-container"
               >
-                {lang === "hi" ? "अलर्ट चालू करें" : "Enable Alerts"}
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  notifications_active
+                </span>
+                <span>{lang === "hi" ? "अलर्ट चालू करें" : "Enable Alerts"}</span>
               </button>
             )}
             {notifPermission === "granted" && (
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-                {lang === "hi" ? "अलर्ट चालू" : "Alerts On"}
+              <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-tertiary-container rounded-full font-label text-label-sm text-primary">
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                  notifications_active
+                </span>
+                <span>{lang === "hi" ? "अलर्ट चालू" : "Alerts On"}</span>
               </span>
             )}
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+            <span className="px-gutter-sm py-gutter-xs rounded-full bg-surface font-mono text-mono-sm text-on-surface-muted tabular-nums">
               {reminders.length}
             </span>
           </div>
         </div>
-        <p className="text-xs text-slate-500">{copy.todayRemindersSub}</p>
+        <p className="font-body text-body-sm text-on-surface-muted">{copy.todayRemindersSub}</p>
       </div>
 
       {reminders.length === 0 ? (
-        <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{copy.remindersEmpty}</p>
+        <p className="rounded-sm bg-surface p-gutter-md font-body text-body-md text-on-surface-muted">
+          {copy.remindersEmpty}
+        </p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="flex flex-col gap-gutter-sm">
           {reminders.map((occ) => {
             const key = `${occ.reminder_id}:${occ.scheduled_for}`;
             const isDone =
@@ -176,110 +200,150 @@ export function RemindersSidebar({
             const isSnoozed = !isDone && snoozeExp > nowMs;
             const isUrgent = !isDone && !isSnoozed && occ.is_due;
 
-            const containerCls = isUrgent
-              ? "animate-pulse border-2 border-red-500 bg-red-50 shadow-sm shadow-red-100"
+            const cardCls = isUrgent
+              ? "bg-urgent-container border border-urgent/40"
               : isSnoozed
-              ? "border-2 border-amber-300 bg-amber-50/70"
+              ? "bg-secondary-container"
               : isDone
-              ? "border border-emerald-200 bg-emerald-50/60 opacity-80"
-              : "border border-amber-200 bg-amber-50/40";
+              ? "bg-tertiary-container"
+              : "bg-surface border border-outline-variant";
 
             const snoozeTimeStr = isSnoozed
               ? new Date(snoozeExp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
               : "";
 
             return (
-              <li key={key} className={`rounded-xl p-3.5 transition ${containerCls}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wide text-slate-700">
-                    {occ.time_of_day}
-                  </span>
+              <li key={key} className={`rounded-md p-gutter-md flex flex-col gap-gutter-sm ${cardCls}`}>
+                {/* Status + Monospace Time Row */}
+                <div className="flex items-center justify-between gap-gutter-sm">
                   {isUrgent ? (
-                    <span className="rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white">
-                      {copy.urgentBadge}
+                    <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-urgent-container">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full bg-urgent animate-pulse"
+                        aria-hidden="true"
+                      />
+                      <span>{copy.urgentBadge}</span>
                     </span>
                   ) : isSnoozed ? (
-                    <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white">
-                      {copy.snoozedBadge(snoozeTimeStr)}
+                    <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-secondary-container">
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                        snooze
+                      </span>
+                      <span>{copy.snoozedBadge(snoozeTimeStr)}</span>
                     </span>
                   ) : isDone ? (
-                    <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">
-                      {copy.completedBadge}
+                    <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-tertiary-container">
+                      <span
+                        className="material-symbols-outlined text-[18px] text-primary"
+                        aria-hidden="true"
+                      >
+                        check_circle
+                      </span>
+                      <span>{copy.completedBadge}</span>
                     </span>
                   ) : (
-                    <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-                      {copy.dueSoonBadge}
+                    <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-surface-muted">
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                        schedule
+                      </span>
+                      <span>{copy.dueSoonBadge}</span>
                     </span>
                   )}
+
+                  <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                    {occ.time_of_day}
+                  </span>
                 </div>
 
-                <div className="mt-2 flex items-start gap-2.5">
+                {/* Portrait + Reminder Content */}
+                <div className="flex items-start gap-gutter-sm">
                   {occ.person_avatar_url && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={occ.person_avatar_url}
                       alt={occ.person_name || "Caregiver"}
-                      className="h-10 w-10 rounded-full object-cover border border-slate-200 shrink-0"
+                      className="w-11 h-11 rounded-full object-cover border border-outline shrink-0"
                     />
                   )}
-                  <div>
+                  <div className="min-w-0 flex-1">
                     {occ.person_name && (
-                      <p className="text-xs font-semibold text-teal-800">
+                      <p className="font-label text-label-sm text-primary">
                         {lang === "hi" ? `${occ.person_name} की तरफ़ से:` : `From ${occ.person_name}:`}
                       </p>
                     )}
-                    <p className={`font-bold text-slate-900 ${titleSize}`}>{occ.title}</p>
+                    <h3 className={`font-headline text-on-surface ${titleSize}`}>{occ.title}</h3>
                     {occ.instruction && (
-                      <p className={`mt-1 text-slate-700 ${bodySize}`}>{occ.instruction}</p>
+                      <p className={`mt-1 font-body text-on-surface ${bodySize}`}>
+                        {occ.instruction}
+                      </p>
                     )}
                   </div>
                 </div>
 
-                {!isDone && (
-                  <div className="mt-3 flex flex-wrap gap-2">
+                {/* Action Buttons */}
+                {!isDone ? (
+                  <div className="grid grid-cols-2 gap-gutter-xs pt-gutter-xs">
                     <button
                       type="button"
                       onClick={() => onAction(occ, "acknowledged")}
-                      className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                      className="min-h-[44px] bg-primary text-on-primary rounded-sm font-label text-label-md"
                     >
                       {copy.gotItBtn}
                     </button>
-                    {occ.is_due && !isSnoozed && (
+                    {occ.is_due && !isSnoozed ? (
                       <button
                         type="button"
                         onClick={() => handleSnooze(occ)}
-                        className="rounded-lg border border-amber-400 bg-white px-2.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-50"
+                        className="min-h-[44px] bg-surface-elevated rounded-sm font-label text-label-md text-on-surface border border-outline-variant"
                       >
                         {copy.snoozeBtn}
                       </button>
+                    ) : (
+                      onSpeak && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onSpeak(`${occ.time_of_day}. ${occ.title}. ${occ.instruction || ""}`)
+                          }
+                          className="min-h-[44px] bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface border border-outline-variant inline-flex items-center justify-center gap-gutter-xs"
+                        >
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                            volume_up
+                          </span>
+                          <span>{copy.readAloudBtn}</span>
+                        </button>
+                      )
                     )}
-                    <button
-                      type="button"
-                      onClick={() => onAction(occ, "dismissed")}
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                    >
-                      {copy.dismissBtn}
-                    </button>
-                    {onSpeak && (
+                    {occ.is_due && !isSnoozed && onSpeak && (
                       <button
                         type="button"
                         onClick={() =>
                           onSpeak(`${occ.time_of_day}. ${occ.title}. ${occ.instruction || ""}`)
                         }
-                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        className="min-h-[40px] bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface border border-outline-variant inline-flex items-center justify-center gap-gutter-xs"
                       >
-                        {copy.readAloudBtn}
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          volume_up
+                        </span>
+                        <span>{copy.readAloudBtn}</span>
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => onAction(occ, "dismissed")}
+                      className="min-h-[40px] bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface-muted border border-outline-variant"
+                    >
+                      {copy.dismissBtn}
+                    </button>
                   </div>
-                )}
+                ) : null}
               </li>
             );
           })}
         </ul>
       )}
 
-      <p className="rounded-lg bg-slate-50 p-2.5 text-[11px] leading-relaxed text-slate-500">
+      <p className="font-body text-body-sm text-on-surface-muted bg-surface rounded-sm p-gutter-sm">
         {copy.medicationDisclaimer}
       </p>
     </aside>

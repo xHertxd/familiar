@@ -12,57 +12,90 @@ type Props = {
 };
 
 export function AuditPanel({ events, telemetry }: Props) {
-  return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
-        <h3 className="text-base font-semibold text-slate-900">Recognition Telemetry (Privacy-Safe)</h3>
-        {telemetry ? (
-          <div className="flex flex-wrap gap-3 text-xs">
-            <span className="rounded-full bg-slate-100 px-3 py-1 font-medium">
-              Total Scans: {telemetry.total_attempts}
-            </span>
-            <span className="rounded-full bg-slate-100 px-3 py-1 font-medium">
-              Avg Latency: {telemetry.avg_latency_ms} ms
-            </span>
-            {Object.entries(telemetry.by_state).map(([state, count]) => (
-              <span key={state} className="rounded-full bg-teal-50 px-3 py-1 font-medium text-teal-800">
-                {state}: {count}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <p className="text-sm text-slate-500">No telemetry recorded yet.</p>
-        )}
-      </div>
+  const stateEntries = telemetry ? Object.entries(telemetry.by_state) : [];
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-        <h3 className="text-base font-semibold text-slate-900">
-          Caregiver Audit Log ({events.length})
-        </h3>
-        {events.length === 0 ? (
-          <p className="text-sm text-slate-500">No audit events recorded yet.</p>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {events.map((ev) => (
-              <div key={ev.id} className="py-3 flex flex-wrap items-start justify-between gap-2 text-sm">
-                <div>
-                  <span className="font-semibold text-slate-900">
-                    {ev.resource_type} • {ev.action}
-                  </span>
-                  {Object.keys(ev.change_summary || {}).length > 0 && (
-                    <p className="mt-0.5 font-mono text-xs text-slate-500">
-                      {JSON.stringify(ev.change_summary)}
-                    </p>
-                  )}
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-[0.85fr_1.15fr] gap-gutter-lg items-start">
+      {/* Recognition Telemetry Summary (Stitch mobile_basic_audit_telemetry) */}
+      <section className="flex flex-col gap-gutter-xs">
+        <span className="px-gutter-sm font-label text-label-sm text-on-surface-muted">
+          Recognition Telemetry (Privacy-Safe)
+        </span>
+        {telemetry ? (
+          <div className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md grid grid-cols-2 gap-gutter-sm">
+            <div className="p-gutter-sm bg-surface rounded-sm">
+              <div className="font-headline text-headline-sm tabular-nums text-on-surface">
+                {telemetry.total_attempts}
+              </div>
+              <div className="font-body text-body-sm text-on-surface-muted">Total scans</div>
+            </div>
+            <div className="p-gutter-sm bg-surface rounded-sm">
+              <div className="font-headline text-headline-sm tabular-nums text-on-surface">
+                {telemetry.avg_latency_ms} ms
+              </div>
+              <div className="font-body text-body-sm text-on-surface-muted">Avg latency</div>
+            </div>
+            {stateEntries.map(([state, count]) => (
+              <div
+                key={state}
+                className={`p-gutter-sm rounded-sm ${
+                  state === "MATCH" ? "bg-tertiary-container" : "bg-secondary-container"
+                }`}
+              >
+                <div
+                  className={`font-headline text-headline-sm tabular-nums ${
+                    state === "MATCH" ? "text-on-tertiary-container" : "text-on-secondary-container"
+                  }`}
+                >
+                  {count}
                 </div>
-                <span className="text-xs text-slate-500">
-                  {new Date(ev.created_at).toLocaleString()}
-                </span>
+                <div
+                  className={`font-label text-label-sm ${
+                    state === "MATCH" ? "text-on-tertiary-container" : "text-on-secondary-container"
+                  }`}
+                >
+                  {state}
+                </div>
               </div>
             ))}
           </div>
+        ) : (
+          <p className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md font-body text-body-sm text-on-surface-muted">
+            No telemetry recorded yet.
+          </p>
         )}
-      </div>
+      </section>
+
+      {/* Chronological Caregiver Audit Log */}
+      <section className="flex flex-col gap-gutter-xs">
+        <span className="px-gutter-sm font-label text-label-sm text-on-surface-muted">
+          Caregiver Audit Log ({events.length})
+        </span>
+        {events.length === 0 ? (
+          <p className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md font-body text-body-sm text-on-surface-muted">
+            No audit events recorded yet.
+          </p>
+        ) : (
+          <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+            {events.map((ev) => (
+              <article key={ev.id} className="p-gutter-md flex flex-col gap-gutter-xs">
+                <div className="flex items-center justify-between gap-gutter-sm">
+                  <span className="font-label text-label-sm text-primary">{ev.action}</span>
+                  <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                    {new Date(ev.created_at).toLocaleString()}
+                  </span>
+                </div>
+                <p className="font-body text-body-sm text-on-surface">{ev.resource_type}</p>
+                {Object.keys(ev.change_summary || {}).length > 0 && (
+                  <p className="font-mono text-mono-sm text-on-surface-muted break-all">
+                    {JSON.stringify(ev.change_summary)}
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -13,6 +13,12 @@ type Props = {
   onNotice: (msg: string) => void;
 };
 
+function formatClock(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
 export function VoicesPanel({
   patientId,
   people,
@@ -170,186 +176,226 @@ export function VoicesPanel({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
+      {/* Record & Upload Form (Stitch mobile_basic_record_voice) */}
       <form
         onSubmit={handleUpload}
-        className="rounded-xl border border-slate-200 bg-white p-5 space-y-4"
+        className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
       >
-        <h3 className="text-lg font-semibold text-slate-900">
-          Send Voice Drop-In or Save Familiar Voice
-        </h3>
+        <h2 className="font-headline text-headline-sm text-on-surface">Record Voice Note</h2>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Message Title *</label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Time for evening walk"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              From (Shown on Patient Screen)
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Rahul (or Caregiver)"
-              value={senderName}
-              onChange={(e) => setSenderName(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Link to Person (optional)
-            </label>
-            <select
-              value={personId}
-              onChange={(e) => setPersonId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-            >
-              <option value="">General family message</option>
-              {people
-                .filter((p) => p.is_active)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.display_name} ({p.relationship})
-                  </option>
-                ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 p-3">
+        {/* Centered Mic Recorder Box */}
+        <div className="bg-surface rounded-md p-gutter-md flex flex-col items-center text-center gap-gutter-sm">
           {!isRecording ? (
             <button
               type="button"
               onClick={startMicRecording}
-              className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+              className="w-20 h-20 rounded-full bg-urgent text-on-urgent flex items-center justify-center shadow-md hover:opacity-95 transition-opacity"
+              aria-label="Start recording voice note"
             >
-              Record in Browser
+              <span className="material-symbols-outlined text-[36px]" aria-hidden="true">
+                mic
+              </span>
             </button>
           ) : (
             <button
               type="button"
               onClick={stopMicRecording}
-              className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+              className="w-20 h-20 rounded-full bg-charcoal text-on-charcoal flex items-center justify-center shadow-md animate-pulse"
+              aria-label="Stop recording voice note"
             >
-              Stop Recording ({seconds}s)
+              <span className="material-symbols-outlined text-[36px]" aria-hidden="true">
+                stop
+              </span>
             </button>
           )}
-          <span className="text-xs text-slate-500">or choose an audio file:</span>
-          <input
-            type="file"
-            accept="audio/*"
-            onChange={(e) => {
-              const f = e.target.files?.[0] || null;
-              setSelectedFile(f);
-              setRecordedPreviewUrl(f ? URL.createObjectURL(f) : null);
-            }}
-            className="text-xs text-slate-600"
-          />
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="font-mono text-headline-md text-on-surface tabular-nums">
+              {formatClock(seconds)}
+            </span>
+            <span className="font-body text-body-sm text-on-surface-muted">
+              {isRecording
+                ? "Tap to finish recording"
+                : "Tap mic to record in browser, or upload an audio file"}
+            </span>
+          </div>
+
+          <label className="w-full min-h-[40px] bg-surface-elevated border border-outline-variant rounded-sm font-label text-label-sm text-on-surface flex items-center justify-center gap-gutter-xs cursor-pointer hover:bg-surface-cream">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              upload_file
+            </span>
+            <span>{selectedFile ? selectedFile.name : "Upload Audio File"}</span>
+            <input
+              type="file"
+              accept="audio/*"
+              onChange={(e) => {
+                const f = e.target.files?.[0] || null;
+                setSelectedFile(f);
+                setRecordedPreviewUrl(f ? URL.createObjectURL(f) : null);
+              }}
+              className="hidden"
+            />
+          </label>
         </div>
 
         {recordedPreviewUrl && (
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-slate-600">Preview before sending:</p>
+          <div className="bg-surface rounded-sm p-gutter-sm flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-sm text-on-surface-muted">Preview audio:</span>
             <audio controls src={recordedPreviewUrl} className="w-full" />
           </div>
         )}
 
-        <label className="flex items-center gap-2 text-sm font-medium text-teal-900">
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">Message Title *</span>
+          <input
+            type="text"
+            required
+            placeholder="e.g. Sunday Morning Hello"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+          />
+        </label>
+
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">
+            From (Shown on Patient Screen)
+          </span>
+          <input
+            type="text"
+            placeholder="e.g. Rahul"
+            value={senderName}
+            onChange={(e) => setSenderName(e.target.value)}
+            className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+          />
+        </label>
+
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">Link to Trusted Person</span>
+          <select
+            value={personId}
+            onChange={(e) => setPersonId(e.target.value)}
+            className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+          >
+            <option value="">General family message</option>
+            {people
+              .filter((p) => p.is_active)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.display_name} ({p.relationship})
+                </option>
+              ))}
+          </select>
+        </label>
+
+        <label className="flex items-center justify-between gap-gutter-sm p-gutter-sm bg-tertiary-container rounded-sm cursor-pointer">
+          <div className="flex flex-col">
+            <span className="font-label text-label-sm text-on-tertiary-container">
+              Send immediately as Live Drop-In
+            </span>
+            <span className="font-body text-body-sm text-on-tertiary-container">
+              Opens right away on the patient screen
+            </span>
+          </div>
           <input
             type="checkbox"
             checked={sendAsDropin}
             onChange={(e) => setSendAsDropin(e.target.checked)}
+            className="w-5 h-5 accent-primary shrink-0"
           />
-          Send immediately as full-screen Drop-In on patient&apos;s device
         </label>
 
-        <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+        <label className="flex items-center justify-between gap-gutter-sm p-gutter-sm bg-surface rounded-sm border border-outline-variant cursor-pointer">
+          <span className="font-body text-body-sm text-on-surface">
+            Pin as 1-tap Calm Reassurance on Patient Home
+          </span>
           <input
             type="checkbox"
             checked={pinAsReassurance}
             onChange={(e) => setPinAsReassurance(e.target.checked)}
+            className="w-5 h-5 accent-primary shrink-0"
           />
-          Pin as 1-tap Calm / Reassurance message on Patient Home (for sundowning/anxiety)
         </label>
 
         <button
           type="submit"
           disabled={uploading}
-          className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
+          className="w-full min-h-[52px] bg-primary text-on-primary rounded-full font-label text-label-lg disabled:opacity-60"
         >
           {uploading
             ? "Sending..."
             : sendAsDropin
-            ? "Send Voice Drop-In Now"
-            : "Save Voice Message"}
+            ? "Save & Send Voice Drop-In"
+            : "Save Voice Note"}
         </button>
       </form>
 
-      <div className="space-y-3">
-        <h3 className="text-base font-semibold text-slate-900">
+      {/* Saved Voice Messages List */}
+      <div className="flex flex-col gap-gutter-md">
+        <h3 className="font-headline text-headline-sm text-on-surface">
           Saved Voice Messages ({recordings.length})
         </h3>
         {recordings.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+          <p className="bg-surface-elevated rounded-md border border-dashed border-outline p-gutter-lg text-center font-body text-body-sm text-on-surface-muted">
             No recordings uploaded yet.
           </p>
         ) : (
-          <div className="grid gap-3">
+          <div className="flex flex-col gap-gutter-sm">
             {recordings.map((rec) => (
-              <div
+              <article
                 key={rec.id}
-                className="rounded-xl border border-slate-200 bg-white p-4 space-y-2"
+                className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="font-semibold text-slate-900">{rec.title}</p>
-                    <p className="text-xs text-slate-500">
-                      {rec.person_name ? `From ${rec.person_name}` : "General family message"}
-                      {rec.duration_seconds ? ` • ${rec.duration_seconds}s` : ""}
-                    </p>
+                <div className="flex items-baseline justify-between gap-gutter-sm">
+                  <div className="flex flex-wrap items-center gap-gutter-xs">
+                    <h4 className="font-headline text-headline-sm text-on-surface">{rec.title}</h4>
+                    {rec.is_reassurance && (
+                      <span className="px-gutter-sm py-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-primary">
+                        Calm Reassurance
+                      </span>
+                    )}
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleToggleReassurance(rec)}
-                      className={`rounded-lg border px-3 py-1 text-xs font-semibold ${
-                        rec.is_reassurance
-                          ? "border-emerald-400 bg-emerald-50 text-emerald-900"
-                          : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      {rec.is_reassurance ? "✓ Calm Reassurance" : "Pin as Reassurance"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleTriggerDropin(rec)}
-                      className="rounded-lg bg-teal-50 border border-teal-300 px-3 py-1 text-xs font-semibold text-teal-900 hover:bg-teal-100"
-                    >
-                      Send Drop-In Now
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(rec)}
-                      className="rounded-lg border border-red-200 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
-                    >
-                      Delete
-                    </button>
-                  </div>
+                  {rec.duration_seconds ? (
+                    <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                      {formatClock(rec.duration_seconds)}
+                    </span>
+                  ) : null}
                 </div>
-                {rec.playback_url ? (
-                  <audio controls src={rec.playback_url} className="w-full" />
-                ) : (
-                  <p className="text-xs text-amber-700">Signed playback URL unavailable.</p>
-                )}
-              </div>
+
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  {rec.person_name ? `From ${rec.person_name}` : "General family message"}
+                </p>
+
+                {rec.playback_url && <audio controls src={rec.playback_url} className="w-full" />}
+
+                <div className="flex flex-wrap gap-gutter-xs pt-gutter-xs">
+                  <button
+                    type="button"
+                    onClick={() => void handleTriggerDropin(rec)}
+                    className="flex-1 min-w-[140px] min-h-[40px] px-gutter-md bg-primary text-on-primary rounded-sm font-label text-label-sm"
+                  >
+                    Send Drop-In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleReassurance(rec)}
+                    className={`min-h-[40px] px-gutter-md rounded-sm font-label text-label-sm ${
+                      rec.is_reassurance
+                        ? "bg-tertiary-container text-on-tertiary-container"
+                        : "bg-surface border border-outline-variant text-on-surface"
+                    }`}
+                  >
+                    {rec.is_reassurance ? "Pinned Calm ✓" : "Pin Calm Note"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDelete(rec)}
+                    className="min-h-[40px] px-gutter-md bg-urgent-container rounded-sm font-label text-label-sm text-on-urgent-container"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </article>
             ))}
           </div>
         )}

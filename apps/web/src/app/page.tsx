@@ -24,124 +24,255 @@ export default function HomePage() {
   }, []);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8 px-6 py-12">
-      <header className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="FAMILIAR logo" className="h-10 w-10 rounded-xl shadow-sm" />
-            <p className="text-sm font-semibold uppercase tracking-wider text-teal-700">
-              FAMILIAR (Memocare)
-            </p>
+    <div className="min-h-screen bg-surface text-on-surface flex flex-col justify-between">
+      <div className="w-full max-w-6xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl py-gutter-md sm:py-gutter-lg flex-1 flex flex-col justify-between gap-gutter-lg lg:gap-gutter-xl">
+        {/* Top Header */}
+        <header className="flex items-center justify-between gap-gutter-sm">
+          <div className="flex items-center gap-gutter-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="FAMILIAR logo" className="w-8 h-8 rounded-sm object-cover" />
+            <span className="font-headline text-headline-sm text-primary tracking-tight">
+              FAMILIAR
+            </span>
           </div>
-          <Link
-            href="/how-to-use"
-            className="rounded-full border border-teal-200 bg-teal-50 px-4 py-1.5 text-sm font-semibold text-teal-800 hover:bg-teal-100"
-          >
-            How to Use →
-          </Link>
-        </div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-          Help familiar people and daily routines feel easier to access.
-        </h1>
-        <p className="text-base text-slate-600">
-          Voice-first assistive companion for Alzheimer&apos;s care. Not a diagnostic or emergency
-          service—personal details come only from caregiver-approved records.
-        </p>
-      </header>
+          <div className="flex items-center gap-gutter-md">
+            <Link
+              href="/how-to-use"
+              className="hidden sm:inline-flex items-center min-h-[40px] font-label text-label-md text-on-surface-muted hover:text-on-surface"
+            >
+              How it works
+            </Link>
+            <Link
+              href={
+                hasCaregiverSession
+                  ? "/caregiver"
+                  : hasPatientSession
+                  ? "/patient"
+                  : "/login"
+              }
+              className="inline-flex items-center min-h-[40px] px-gutter-md rounded-full bg-surface-elevated border border-outline-variant font-label text-label-md text-primary hover:bg-surface-cream transition-colors"
+            >
+              {hasCaregiverSession
+                ? "Caregiver Portal"
+                : hasPatientSession
+                ? "Patient Home"
+                : "Sign In"}
+            </Link>
+          </div>
+        </header>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
-        {health ? (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-medium text-slate-700">
-              Backend:{" "}
-              <span className={health.database.connected ? "text-emerald-700" : "text-amber-700"}>
-                {health.database.connected
-                  ? "Connected"
-                  : `Waiting for DB (${health.database.detail})`}
+        {/* Main Responsive Content: Single-column Stitch stack on mobile, spacious 2-column layout on desktop */}
+        <main className="flex-1 grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-gutter-lg lg:gap-gutter-xl items-start my-auto">
+          {/* Left Column: Hero Copy, Artwork (on mobile), CTAs, Status */}
+          <section className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
+            <div className="flex flex-col gap-gutter-sm">
+              <span className="inline-flex self-start items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-tertiary-container text-on-tertiary-container font-label text-label-sm">
+                <span className="w-2 h-2 rounded-full bg-primary" aria-hidden="true" />
+                Voice-First Assistive Companion
               </span>
-            </span>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">
-              Storage: {health.storage_backend}
-            </span>
-          </div>
-        ) : (
-          <p className="text-amber-700">
-            {healthError
-              ? `Backend unreachable (${healthError}). Start FastAPI on port 8000.`
-              : "Checking backend status..."}
+              <h1 className="font-headline text-headline-lg lg:text-editorial-display text-on-surface text-balance">
+                A calm memory companion for the people you love.
+              </h1>
+              <p className="font-body text-body-md lg:text-body-lg text-on-surface-muted text-pretty">
+                Help a loved one recognize family faces, hear familiar voices, and follow gentle
+                daily routines—on one quiet screen.
+              </p>
+            </div>
+
+            {/* Mobile artwork placement matches Stitch mobile design */}
+            <div className="bg-surface-elevated rounded-md overflow-hidden border border-outline-variant lg:hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/welcome-hero.png"
+                alt="Warm family living room memory companion illustration"
+                className="w-full h-56 sm:h-72 object-cover"
+              />
+            </div>
+
+            {/* Primary CTA Buttons */}
+            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-gutter-sm">
+              <Link
+                href="/onboarding"
+                className="flex-1 min-h-[52px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs hover:opacity-95 transition-opacity"
+              >
+                <span>Get Started</span>
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  arrow_forward
+                </span>
+              </Link>
+              <Link
+                href="/login"
+                className="flex-1 min-h-[52px] px-gutter-lg bg-surface-elevated border border-outline-variant rounded-full font-label text-label-md text-on-surface flex items-center justify-center hover:bg-surface-cream transition-colors"
+              >
+                I already have an account
+              </Link>
+            </div>
+
+            {/* Active Session Quick Banner when device is already paired or caregiver signed in */}
+            {(hasPatientSession || hasCaregiverSession) && (
+              <div className="bg-tertiary-container rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-sm text-primary">
+                    {hasCaregiverSession ? "Caregiver session ready" : "Patient device paired"}
+                  </span>
+                  <span className="font-body text-body-sm text-on-tertiary-container">
+                    {hasCaregiverSession
+                      ? "Manage people, voices, moments, and daily routines."
+                      : "Open your loved one's quiet home screen directly."}
+                  </span>
+                </div>
+                <Link
+                  href={hasCaregiverSession ? "/caregiver" : "/patient"}
+                  className="min-h-[44px] px-gutter-md bg-primary text-on-primary rounded-full font-label text-label-md inline-flex items-center justify-center gap-gutter-xs shrink-0"
+                >
+                  <span>{hasCaregiverSession ? "Open Portal" : "Open Patient Home"}</span>
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    arrow_forward
+                  </span>
+                </Link>
+              </div>
+            )}
+
+            {/* Live Backend Connectivity Pill */}
+            <div className="bg-surface-elevated rounded-md p-gutter-md border border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+              {health ? (
+                <>
+                  <span className="inline-flex items-center gap-gutter-sm font-label text-label-md text-on-surface">
+                    <span
+                      className={`w-2.5 h-2.5 rounded-full ${
+                        health.database.connected ? "bg-primary" : "bg-secondary"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    Backend:{" "}
+                    {health.database.connected
+                      ? "Connected"
+                      : `Waiting for DB (${health.database.detail})`}
+                  </span>
+                  <span className="px-gutter-sm py-gutter-xs rounded-sm bg-surface font-mono text-mono-sm text-on-surface-muted">
+                    Storage: {health.storage_backend}
+                  </span>
+                </>
+              ) : (
+                <span className="font-body text-body-sm text-on-surface-muted">
+                  {healthError
+                    ? `Backend unreachable (${healthError}). Start FastAPI on port 8000.`
+                    : "Checking backend status..."}
+                </span>
+              )}
+            </div>
+          </section>
+
+          {/* Right Column: Artwork (desktop) + Inset Feature List + Quick Links */}
+          <section className="flex flex-col gap-gutter-md">
+            <div className="hidden lg:block bg-surface-elevated rounded-md overflow-hidden border border-outline-variant">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/welcome-hero.png"
+                alt="Warm family living room memory companion illustration"
+                className="w-full h-72 xl:h-80 object-cover"
+              />
+            </div>
+
+            {/* Inset-Grouped Feature List */}
+            <div className="flex flex-col gap-gutter-xs">
+              <span className="px-gutter-sm font-label text-label-sm text-on-surface-muted">
+                What FAMILIAR includes
+              </span>
+              <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+                <div className="p-gutter-md flex items-center gap-gutter-md">
+                  <div className="w-10 h-10 rounded-sm bg-tertiary-container flex items-center justify-center text-primary shrink-0">
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      photo_camera
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-label text-label-md text-on-surface">Who is this?</span>
+                    <span className="font-body text-body-sm text-on-surface-muted">
+                      Gentle face check, Memory Moments &amp; offline family cards
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-gutter-md flex items-center gap-gutter-md">
+                  <div className="w-10 h-10 rounded-sm bg-tertiary-container flex items-center justify-center text-primary shrink-0">
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      headphones
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-label text-label-md text-on-surface">
+                      Familiar Voices
+                    </span>
+                    <span className="font-body text-body-sm text-on-surface-muted">
+                      Saved family greetings, calm reassurance &amp; live voice drop-ins
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-gutter-md flex items-center gap-gutter-md">
+                  <div className="w-10 h-10 rounded-sm bg-secondary-container flex items-center justify-center text-on-secondary-container shrink-0">
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      notifications_active
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-label text-label-md text-on-surface">
+                      Calm Daily Routines
+                    </span>
+                    <span className="font-body text-body-sm text-on-surface-muted">
+                      Day clock orientation, unhurried reminders &amp; one-tap family call
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Links */}
+            <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+              <Link
+                href="/how-to-use"
+                className="min-h-[48px] px-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
+              >
+                <span className="font-body text-body-md text-on-surface">How FAMILIAR works</span>
+                <span className="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">
+                  chevron_right
+                </span>
+              </Link>
+              <Link
+                href={hasPatientSession ? "/patient" : "/login?mode=patient"}
+                className="min-h-[48px] px-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
+              >
+                <span className="font-body text-body-md text-on-surface">
+                  {hasPatientSession ? "Open paired Patient Mode" : "Pair a Patient Device"}
+                </span>
+                <span className="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">
+                  chevron_right
+                </span>
+              </Link>
+              <Link
+                href={hasCaregiverSession ? "/caregiver" : "/login?mode=caregiver"}
+                className="min-h-[48px] px-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
+              >
+                <span className="font-body text-body-md text-on-surface">
+                  {hasCaregiverSession ? "Open Caregiver Portal" : "Caregiver Sign-In"}
+                </span>
+                <span className="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">
+                  chevron_right
+                </span>
+              </Link>
+            </div>
+          </section>
+        </main>
+
+        {/* Calm Footer */}
+        <footer className="pt-gutter-xs text-center border-t border-outline-variant/60">
+          <p className="font-body text-body-sm text-on-surface-muted text-pretty">
+            Private to your family circle. Not a diagnostic or emergency service. Personal details
+            come only from caregiver-approved records.
           </p>
-        )}
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-2">
-        <Link
-          href={hasPatientSession ? "/patient" : "/login?mode=patient"}
-          className="flex flex-col justify-between rounded-2xl border-2 border-teal-600 bg-teal-600 p-6 text-white shadow-sm transition hover:bg-teal-700"
-        >
-          <div className="space-y-2">
-            <span className="inline-block rounded-full bg-teal-700 px-2.5 py-0.5 text-xs font-semibold text-teal-50">
-              {hasPatientSession ? "Paired Device" : "Login Only"}
-            </span>
-            <h2 className="text-2xl font-bold">Patient Mode</h2>
-            <p className="text-sm text-teal-50">
-              {hasPatientSession
-                ? "Open Trusted People, Familiar Voices, Reminders, and Voice Help."
-                : "Caregiver signs in here to pair this device with an existing patient profile."}
-            </p>
-          </div>
-          <span className="mt-6 text-sm font-semibold underline underline-offset-4">
-            {hasPatientSession ? "Open Patient Home →" : "Patient Device Login →"}
-          </span>
-        </Link>
-
-        <Link
-          href={hasCaregiverSession ? "/caregiver" : "/login?mode=caregiver"}
-          className="flex flex-col justify-between rounded-2xl border-2 border-slate-300 bg-white p-6 text-slate-900 shadow-sm transition hover:border-slate-400"
-        >
-          <div className="space-y-2">
-            <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-              Sign In or Create Account
-            </span>
-            <h2 className="text-2xl font-bold">Caregiver Portal</h2>
-            <p className="text-sm text-slate-600">
-              Create your caregiver account, add patients, manage trusted people, voice recordings,
-              reminders, contacts, and audit logs.
-            </p>
-          </div>
-          <span className="mt-6 text-sm font-semibold text-teal-700 underline underline-offset-4">
-            {hasCaregiverSession ? "Open Caregiver Portal →" : "Caregiver Login / Sign Up →"}
-          </span>
-        </Link>
-      </section>
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900">Quick Start Guide</h2>
-          <Link href="/how-to-use" className="text-sm font-semibold text-teal-700 hover:underline">
-            Full Guide →
-          </Link>
-        </div>
-        <ol className="grid gap-3 text-sm text-slate-600 sm:grid-cols-3">
-          <li className="rounded-lg bg-slate-50 p-3">
-            <span className="font-semibold text-slate-900">1. Caregiver Setup</span>
-            <p className="mt-1">
-              Create a caregiver account, add patients, and set up people, voice notes, and reminders.
-            </p>
-          </li>
-          <li className="rounded-lg bg-slate-50 p-3">
-            <span className="font-semibold text-slate-900">2. Pair Patient Device</span>
-            <p className="mt-1">
-              On the patient&apos;s phone/tablet, choose Patient Device Login and select the patient.
-            </p>
-          </li>
-          <li className="rounded-lg bg-slate-50 p-3">
-            <span className="font-semibold text-slate-900">3. Safe Daily Use</span>
-            <p className="mt-1">
-              Patient mode locks out edits. Caregiver PIN unlocks editing whenever needed.
-            </p>
-          </li>
-        </ol>
-      </section>
-    </main>
+        </footer>
+      </div>
+    </div>
   );
 }

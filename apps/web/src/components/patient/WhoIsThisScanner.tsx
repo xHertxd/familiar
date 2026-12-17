@@ -118,17 +118,17 @@ export function WhoIsThisScanner({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">{copy.scannerTitle}</h2>
-          <p className="text-sm text-slate-600">{copy.scannerHint}</p>
+          <h2 className="font-headline text-headline-md text-on-surface">{copy.scannerTitle}</h2>
+          <p className="font-body text-body-sm text-on-surface-muted">{copy.scannerHint}</p>
         </div>
         {cameraReady && (
           <button
             type="button"
             onClick={stopCamera}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700"
+            className="min-h-[40px] px-gutter-md bg-surface rounded-sm font-label text-label-sm text-on-surface hover:bg-surface-cream"
           >
             {copy.stopCameraBtn}
           </button>
@@ -136,48 +136,88 @@ export function WhoIsThisScanner({
       </div>
 
       {!isOnline && (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-          Face scan requires internet. Browse your saved Trusted People below instead.
-        </p>
+        <div className="bg-secondary-container rounded-md p-gutter-md flex items-center justify-between gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="font-headline text-headline-sm text-on-secondary-container">
+              {copy.whoIsThisTab}
+            </span>
+            <span className="font-body text-body-sm text-on-secondary-container">
+              Face scan pauses offline. Browse your saved Trusted People below instead.
+            </span>
+          </div>
+          <span
+            className="material-symbols-outlined text-[24px] text-on-secondary-container shrink-0"
+            aria-hidden="true"
+          >
+            videocam_off
+          </span>
+        </div>
       )}
 
       {cameraError && (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{cameraError}</p>
+        <div className="bg-secondary-container rounded-sm p-gutter-md flex items-start gap-gutter-sm">
+          <span
+            className="material-symbols-outlined text-[20px] text-secondary shrink-0 mt-0.5"
+            aria-hidden="true"
+          >
+            wb_twilight
+          </span>
+          <p className="font-body text-body-sm text-on-secondary-container">{cameraError}</p>
+        </div>
       )}
 
-      <div className="space-y-3">
-        <video
-          ref={videoRef}
-          playsInline
-          muted
-          className={`w-full max-h-72 rounded-xl bg-slate-900 object-cover ${
-            cameraReady ? "block" : "hidden"
-          }`}
-        />
+      {/* Camera Box + Primary Actions (Stitch mobile_basic_who_is_this) */}
+      <div className="flex flex-col gap-gutter-md">
+        {!cameraReady ? (
+          <div className="w-full h-52 sm:h-64 bg-surface rounded-md border border-outline-variant flex flex-col items-center justify-center gap-gutter-xs text-center px-gutter-md">
+            <span className="material-symbols-outlined text-[36px] text-primary" aria-hidden="true">
+              photo_camera
+            </span>
+            <span className="font-body text-body-md text-on-surface-muted">
+              {lang === "hi" ? "कैमरे को चेहरे की ओर रखें" : "Point camera at a face"}
+            </span>
+          </div>
+        ) : (
+          <video
+            ref={videoRef}
+            playsInline
+            muted
+            className="w-full max-h-80 rounded-md bg-charcoal object-cover"
+          />
+        )}
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col sm:flex-row gap-gutter-sm">
           {!cameraReady ? (
             <button
               type="button"
               disabled={!isOnline}
               onClick={startCamera}
-              className="rounded-xl bg-teal-600 px-5 py-3 text-base font-bold text-white hover:bg-teal-700 disabled:opacity-50"
+              className="flex-1 min-h-[56px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-lg inline-flex items-center justify-center gap-gutter-xs disabled:opacity-50"
             >
-              {copy.startCameraBtn}
+              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                photo_camera
+              </span>
+              <span>{copy.startCameraBtn}</span>
             </button>
           ) : (
             <button
               type="button"
               disabled={!isOnline || scanning}
               onClick={captureSingleFrame}
-              className="rounded-xl bg-teal-600 px-6 py-3 text-base font-bold text-white hover:bg-teal-700 disabled:opacity-50"
+              className="flex-1 min-h-[56px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-lg inline-flex items-center justify-center gap-gutter-xs disabled:opacity-50"
             >
-              {scanning ? copy.scanningFaceBtn : copy.scanFaceBtn}
+              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                face
+              </span>
+              <span>{scanning ? copy.scanningFaceBtn : copy.scanFaceBtn}</span>
             </button>
           )}
 
-          <label className="cursor-pointer rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100">
-            {lang === "hi" ? "या फ़ोटो चुनें" : "Or Choose Photo"}
+          <label className="sm:w-auto min-h-[56px] px-gutter-lg bg-surface border border-outline-variant rounded-full font-label text-label-md text-primary inline-flex items-center justify-center gap-gutter-xs cursor-pointer hover:bg-surface-cream">
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              photo_library
+            </span>
+            <span>{lang === "hi" ? "फ़ोटो चुनें" : "Choose Photo"}</span>
             <input
               type="file"
               accept="image/*"
@@ -193,61 +233,105 @@ export function WhoIsThisScanner({
         </div>
       </div>
 
-      {result && (
-        <div
-          className={`rounded-2xl border-2 p-5 space-y-3 ${
-            result.state === "MATCH"
-              ? "border-emerald-500 bg-emerald-50"
-              : "border-slate-300 bg-slate-50"
-          }`}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              {result.person?.avatar_url && (
-                <img
-                  src={result.person.avatar_url}
-                  alt={result.person.display_name}
-                  className="h-16 w-16 rounded-full object-cover border-2 border-emerald-400 shrink-0"
-                />
-              )}
-              <div>
-                <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-slate-700">
+      {/* Recognition Result Card */}
+      {result &&
+        (result.state === "MATCH" ? (
+          <article className="bg-tertiary-container rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div className="flex items-start justify-between gap-gutter-sm">
+              <div className="flex items-center gap-gutter-md">
+                {result.person?.avatar_url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={result.person.avatar_url}
+                    alt={result.person.display_name}
+                    className="w-16 h-16 rounded-full object-cover border-2 border-surface shrink-0"
+                  />
+                )}
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="inline-flex self-start px-gutter-sm py-gutter-xs rounded-sm bg-surface-elevated font-label text-label-sm text-primary">
+                    {result.state}
+                  </span>
+                  <h3 className="font-headline text-headline-md text-on-tertiary-container">
+                    {result.message}
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onSpeak(buildMatchSpeech(result))}
+                className="min-h-[40px] px-gutter-md bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface inline-flex items-center gap-gutter-xs shrink-0"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  volume_up
+                </span>
+                <span>{copy.readAloudBtn}</span>
+              </button>
+            </div>
+
+            {result.person?.introduction && (
+              <p className="font-body text-body-md text-on-tertiary-container">
+                {result.person.introduction}
+              </p>
+            )}
+            {result.person?.conversation_prompt && (
+              <p className="font-body text-body-sm text-on-tertiary-container bg-surface-elevated/70 rounded-sm p-gutter-sm">
+                {result.person.conversation_prompt}
+              </p>
+            )}
+
+            {result.person && result.person.recordings.length > 0 && (
+              <div className="flex flex-col sm:flex-row flex-wrap gap-gutter-xs">
+                {result.person.recordings.map((rec) => (
+                  <button
+                    key={rec.id}
+                    type="button"
+                    onClick={() => onPlayRecording(rec.id, rec.title, rec.playback_url)}
+                    className="w-full sm:w-auto min-h-[48px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-md inline-flex items-center justify-center gap-gutter-xs"
+                  >
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      play_arrow
+                    </span>
+                    <span>
+                      {copy.playMessageBtn}: {rec.title}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </article>
+        ) : (
+          <article className="bg-surface rounded-md border border-outline p-gutter-lg flex flex-col gap-gutter-xs">
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <div className="flex items-center gap-gutter-xs">
+                <span
+                  className="material-symbols-outlined text-[20px] text-secondary"
+                  aria-hidden="true"
+                >
+                  wb_twilight
+                </span>
+                <span className="font-label text-label-sm text-on-surface-muted">
                   {result.state}
                 </span>
-                <h3 className="mt-1 text-2xl font-bold text-slate-900">{result.message}</h3>
               </div>
+              <button
+                type="button"
+                onClick={() => onSpeak(result.message)}
+                className="min-h-[36px] px-gutter-sm bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface inline-flex items-center gap-gutter-xs"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  volume_up
+                </span>
+                <span>{copy.readAloudBtn}</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => onSpeak(buildMatchSpeech(result))}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 shrink-0"
-            >
-              {copy.readAloudBtn}
-            </button>
-          </div>
-
-          {result.person?.introduction && (
-            <p className="text-lg text-slate-800">{result.person.introduction}</p>
-          )}
-          {result.person?.conversation_prompt && (
-            <p className="text-base text-teal-900">{result.person.conversation_prompt}</p>
-          )}
-          {result.person && result.person.recordings.length > 0 && (
-            <div className="flex flex-wrap gap-2 pt-1">
-              {result.person.recordings.map((rec) => (
-                <button
-                  key={rec.id}
-                  type="button"
-                  onClick={() => onPlayRecording(rec.id, rec.title, rec.playback_url)}
-                  className="rounded-xl bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700"
-                >
-                  {copy.playMessageBtn}: {rec.title}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+            <h3 className="font-headline text-headline-sm text-on-surface">{result.message}</h3>
+            <p className="font-body text-body-md text-on-surface-muted">
+              {lang === "hi"
+                ? "रोशनी में फिर कोशिश करें या नीचे परिवार के कार्ड देखें।"
+                : "Try again in brighter light, choose a clearer photo, or ask your caregiver."}
+            </p>
+          </article>
+        ))}
     </section>
   );
 }

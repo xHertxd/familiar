@@ -10,6 +10,16 @@ import type {
 } from "@/lib/types";
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const RECURRENCE_OPTIONS: Array<{
+  value: CaregiverReminder["recurrence_rule"];
+  label: string;
+}> = [
+  { value: "daily", label: "Daily" },
+  { value: "once", label: "Once" },
+  { value: "weekdays", label: "Weekdays" },
+  { value: "weekends", label: "Weekends" },
+  { value: "weekly", label: "Weekly Mon–Sun" },
+];
 
 type RemindersProps = {
   patientId: string;
@@ -136,109 +146,82 @@ export function RemindersPanel({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
+      {/* Create Reminder Form (Stitch mobile_basic_create_reminder) */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-xl border border-slate-200 bg-white p-5 space-y-4"
+        className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
       >
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-900">
-            {editingId ? "Edit Reminder" : "Create Daily Reminder"}
-          </h3>
+          <h2 className="font-headline text-headline-sm text-on-surface">
+            {editingId ? "Edit Reminder" : "Create Reminder"}
+          </h2>
           {editingId && (
             <button
               type="button"
               onClick={resetForm}
-              className="text-sm text-slate-600 hover:underline"
+              className="font-label text-label-sm text-primary hover:underline"
             >
               Cancel Edit
             </button>
           )}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-sm font-medium text-slate-700">Title *</label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Morning Walk or Evening Tea"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Time *</label>
-            <input
-              type="time"
-              required
-              value={timeOfDay}
-              onChange={(e) => setTimeOfDay(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-        </div>
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">Reminder Title *</span>
+          <input
+            type="text"
+            required
+            placeholder="e.g. Morning Hydration"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+          />
+        </label>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Gentle Instruction (optional)
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Check with Rahul before taking evening tablets."
-              value={instruction}
-              onChange={(e) => setInstruction(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              From Person (shows portrait)
-            </label>
-            <select
-              value={personId}
-              onChange={(e) => setPersonId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-            >
-              <option value="">General reminder</option>
-              {people
-                .filter((p) => p.is_active)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.display_name} ({p.relationship})
-                  </option>
-                ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Repeat</label>
-            <select
-              value={recurrence}
-              onChange={(e) => setRecurrence(e.target.value as CaregiverReminder["recurrence_rule"])}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-            >
-              <option value="daily">Every day</option>
-              <option value="weekdays">Weekdays (Mon–Fri)</option>
-              <option value="weekends">Weekends (Sat–Sun)</option>
-              <option value="weekly">Specific days of week</option>
-              <option value="once">Today only (once)</option>
-            </select>
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">Time *</span>
+          <input
+            type="time"
+            required
+            value={timeOfDay}
+            onChange={(e) => setTimeOfDay(e.target.value)}
+            className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+          />
+        </label>
+
+        {/* Repeat Chips */}
+        <div className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">Repeat</span>
+          <div className="flex flex-wrap gap-gutter-xs">
+            {RECURRENCE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setRecurrence(opt.value)}
+                className={`min-h-[40px] px-gutter-md rounded-sm font-label text-label-sm transition-colors ${
+                  recurrence === opt.value
+                    ? "bg-primary text-on-primary"
+                    : "bg-surface border border-outline-variant text-on-surface"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
 
         {recurrence === "weekly" && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-gutter-xs">
             {DAY_LABELS.map((lbl, idx) => (
               <button
                 key={lbl}
                 type="button"
                 onClick={() => toggleDay(idx)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                className={`min-h-[36px] px-gutter-sm rounded-sm font-label text-label-sm ${
                   daysOfWeek.includes(idx)
-                    ? "bg-teal-600 text-white"
-                    : "border border-slate-300 bg-white text-slate-700"
+                    ? "bg-primary text-on-primary"
+                    : "bg-surface border border-outline-variant text-on-surface"
                 }`}
               >
                 {lbl}
@@ -247,96 +230,138 @@ export function RemindersPanel({
           </div>
         )}
 
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">
+            Calm Spoken Prompt (optional)
+          </span>
+          <textarea
+            rows={2}
+            placeholder="e.g. Time for a glass of water, Dadaji."
+            value={instruction}
+            onChange={(e) => setInstruction(e.target.value)}
+            className="p-gutter-sm bg-surface border border-outline-variant rounded-sm font-body text-body-sm"
+          />
+        </label>
+
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">
+            From Person (shows portrait)
+          </span>
+          <select
+            value={personId}
+            onChange={(e) => setPersonId(e.target.value)}
+            className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+          >
+            <option value="">General reminder</option>
+            {people
+              .filter((p) => p.is_active)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.display_name} ({p.relationship})
+                </option>
+              ))}
+          </select>
+        </label>
+
+        <p className="font-body text-body-sm text-on-surface-muted bg-surface rounded-sm p-gutter-sm">
+          Patient view always includes: &ldquo;Confirming does not mean medicine was taken.&rdquo;
+        </p>
+
         <button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
+          className="w-full min-h-[52px] bg-primary text-on-primary rounded-full font-label text-label-lg disabled:opacity-60"
         >
-          {saving ? "Saving..." : editingId ? "Save Changes" : "Add Reminder"}
+          {saving ? "Saving..." : editingId ? "Save Changes" : "Save Reminder"}
         </button>
       </form>
 
-      <div className="space-y-3">
-        <h3 className="text-base font-semibold text-slate-900">
+      {/* Right Column: Scheduled Reminders + Recent Acknowledgements */}
+      <div className="flex flex-col gap-gutter-md">
+        <h3 className="font-headline text-headline-sm text-on-surface">
           Scheduled Reminders ({reminders.length})
         </h3>
         {reminders.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+          <p className="bg-surface-elevated rounded-md border border-dashed border-outline p-gutter-lg text-center font-body text-body-sm text-on-surface-muted">
             No reminders configured yet.
           </p>
         ) : (
-          <div className="grid gap-3">
+          <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
             {reminders.map((r) => (
-              <div
+              <article
                 key={r.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4"
+                className="p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm"
               >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900">{r.time_of_day}</span>
-                    <span className="font-semibold text-slate-900">{r.title}</span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
-                      {r.recurrence_rule}
-                    </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-gutter-xs">
+                    <h4 className="font-headline text-headline-sm text-on-surface">{r.title}</h4>
                     {r.status === "paused" && (
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                      <span className="px-gutter-sm py-gutter-xs bg-secondary-container rounded-sm font-label text-label-sm text-on-secondary-container">
                         Paused
                       </span>
                     )}
                   </div>
-                  {r.instruction && <p className="mt-1 text-sm text-slate-600">{r.instruction}</p>}
+                  <p className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                    {r.time_of_day} · {r.recurrence_rule}
+                  </p>
+                  {r.instruction && (
+                    <p className="mt-1 font-body text-body-sm text-on-surface">{r.instruction}</p>
+                  )}
                   {r.person_name && (
-                    <p className="mt-0.5 text-xs text-teal-700">Shows photo from: {r.person_name}</p>
+                    <p className="mt-0.5 font-label text-label-sm text-primary">
+                      Shows photo from: {r.person_name}
+                    </p>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-2">
+
+                <div className="flex flex-wrap gap-gutter-xs">
                   <button
                     type="button"
                     onClick={() => startEdit(r)}
-                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="min-h-[40px] px-gutter-md bg-surface rounded-sm font-label text-label-sm text-on-surface"
                   >
                     Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => handleTogglePause(r)}
-                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="min-h-[40px] px-gutter-md bg-surface rounded-sm font-label text-label-sm text-on-surface"
                   >
                     {r.status === "active" ? "Pause" : "Resume"}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleArchive(r)}
-                    className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                    className="min-h-[40px] px-gutter-md bg-urgent-container rounded-sm font-label text-label-sm text-on-urgent-container"
                   >
                     Delete
                   </button>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         )}
-      </div>
 
-      {recentEvents.length > 0 && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-          <h4 className="text-sm font-semibold text-slate-900">
-            Recent Reminder Acknowledgements (Seen ≠ Medication Taken)
-          </h4>
-          <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 text-xs">
-            {recentEvents.map((ev) => (
-              <div key={ev.id} className="flex items-center justify-between py-2">
-                <span className="font-medium text-slate-800">
-                  {ev.event_type.toUpperCase()} ({ev.actor_type})
-                </span>
-                <span className="text-slate-500">
-                  {new Date(ev.occurred_at).toLocaleString()}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+        {recentEvents.length > 0 && (
+          <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+            <h4 className="font-headline text-headline-sm text-on-surface">
+              Recent Acknowledgements (Seen ≠ Medication Taken)
+            </h4>
+            <div className="max-h-56 overflow-y-auto divide-y divide-outline-variant">
+              {recentEvents.map((ev) => (
+                <div key={ev.id} className="flex items-center justify-between py-gutter-sm">
+                  <span className="font-label text-label-sm text-on-surface">
+                    {ev.event_type.toUpperCase()} ({ev.actor_type})
+                  </span>
+                  <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                    {new Date(ev.occurred_at).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 }
@@ -444,111 +469,120 @@ export function ContactsPanel({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
       <form
         onSubmit={handleSubmit}
-        className="rounded-xl border border-slate-200 bg-white p-5 space-y-4"
+        className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
       >
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-900">
-            {editingId ? "Edit Trusted Contact" : "Add Trusted Help Contact"}
-          </h3>
+          <h2 className="font-headline text-headline-sm text-on-surface">
+            {editingId ? "Edit Trusted Contact" : "Add Trusted Contact"}
+          </h2>
           {editingId && (
             <button
               type="button"
               onClick={resetForm}
-              className="text-sm text-slate-600 hover:underline"
+              className="font-label text-label-sm text-primary hover:underline"
             >
               Cancel Edit
             </button>
           )}
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Name *</label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Rahul"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Relationship *</label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Son"
-              value={relationship}
-              onChange={(e) => setRelationship(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Phone Number *</label>
-            <input
-              type="tel"
-              required
-              placeholder="+91 98765 43210"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-        </div>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
+
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">Name *</span>
+          <input
+            type="text"
+            required
+            placeholder="e.g. Rahul"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+          />
+        </label>
+
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">Relationship *</span>
+          <input
+            type="text"
+            required
+            placeholder="e.g. Son"
+            value={relationship}
+            onChange={(e) => setRelationship(e.target.value)}
+            className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+          />
+        </label>
+
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">Phone Number *</span>
+          <input
+            type="tel"
+            required
+            placeholder="+91 98765 43210"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+          />
+        </label>
+
+        <label className="flex items-center gap-gutter-sm p-gutter-sm bg-surface rounded-sm cursor-pointer">
           <input
             type="checkbox"
             checked={isPrimary}
             onChange={(e) => setIsPrimary(e.target.checked)}
+            className="w-5 h-5 accent-primary shrink-0"
           />
-          Set as primary contact for &ldquo;I Need Help&rdquo;
+          <span className="font-body text-body-sm text-on-surface">
+            Set as primary contact for &ldquo;I Need Help&rdquo;
+          </span>
         </label>
+
         <button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
+          className="w-full min-h-[52px] bg-primary text-on-primary rounded-full font-label text-label-lg disabled:opacity-60"
         >
-          {saving ? "Saving..." : editingId ? "Save Changes" : "Add Contact"}
+          {saving ? "Saving..." : editingId ? "Save Changes" : "+ Add Trusted Contact"}
         </button>
       </form>
 
-      <div className="space-y-3">
-        <h3 className="text-base font-semibold text-slate-900">
+      <div className="flex flex-col gap-gutter-md">
+        <h3 className="font-headline text-headline-sm text-on-surface">
           Trusted Contacts ({contacts.length})
         </h3>
         {contacts.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+          <p className="bg-surface-elevated rounded-md border border-dashed border-outline p-gutter-lg text-center font-body text-body-sm text-on-surface-muted">
             No trusted contacts configured yet.
           </p>
         ) : (
-          <div className="grid gap-3">
+          <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
             {contacts.map((c) => (
-              <div
+              <article
                 key={c.id}
-                className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-4 ${
-                  c.is_active ? "border-slate-200" : "border-slate-200 opacity-60"
+                className={`p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm ${
+                  c.is_active ? "" : "opacity-60"
                 }`}
               >
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900">{c.name}</span>
-                    <span className="text-xs text-slate-600">({c.relationship})</span>
+                  <div className="flex flex-wrap items-center gap-gutter-xs">
+                    <h4 className="font-headline text-headline-sm text-on-surface">
+                      {c.name} ({c.relationship})
+                    </h4>
                     {c.is_primary && c.is_active && (
-                      <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-semibold text-teal-800">
+                      <span className="px-gutter-sm py-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">
                         Primary
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-slate-700">{c.phone_number}</p>
+                  <p className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                    {c.phone_number}
+                  </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-gutter-xs">
                   <button
                     type="button"
                     onClick={() => startEdit(c)}
-                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="min-h-[40px] px-gutter-md bg-surface rounded-sm font-label text-label-sm text-on-surface"
                   >
                     Edit
                   </button>
@@ -556,7 +590,7 @@ export function ContactsPanel({
                     <button
                       type="button"
                       onClick={() => setPrimaryContact(c)}
-                      className="rounded-lg border border-teal-300 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-50"
+                      className="min-h-[40px] px-gutter-md bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container"
                     >
                       Make Primary
                     </button>
@@ -564,12 +598,12 @@ export function ContactsPanel({
                   <button
                     type="button"
                     onClick={() => toggleContactActive(c)}
-                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="min-h-[40px] px-gutter-md bg-surface rounded-sm font-label text-label-sm text-on-surface-muted"
                   >
                     {c.is_active ? "Deactivate" : "Reactivate"}
                   </button>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         )}

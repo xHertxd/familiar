@@ -19,7 +19,6 @@ import {
   getPairedPatientId,
 } from "@/lib/api";
 import { useClientSnapshot, useIsOnline } from "@/lib/clientHooks";
-import { createPasskeyCredential, isWebAuthnSupported } from "@/lib/webauthn";
 import type {
   AuditEventRow,
   CaregiverDigestResponse,
@@ -33,8 +32,16 @@ import type {
   ReminderEventRow,
   TrustedContact,
 } from "@/lib/types";
+import { createPasskeyCredential, isWebAuthnSupported } from "@/lib/webauthn";
 
-type TabId = "people" | "voices" | "moments" | "reminders" | "contacts" | "audit";
+type TabId =
+  | "people"
+  | "voices"
+  | "moments"
+  | "reminders"
+  | "contacts"
+  | "audit"
+  | "settings";
 
 export default function CaregiverPage() {
   const router = useRouter();
@@ -43,11 +50,10 @@ export default function CaregiverPage() {
   const [tab, setTab] = useState<TabId>("people");
   const isOnline = useIsOnline();
 
-  // Add / Edit patient inline forms
+  // Add / Edit patient forms
   const [showAddPatient, setShowAddPatient] = useState(false);
   const [newPatientName, setNewPatientName] = useState("");
   const [newPatientLang, setNewPatientLang] = useState<"en" | "hi">("en");
-  const [showEditPatient, setShowEditPatient] = useState(false);
   const [editPatientName, setEditPatientName] = useState("");
   const [editPatientLang, setEditPatientLang] = useState<"en" | "hi">("en");
   const [editPatientTz, setEditPatientTz] = useState("Asia/Kolkata");
@@ -87,44 +93,44 @@ export default function CaregiverPage() {
   const loadPatientData = useCallback(async (pid: string) => {
     if (!pid) return;
     try {
-      const [pplRes, recRes, remRes, conRes, audRes, telRes, sessRes, digRes, cgRes, momRes] = await Promise.all([
-        apiFetch<{ people: CaregiverPerson[] }>(`/caregiver/patients/${pid}/people`, {
-          authMode: "caregiver",
-        }),
-        apiFetch<{ recordings: RecordingItem[] }>(`/caregiver/patients/${pid}/recordings`, {
-          authMode: "caregiver",
-        }),
-        apiFetch<{ reminders: CaregiverReminder[]; recent_events: ReminderEventRow[] }>(
-          `/caregiver/patients/${pid}/reminders`,
-          { authMode: "caregiver" }
-        ),
-        apiFetch<{ contacts: TrustedContact[] }>(`/caregiver/patients/${pid}/contacts`, {
-          authMode: "caregiver",
-        }),
-        apiFetch<{ events: AuditEventRow[] }>(`/caregiver/patients/${pid}/audit`, {
-          authMode: "caregiver",
-        }),
-        apiFetch<{
-          total_attempts: number;
-          by_state: Record<string, number>;
-          avg_latency_ms: number;
-        }>(`/caregiver/patients/${pid}/telemetry/recognition`, { authMode: "caregiver" }),
-        apiFetch<{ sessions: CaregiverSessionRow[] }>(
-          `/caregiver/patients/${pid}/patient-sessions`,
-          { authMode: "caregiver" }
-        ).catch(() => ({ sessions: [] })),
-        apiFetch<CaregiverDigestResponse>(`/caregiver/patients/${pid}/digest`, {
-          authMode: "caregiver",
-        }).catch(() => null),
-        apiFetch<{ caregivers: CaregiverMemberRow[] }>(
-          `/caregiver/patients/${pid}/caregivers`,
-          { authMode: "caregiver" }
-        ).catch(() => ({ caregivers: [] })),
-        apiFetch<{ moments: MemoryMoment[] }>(
-          `/caregiver/patients/${pid}/moments`,
-          { authMode: "caregiver" }
-        ).catch(() => ({ moments: [] })),
-      ]);
+      const [pplRes, recRes, remRes, conRes, audRes, telRes, sessRes, digRes, cgRes, momRes] =
+        await Promise.all([
+          apiFetch<{ people: CaregiverPerson[] }>(`/caregiver/patients/${pid}/people`, {
+            authMode: "caregiver",
+          }),
+          apiFetch<{ recordings: RecordingItem[] }>(`/caregiver/patients/${pid}/recordings`, {
+            authMode: "caregiver",
+          }),
+          apiFetch<{ reminders: CaregiverReminder[]; recent_events: ReminderEventRow[] }>(
+            `/caregiver/patients/${pid}/reminders`,
+            { authMode: "caregiver" }
+          ),
+          apiFetch<{ contacts: TrustedContact[] }>(`/caregiver/patients/${pid}/contacts`, {
+            authMode: "caregiver",
+          }),
+          apiFetch<{ events: AuditEventRow[] }>(`/caregiver/patients/${pid}/audit`, {
+            authMode: "caregiver",
+          }),
+          apiFetch<{
+            total_attempts: number;
+            by_state: Record<string, number>;
+            avg_latency_ms: number;
+          }>(`/caregiver/patients/${pid}/telemetry/recognition`, { authMode: "caregiver" }),
+          apiFetch<{ sessions: CaregiverSessionRow[] }>(
+            `/caregiver/patients/${pid}/patient-sessions`,
+            { authMode: "caregiver" }
+          ).catch(() => ({ sessions: [] })),
+          apiFetch<CaregiverDigestResponse>(`/caregiver/patients/${pid}/digest`, {
+            authMode: "caregiver",
+          }).catch(() => null),
+          apiFetch<{ caregivers: CaregiverMemberRow[] }>(
+            `/caregiver/patients/${pid}/caregivers`,
+            { authMode: "caregiver" }
+          ).catch(() => ({ caregivers: [] })),
+          apiFetch<{ moments: MemoryMoment[] }>(`/caregiver/patients/${pid}/moments`, {
+            authMode: "caregiver",
+          }).catch(() => ({ moments: [] })),
+        ]);
       setPeople(pplRes.people);
       setRecordings(recRes.recordings);
       setMoments(momRes.moments);
@@ -149,7 +155,10 @@ export default function CaregiverPage() {
 
     const params = new URLSearchParams(window.location.search);
     const qTab = params.get("tab") as TabId | null;
-    if (qTab && ["people", "voices", "moments", "reminders", "contacts", "audit"].includes(qTab)) {
+    if (
+      qTab &&
+      ["people", "voices", "moments", "reminders", "contacts", "audit", "settings"].includes(qTab)
+    ) {
       queueMicrotask(() => setTab(qTab));
     }
 
@@ -173,6 +182,22 @@ export default function CaregiverPage() {
       cancelled = true;
     };
   }, [selectedId, loadPatientData]);
+
+  const activePatient = patients.find((p) => p.id === selectedId);
+
+  useEffect(() => {
+    if (!activePatient) return;
+    queueMicrotask(() => {
+      setEditPatientName(activePatient.display_name);
+      setEditPatientLang(activePatient.preferred_language);
+      setEditPatientTz(activePatient.timezone || "Asia/Kolkata");
+      const prefs = activePatient.care_preferences || {};
+      const fs = prefs.font_scale;
+      setEditFontScale(fs === "normal" || fs === "xlarge" ? fs : "large");
+      setEditTtsRate(typeof prefs.tts_rate === "number" ? prefs.tts_rate : 0.95);
+      setEditAutoReadMatch(prefs.auto_read_match !== false);
+    });
+  }, [activePatient]);
 
   async function handleAddPatient(e: FormEvent) {
     e.preventDefault();
@@ -198,20 +223,6 @@ export default function CaregiverPage() {
     }
   }
 
-  function openEditPatient() {
-    if (!activePatient) return;
-    setEditPatientName(activePatient.display_name);
-    setEditPatientLang(activePatient.preferred_language);
-    setEditPatientTz(activePatient.timezone || "Asia/Kolkata");
-    const prefs = activePatient.care_preferences || {};
-    const fs = prefs.font_scale;
-    setEditFontScale(fs === "normal" || fs === "xlarge" ? fs : "large");
-    setEditTtsRate(typeof prefs.tts_rate === "number" ? prefs.tts_rate : 0.95);
-    setEditAutoReadMatch(prefs.auto_read_match !== false);
-    setShowEditPatient((v) => !v);
-    setShowAddPatient(false);
-  }
-
   async function handleUpdatePatient(e: FormEvent) {
     e.preventDefault();
     if (!selectedId) return;
@@ -235,7 +246,6 @@ export default function CaregiverPage() {
       setPatients((prev) =>
         prev.map((p) => (p.id === selectedId ? { ...p, ...res.patient } : p))
       );
-      setShowEditPatient(false);
       setStatusMsg(`Updated settings for "${res.patient.display_name}".`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update patient.");
@@ -410,526 +420,603 @@ export default function CaregiverPage() {
     router.push("/");
   }
 
-  const activePatient = patients.find((p) => p.id === selectedId);
-
   const tabs: Array<{ id: TabId; label: string }> = [
-    { id: "people", label: `Trusted People (${people.length})` },
-    { id: "voices", label: `Familiar Voices (${recordings.length})` },
-    { id: "moments", label: `Memory Moments (${moments.length})` },
+    { id: "people", label: `People (${people.length})` },
+    { id: "voices", label: `Voices (${recordings.length})` },
+    { id: "moments", label: `Moments (${moments.length})` },
     { id: "reminders", label: `Reminders (${reminders.length})` },
-    { id: "contacts", label: `Trusted Contacts (${contacts.length})` },
-    { id: "audit", label: "Audit Log" },
+    { id: "contacts", label: `Contacts (${contacts.length})` },
+    { id: "audit", label: "Audit" },
+    { id: "settings", label: "Settings & Digest" },
   ];
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-6 py-8">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="FAMILIAR logo" className="h-10 w-10 rounded-xl shadow-sm" />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-              Caregiver Portal
-            </p>
-            <h1 className="text-2xl font-bold text-slate-900">
-              {activePatient ? `Managing ${activePatient.display_name}` : "Caregiver Dashboard"}
-            </h1>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/how-to-use"
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-          >
-            How to Use
-          </Link>
-          <button
-            type="button"
-            onClick={handleSwitchToPatientMode}
-            disabled={!selectedId}
-            className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-          >
-            Switch to Patient Mode →
-          </button>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-          >
-            Sign Out
-          </button>
-        </div>
-      </header>
-
-      {!isOnline && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-950">
-          Offline — reconnect to save caregiver changes or upload recordings.
-        </p>
-      )}
-      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {statusMsg && (
-        <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{statusMsg}</p>
-      )}
-
-      {/* Patient selector + Add Patient + Quick-Unlock PIN */}
-      <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-slate-900">Patient Profiles</h2>
-            <div className="flex gap-2">
-              {activePatient && (
-                <button
-                  type="button"
-                  onClick={openEditPatient}
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+    <div className="min-h-screen bg-surface text-on-surface flex flex-col">
+      <div className="w-full max-w-6xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-md sm:py-gutter-lg flex-1 flex flex-col gap-gutter-md">
+        {/* Top Header (Stitch mobile_basic_caregiver_portal scaled cleanly across desktop) */}
+        <header className="flex flex-col gap-gutter-sm">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm flex-wrap">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.png" alt="FAMILIAR logo" className="w-9 h-9 rounded-sm" />
+              {patients.length > 0 ? (
+                <select
+                  aria-label="Select patient"
+                  value={selectedId}
+                  onChange={(e) => setSelectedId(e.target.value)}
+                  className="min-h-[44px] px-gutter-md bg-surface-elevated border border-outline rounded-sm font-label text-label-md text-on-surface"
                 >
-                  {showEditPatient ? "Cancel Edit" : "Edit Patient"}
-                </button>
+                  {patients.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.display_name} ({p.preferred_language.toUpperCase()})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="font-headline text-headline-sm text-on-surface">
+                  Caregiver Portal
+                </span>
               )}
               <button
                 type="button"
-                onClick={() => {
-                  setShowAddPatient((v) => !v);
-                  setShowEditPatient(false);
-                }}
-                className="rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+                onClick={() => setShowAddPatient((v) => !v)}
+                className="min-h-[44px] px-gutter-md bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container"
               >
-                {showAddPatient ? "Cancel" : "+ Add Patient"}
+                {showAddPatient ? "Cancel" : "+ New Patient"}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <Link
+                href="/how-to-use"
+                className="font-label text-label-sm text-on-surface-muted hover:text-on-surface"
+              >
+                How to Use
+              </Link>
+              <button
+                type="button"
+                onClick={handleSwitchToPatientMode}
+                disabled={!selectedId}
+                className="min-h-[44px] px-gutter-lg bg-surface-elevated border border-outline text-primary rounded-full font-label text-label-md inline-flex items-center justify-center hover:bg-surface-cream disabled:opacity-50"
+              >
+                Switch to Patient Mode →
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="font-label text-label-md text-on-surface-muted hover:text-on-surface underline px-gutter-xs"
+              >
+                Sign Out
               </button>
             </div>
           </div>
 
-          {patients.length > 0 ? (
-            <select
-              value={selectedId}
-              onChange={(e) => setSelectedId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium"
-            >
-              {patients.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.display_name} ({p.preferred_language.toUpperCase()})
-                </option>
-              ))}
-            </select>
-          ) : (
-            <p className="text-sm text-slate-500">No patients yet. Click &ldquo;+ Add Patient&rdquo;.</p>
-          )}
-
           {showAddPatient && (
-            <form onSubmit={handleAddPatient} className="space-y-3 border-t border-slate-100 pt-3">
-              <div className="grid gap-2 sm:grid-cols-2">
+            <form
+              onSubmit={handleAddPatient}
+              className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md flex flex-wrap items-end gap-gutter-sm"
+            >
+              <label className="flex-1 min-w-[200px] flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-on-surface">Patient Name *</span>
                 <input
                   type="text"
                   required
-                  placeholder="Patient display name"
+                  placeholder="e.g. Dadi"
                   value={newPatientName}
                   onChange={(e) => setNewPatientName(e.target.value)}
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="min-h-[44px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
                 />
+              </label>
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-on-surface">Language</span>
                 <select
                   value={newPatientLang}
                   onChange={(e) => setNewPatientLang(e.target.value as "en" | "hi")}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                >
-                  <option value="en">English</option>
-                  <option value="hi">Hindi</option>
-                </select>
-              </div>
-              <button
-                type="submit"
-                disabled={!isOnline}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-              >
-                Create Patient Profile
-              </button>
-            </form>
-          )}
-
-          {showEditPatient && activePatient && (
-            <form onSubmit={handleUpdatePatient} className="space-y-3 border-t border-slate-100 pt-3">
-              <div className="grid gap-2 sm:grid-cols-3">
-                <input
-                  type="text"
-                  required
-                  value={editPatientName}
-                  onChange={(e) => setEditPatientName(e.target.value)}
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-                <select
-                  value={editPatientLang}
-                  onChange={(e) => setEditPatientLang(e.target.value as "en" | "hi")}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className="min-h-[44px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
                 >
                   <option value="en">English</option>
                   <option value="hi">Hindi (हिन्दी)</option>
                 </select>
-                <input
-                  type="text"
-                  required
-                  value={editPatientTz}
-                  onChange={(e) => setEditPatientTz(e.target.value)}
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="grid gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-3">
-                <label className="space-y-1 text-xs font-medium text-slate-700">
-                  <span>Patient Text Size</span>
-                  <select
-                    value={editFontScale}
-                    onChange={(e) =>
-                      setEditFontScale(e.target.value as "normal" | "large" | "xlarge")
-                    }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-                  >
-                    <option value="normal">Normal</option>
-                    <option value="large">Large (Recommended)</option>
-                    <option value="xlarge">Extra Large</option>
-                  </select>
-                </label>
-                <label className="space-y-1 text-xs font-medium text-slate-700">
-                  <span>Voice Readout Speed ({editTtsRate.toFixed(2)}x)</span>
-                  <input
-                    type="range"
-                    min="0.7"
-                    max="1.2"
-                    step="0.05"
-                    value={editTtsRate}
-                    onChange={(e) => setEditTtsRate(parseFloat(e.target.value))}
-                    className="w-full accent-teal-600"
-                  />
-                </label>
-                <label className="flex items-center gap-2 pt-4 text-xs font-medium text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={editAutoReadMatch}
-                    onChange={(e) => setEditAutoReadMatch(e.target.checked)}
-                    className="h-4 w-4 rounded accent-teal-600"
-                  />
-                  <span>Auto-read face matches aloud</span>
-                </label>
-              </div>
+              </label>
               <button
                 type="submit"
-                disabled={!isOnline}
-                className="rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+                className="min-h-[44px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-md"
               >
-                Save Patient Settings
+                Create Patient
               </button>
             </form>
           )}
-        </div>
+        </header>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-          <h2 className="text-base font-semibold text-slate-900">Quick-Unlock (PIN &amp; Biometrics)</h2>
-          <p className="text-xs text-slate-600">
-            Unlock Caregiver Mode from the patient&apos;s device without re-typing email &amp; password.
-            {activePatient?.has_pin ? " PIN: Configured." : " PIN: Not set."}
-            {activePatient?.passkey_count ? ` Biometrics: ${activePatient.passkey_count} passkey(s).` : ""}
+        {!isOnline && (
+          <p className="rounded-md bg-secondary-container p-gutter-md font-body text-body-sm text-on-secondary-container">
+            Offline — reconnect to save caregiver changes or upload recordings.
           </p>
-          <form onSubmit={handleSavePin} className="flex flex-wrap items-center gap-3">
-            <input
-              type="password"
-              inputMode="numeric"
-              pattern="\d{4,6}"
-              required
-              placeholder="4-6 digit PIN"
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              className="w-40 rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            <button
-              type="submit"
-              disabled={!selectedId || !isOnline}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-            >
-              Save PIN
-            </button>
-            {webauthnReady && (
-              <button
-                type="button"
-                disabled={!selectedId || !isOnline || registeringPasskey}
-                onClick={() => void handleRegisterBiometrics()}
-                className="rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-900 hover:bg-teal-100 disabled:opacity-50"
-              >
-                {registeringPasskey ? "Waiting for Biometrics..." : "Register Device Biometrics"}
-              </button>
-            )}
-          </form>
-        </div>
-      </section>
+        )}
+        {error && (
+          <p className="rounded-md bg-urgent-container p-gutter-md font-body text-body-sm text-on-urgent-container">
+            {error}
+          </p>
+        )}
+        {statusMsg && (
+          <p className="rounded-md bg-tertiary-container p-gutter-md font-body text-body-sm text-on-tertiary-container">
+            {statusMsg}
+          </p>
+        )}
 
-      {selectedId && (
-        <section className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">Daily Digest (Last 24h)</h2>
-              {digest && (
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                  {digest.reminders_summary.acknowledged_count}/{digest.reminders_summary.total_today} reminders done
-                </span>
-              )}
+        {/* Compact Daily Digest Summary Strip when visible outside Settings */}
+        {selectedId && digest && tab !== "settings" && (
+          <section className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
+            <div className="bg-tertiary-container rounded-md p-gutter-sm text-center">
+              <div className="font-headline text-headline-sm tabular-nums text-on-tertiary-container">
+                {digest.reminders_summary.acknowledged_count}
+              </div>
+              <div className="font-label text-label-sm text-on-tertiary-container">Done today</div>
             </div>
-            {digest ? (
-              <div className="space-y-3 text-xs">
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-lg bg-emerald-50 p-2.5 text-emerald-900">
-                    <p className="text-lg font-bold">{digest.reminders_summary.acknowledged_count}</p>
-                    <p>Acknowledged</p>
-                  </div>
-                  <div className="rounded-lg bg-amber-50 p-2.5 text-amber-900">
-                    <p className="text-lg font-bold">{digest.reminders_summary.pending_count}</p>
-                    <p>Remaining</p>
-                  </div>
-                  <div className="rounded-lg bg-red-50 p-2.5 text-red-900">
-                    <p className="text-lg font-bold">{digest.reminders_summary.overdue_count}</p>
-                    <p>Urgent Due</p>
-                  </div>
+            <div className="bg-surface-elevated border border-outline-variant rounded-md p-gutter-sm text-center">
+              <div className="font-headline text-headline-sm tabular-nums text-on-surface">
+                {digest.reminders_summary.pending_count}
+              </div>
+              <div className="font-label text-label-sm text-on-surface-muted">Remaining</div>
+            </div>
+            <div
+              className={`rounded-md p-gutter-sm text-center ${
+                digest.reminders_summary.overdue_count > 0
+                  ? "bg-urgent-container text-on-urgent-container"
+                  : "bg-surface-elevated border border-outline-variant text-on-surface"
+              }`}
+            >
+              <div className="font-headline text-headline-sm tabular-nums">
+                {digest.reminders_summary.overdue_count}
+              </div>
+              <div className="font-label text-label-sm">Overdue</div>
+            </div>
+            <div className="bg-secondary-container rounded-md p-gutter-sm text-center">
+              <div className="font-headline text-headline-sm tabular-nums text-on-secondary-container">
+                {digest.recent_help_requests.length}
+              </div>
+              <div className="font-label text-label-sm text-on-secondary-container">
+                Help requests
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Clean Underline Tab Bar (Stitch mobile_basic_caregiver_portal) */}
+        {selectedId && (
+          <nav
+            aria-label="Caregiver sections"
+            className="flex items-center gap-gutter-md sm:gap-gutter-lg border-b border-outline overflow-x-auto"
+          >
+            {tabs.map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`min-h-[44px] px-gutter-xs border-b-2 font-label text-label-md shrink-0 transition-colors ${
+                    active
+                      ? "border-primary text-primary"
+                      : "border-transparent text-on-surface-muted hover:text-on-surface"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
+        {/* Active Tab Content */}
+        {selectedId && (
+          <main className="flex-1">
+            {tab === "people" && (
+              <PeoplePanel
+                patientId={selectedId}
+                people={people}
+                onRefresh={() => loadPatientData(selectedId)}
+                onError={(msg) => setError(msg || null)}
+                onNotice={(msg) => setStatusMsg(msg || null)}
+              />
+            )}
+            {tab === "voices" && (
+              <VoicesPanel
+                patientId={selectedId}
+                people={people}
+                recordings={recordings}
+                onRefresh={() => loadPatientData(selectedId)}
+                onError={(msg) => setError(msg || null)}
+                onNotice={(msg) => setStatusMsg(msg || null)}
+              />
+            )}
+            {tab === "moments" && (
+              <MomentsPanel
+                patientId={selectedId}
+                people={people}
+                recordings={recordings}
+                moments={moments}
+                onRefresh={() => loadPatientData(selectedId)}
+                onError={(msg) => setError(msg || null)}
+                onNotice={(msg) => setStatusMsg(msg || null)}
+              />
+            )}
+            {tab === "reminders" && (
+              <RemindersPanel
+                patientId={selectedId}
+                patientTimezone={activePatient?.timezone || "Asia/Kolkata"}
+                people={people}
+                reminders={reminders}
+                recentEvents={recentEvents}
+                onRefresh={() => loadPatientData(selectedId)}
+                onError={(msg) => setError(msg || null)}
+                onNotice={(msg) => setStatusMsg(msg || null)}
+              />
+            )}
+            {tab === "contacts" && (
+              <ContactsPanel
+                patientId={selectedId}
+                contacts={contacts}
+                onRefresh={() => loadPatientData(selectedId)}
+                onError={(msg) => setError(msg || null)}
+                onNotice={(msg) => setStatusMsg(msg || null)}
+              />
+            )}
+            {tab === "audit" && <AuditPanel events={auditEvents} telemetry={telemetry} />}
+
+            {/* SETTINGS & DIGEST TAB (Stitch mobile_basic_caregiver_settings_digest scaled to desktop grid) */}
+            {tab === "settings" && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
+                {/* Left Column: Patient Accessibility + Quick PIN & Biometrics */}
+                <div className="flex flex-col gap-gutter-md">
+                  <form
+                    onSubmit={handleUpdatePatient}
+                    className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
+                  >
+                    <h2 className="font-headline text-headline-sm text-on-surface">
+                      Patient Accessibility &amp; Profile
+                    </h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                      <label className="flex flex-col gap-gutter-xs">
+                        <span className="font-label text-label-sm text-on-surface">
+                          Display Name
+                        </span>
+                        <input
+                          type="text"
+                          required
+                          value={editPatientName}
+                          onChange={(e) => setEditPatientName(e.target.value)}
+                          className="min-h-[44px] px-gutter-sm bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-gutter-xs">
+                        <span className="font-label text-label-sm text-on-surface">Language</span>
+                        <select
+                          value={editPatientLang}
+                          onChange={(e) => setEditPatientLang(e.target.value as "en" | "hi")}
+                          className="min-h-[44px] px-gutter-sm bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+                        >
+                          <option value="en">English (en)</option>
+                          <option value="hi">Hindi (हिन्दी)</option>
+                        </select>
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+                      <label className="flex flex-col gap-gutter-xs">
+                        <span className="font-label text-label-sm text-on-surface">Font Scale</span>
+                        <select
+                          value={editFontScale}
+                          onChange={(e) =>
+                            setEditFontScale(e.target.value as "normal" | "large" | "xlarge")
+                          }
+                          className="min-h-[44px] px-gutter-sm bg-surface border border-outline-variant rounded-sm font-body text-body-sm"
+                        >
+                          <option value="normal">Normal</option>
+                          <option value="large">Large</option>
+                          <option value="xlarge">Extra Large</option>
+                        </select>
+                      </label>
+                      <label className="flex flex-col gap-gutter-xs">
+                        <span className="font-label text-label-sm text-on-surface">
+                          Voice Speed (TTS)
+                        </span>
+                        <select
+                          value={String(editTtsRate)}
+                          onChange={(e) => setEditTtsRate(Number(e.target.value))}
+                          className="min-h-[44px] px-gutter-sm bg-surface border border-outline-variant rounded-sm font-body text-body-sm"
+                        >
+                          <option value="0.8">Slower (0.8×)</option>
+                          <option value="0.95">Calm (0.95×)</option>
+                          <option value="1.05">Standard (1.05×)</option>
+                        </select>
+                      </label>
+                      <label className="flex flex-col gap-gutter-xs">
+                        <span className="font-label text-label-sm text-on-surface">Timezone</span>
+                        <input
+                          type="text"
+                          value={editPatientTz}
+                          onChange={(e) => setEditPatientTz(e.target.value)}
+                          className="min-h-[44px] px-gutter-sm bg-surface border border-outline-variant rounded-sm font-body text-body-sm"
+                        />
+                      </label>
+                    </div>
+
+                    <label className="flex items-center justify-between gap-gutter-sm pt-gutter-xs cursor-pointer">
+                      <span className="font-body text-body-md text-on-surface">
+                        Auto-read face matches aloud
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={editAutoReadMatch}
+                        onChange={(e) => setEditAutoReadMatch(e.target.checked)}
+                        className="w-5 h-5 accent-primary shrink-0"
+                      />
+                    </label>
+
+                    <button
+                      type="submit"
+                      className="min-h-[48px] bg-primary text-on-primary rounded-full font-label text-label-md"
+                    >
+                      Save Accessibility Settings
+                    </button>
+                  </form>
+
+                  {/* Quick PIN & Biometrics */}
+                  <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md">
+                    <div className="flex items-center justify-between gap-gutter-sm">
+                      <h2 className="font-headline text-headline-sm text-on-surface">
+                        Quick PIN &amp; Biometrics
+                      </h2>
+                      <div className="flex items-center gap-gutter-xs">
+                        <span
+                          className={`px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm ${
+                            activePatient?.has_pin
+                              ? "bg-tertiary-container text-on-tertiary-container"
+                              : "bg-secondary-container text-on-secondary-container"
+                          }`}
+                        >
+                          {activePatient?.has_pin ? "PIN Active" : "No PIN"}
+                        </span>
+                        {(activePatient?.passkey_count || 0) > 0 && (
+                          <span className="px-gutter-sm py-gutter-xs rounded-sm bg-tertiary-container font-label text-label-sm text-on-tertiary-container">
+                            {activePatient?.passkey_count} Passkey
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <form onSubmit={handleSavePin} className="flex gap-gutter-xs">
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        pattern="\d{4,6}"
+                        maxLength={6}
+                        required
+                        placeholder="4–6 digit PIN"
+                        value={pin}
+                        onChange={(e) => setPin(e.target.value)}
+                        className="flex-1 min-w-0 min-h-[44px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-mono text-body-md text-center"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!selectedId}
+                        className="min-h-[44px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-md shrink-0 disabled:opacity-50"
+                      >
+                        Save PIN
+                      </button>
+                    </form>
+
+                    <button
+                      type="button"
+                      disabled={!selectedId || !webauthnReady || registeringPasskey}
+                      onClick={() => void handleRegisterBiometrics()}
+                      className="w-full min-h-[44px] bg-surface border border-outline-variant rounded-full font-label text-label-md text-on-surface inline-flex items-center justify-center gap-gutter-xs disabled:opacity-50"
+                    >
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                        fingerprint
+                      </span>
+                      <span>
+                        {registeringPasskey
+                          ? "Registering Biometrics..."
+                          : webauthnReady
+                          ? "Enable Biometrics (Passkey)"
+                          : "Biometrics Unavailable"}
+                      </span>
+                    </button>
+                  </section>
                 </div>
-                {digest.recent_help_requests.length > 0 && (
-                  <div className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-red-900">
-                    <p className="font-semibold">
-                      Recent Help Requests ({digest.recent_help_requests.length})
-                    </p>
-                    <ul className="mt-1 space-y-0.5">
-                      {digest.recent_help_requests.slice(0, 3).map((hr) => (
-                        <li key={hr.id}>
-                          • {hr.status} ({hr.trigger_source}) —{" "}
-                          {new Date(hr.created_at).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </li>
+
+                {/* Right Column: Daily Digest, Paired Devices, Co-Caregivers & Danger Zone */}
+                <div className="flex flex-col gap-gutter-md">
+                  {digest && (
+                    <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md">
+                      <h2 className="font-headline text-headline-sm text-on-surface">
+                        Daily Digest · {digest.patient.display_name}
+                      </h2>
+                      <div className="grid grid-cols-3 gap-gutter-xs text-center">
+                        <div className="p-gutter-md bg-tertiary-container rounded-md">
+                          <div className="font-headline text-headline-md tabular-nums text-on-tertiary-container">
+                            {digest.reminders_summary.acknowledged_count}
+                          </div>
+                          <div className="font-label text-label-sm text-on-tertiary-container">
+                            Done
+                          </div>
+                        </div>
+                        <div className="p-gutter-md bg-surface rounded-md">
+                          <div className="font-headline text-headline-md tabular-nums text-on-surface">
+                            {digest.reminders_summary.pending_count}
+                          </div>
+                          <div className="font-label text-label-sm text-on-surface-muted">Left</div>
+                        </div>
+                        <div className="p-gutter-md bg-urgent-container rounded-md">
+                          <div className="font-headline text-headline-md tabular-nums text-on-urgent-container">
+                            {digest.reminders_summary.overdue_count}
+                          </div>
+                          <div className="font-label text-label-sm text-on-urgent-container">
+                            Overdue
+                          </div>
+                        </div>
+                      </div>
+                      <p className="font-body text-body-sm text-on-surface-muted">
+                        Help taps logged: {digest.recent_help_requests.length} · Reminders
+                        acknowledged: {digest.reminders_summary.acknowledged_count}/
+                        {digest.reminders_summary.total_today} (seen ≠ medication taken)
+                      </p>
+                      {digest.recent_voice_interactions.length > 0 && (
+                        <div className="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-outline-variant">
+                          <span className="font-label text-label-sm text-on-surface-muted">
+                            Recent Voice Assistant Queries
+                          </span>
+                          {digest.recent_voice_interactions.map((q) => (
+                            <p key={q.id} className="font-body text-body-sm text-on-surface">
+                              <span className="font-mono text-mono-sm text-primary mr-2">
+                                {q.mapped_intent || "QUERY"}
+                              </span>
+                              &ldquo;{q.transcript_text || "Voice audio query"}&rdquo;
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  )}
+
+                  {/* Paired Patient Devices */}
+                  <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm">
+                    <h2 className="font-headline text-headline-sm text-on-surface">
+                      Paired Patient Devices ({sessions.length})
+                    </h2>
+                    {sessions.length === 0 ? (
+                      <p className="font-body text-body-sm text-on-surface-muted">
+                        No active paired patient devices.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-outline-variant">
+                        {sessions.map((s) => (
+                          <div
+                            key={s.id}
+                            className="py-gutter-sm flex items-center justify-between gap-gutter-sm"
+                          >
+                            <div className="flex flex-col">
+                              <span className="font-label text-label-md text-on-surface">
+                                {s.device_label || "Patient Device"}
+                              </span>
+                              <span className="font-mono text-mono-sm text-on-surface-muted">
+                                Expires {new Date(s.expires_at).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={revokingSessionId === s.id}
+                              onClick={() => void handleRevokeSession(s.id)}
+                              className="min-h-[36px] px-gutter-md bg-urgent-container rounded-sm font-label text-label-sm text-on-urgent-container disabled:opacity-50"
+                            >
+                              {revokingSessionId === s.id ? "Revoking..." : "Revoke"}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Co-Caregivers */}
+                  <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md">
+                    <h2 className="font-headline text-headline-sm text-on-surface">
+                      Co-Caregivers ({caregivers.length})
+                    </h2>
+                    {activePatient?.role === "primary_caregiver" && (
+                      <form onSubmit={handleInviteCaregiver} className="flex gap-gutter-xs">
+                        <input
+                          type="email"
+                          required
+                          placeholder="Invite co-caregiver by email..."
+                          value={inviteEmail}
+                          onChange={(e) => setInviteEmail(e.target.value)}
+                          className="flex-1 min-w-0 min-h-[44px] px-gutter-sm bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+                        />
+                        <button
+                          type="submit"
+                          disabled={invitingCaregiver}
+                          className="min-h-[44px] px-gutter-md bg-primary text-on-primary rounded-sm font-label text-label-sm shrink-0 disabled:opacity-50"
+                        >
+                          {invitingCaregiver ? "Inviting..." : "Invite"}
+                        </button>
+                      </form>
+                    )}
+                    <div className="divide-y divide-outline-variant">
+                      {caregivers.map((cg) => (
+                        <div
+                          key={cg.id}
+                          className="py-gutter-sm flex items-center justify-between gap-gutter-sm"
+                        >
+                          <div>
+                            <p className="font-body text-body-md text-on-surface">
+                              {cg.email || cg.user_id}
+                            </p>
+                            <p className="font-label text-label-sm text-on-surface-muted">
+                              {cg.role === "primary_caregiver" ? "Primary Caregiver" : "Co-Caregiver"}
+                            </p>
+                          </div>
+                          {activePatient?.role === "primary_caregiver" &&
+                            cg.role !== "primary_caregiver" && (
+                              <button
+                                type="button"
+                                onClick={() => void handleRevokeCaregiver(cg.id)}
+                                className="min-h-[36px] px-gutter-sm bg-urgent-container rounded-sm font-label text-label-sm text-on-urgent-container"
+                              >
+                                Revoke
+                              </button>
+                            )}
+                        </div>
                       ))}
-                    </ul>
-                  </div>
-                )}
-                <div>
-                  <p className="font-semibold text-slate-700">
-                    Recent Assistant Questions ({digest.recent_voice_interactions.length})
-                  </p>
-                  {digest.recent_voice_interactions.length === 0 ? (
-                    <p className="text-slate-500">No assistant queries in the last 24 hours.</p>
-                  ) : (
-                    <ul className="mt-1 space-y-1 text-slate-600">
-                      {digest.recent_voice_interactions.slice(0, 3).map((vi) => (
-                        <li key={vi.id} className="truncate">
-                          • [{vi.mapped_intent || "QUERY"}] &ldquo;
-                          {vi.transcript_text || vi.input_mode}&rdquo;
-                        </li>
-                      ))}
-                    </ul>
+                    </div>
+                  </section>
+
+                  {/* Danger Zone */}
+                  {activePatient?.role === "primary_caregiver" && (
+                    <form
+                      onSubmit={handleDeletePatient}
+                      className="bg-urgent-container rounded-md p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm"
+                    >
+                      <h2 className="font-headline text-headline-sm text-urgent">
+                        Delete Patient Data
+                      </h2>
+                      <p className="font-body text-body-sm text-on-urgent-container text-pretty">
+                        Permanently erases all face photos, voice notes, Memory Moments, and
+                        reminders for <strong>{activePatient.display_name}</strong>. Type{" "}
+                        <span className="font-mono">{activePatient.display_name}</span> to confirm.
+                      </p>
+                      <input
+                        type="text"
+                        placeholder={`Type ${activePatient.display_name} to confirm`}
+                        value={deleteConfirmName}
+                        onChange={(e) => setDeleteConfirmName(e.target.value)}
+                        className="min-h-[44px] px-gutter-sm bg-surface-elevated border border-urgent rounded-sm font-body text-body-md"
+                      />
+                      <button
+                        type="submit"
+                        disabled={
+                          deletingPatient ||
+                          deleteConfirmName.trim() !== activePatient.display_name
+                        }
+                        className="w-full min-h-[48px] bg-urgent text-on-urgent rounded-sm font-label text-label-md disabled:opacity-50"
+                      >
+                        {deletingPatient ? "Deleting..." : "Delete Patient Data"}
+                      </button>
+                    </form>
                   )}
                 </div>
               </div>
-            ) : (
-              <p className="text-xs text-slate-500">Loading digest...</p>
             )}
-          </div>
+          </main>
+        )}
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">Paired Patient Devices</h2>
-              <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
-                {sessions.length} active
-              </span>
-            </div>
-            {sessions.length === 0 ? (
-              <p className="text-xs text-slate-500">
-                No active Patient Mode device sessions right now. Open Patient Mode on a tablet or
-                phone to pair it.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {sessions.map((s) => (
-                  <li
-                    key={s.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
-                  >
-                    <div>
-                      <p className="font-semibold text-slate-800">{s.device_label}</p>
-                      <p className="text-slate-500">
-                        Paired {new Date(s.created_at).toLocaleDateString()} · Expires{" "}
-                        {new Date(s.expires_at).toLocaleDateString()}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={revokingSessionId === s.id}
-                      onClick={() => void handleRevokeSession(s.id)}
-                      className="rounded-lg border border-red-200 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                    >
-                      {revokingSessionId === s.id ? "Revoking..." : "Revoke"}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-      )}
-
-      {selectedId && activePatient && (
-        <section className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">Co-Caregivers</h2>
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                {caregivers.length} authorised
-              </span>
-            </div>
-            <ul className="space-y-2 text-xs">
-              {caregivers.map((cg) => (
-                <li
-                  key={cg.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
-                >
-                  <div>
-                    <p className="font-semibold text-slate-800">
-                      {cg.email || cg.user_id} {cg.is_self ? "(You)" : ""}
-                    </p>
-                    <p className="text-slate-500">{cg.role}</p>
-                  </div>
-                  {activePatient.role === "primary_caregiver" && !cg.is_self && (
-                    <button
-                      type="button"
-                      onClick={() => void handleRevokeCaregiver(cg.id)}
-                      className="rounded-lg border border-red-200 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-red-50"
-                    >
-                      Revoke
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {activePatient.role === "primary_caregiver" && (
-              <form onSubmit={handleInviteCaregiver} className="flex flex-wrap gap-2 pt-1">
-                <input
-                  type="email"
-                  required
-                  placeholder="Co-caregiver email (already signed up)"
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  className="flex-1 min-w-[200px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
-                />
-                <button
-                  type="submit"
-                  disabled={!isOnline || invitingCaregiver}
-                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-                >
-                  {invitingCaregiver ? "Adding..." : "Add Caregiver"}
-                </button>
-              </form>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-red-200 bg-white p-5 space-y-3">
-            <h2 className="text-base font-semibold text-slate-900">Privacy, Consent &amp; Data Deletion</h2>
-            <p className="text-xs text-slate-600">
-              Raw camera recognition frames and voice command clips are discarded immediately after
-              processing. Embeddings and private recordings are stored solely for{" "}
-              <strong>{activePatient.display_name}</strong> and can be permanently erased anytime.
-            </p>
-            {activePatient.role === "primary_caregiver" && (
-              <form onSubmit={handleDeletePatient} className="flex flex-wrap items-center gap-2 pt-1">
-                <input
-                  type="text"
-                  placeholder={`Type "${activePatient.display_name}" to delete all data`}
-                  value={deleteConfirmName}
-                  onChange={(e) => setDeleteConfirmName(e.target.value)}
-                  className="flex-1 min-w-[200px] rounded-lg border border-red-200 px-3 py-1.5 text-xs"
-                />
-                <button
-                  type="submit"
-                  disabled={!isOnline || deletingPatient}
-                  className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-                >
-                  {deletingPatient ? "Deleting..." : "Delete Patient Data"}
-                </button>
-              </form>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* Tabs */}
-      {selectedId && (
-        <>
-          <nav className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                  tab === t.id
-                    ? "bg-teal-600 text-white"
-                    : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
-
-          {tab === "people" && (
-            <PeoplePanel
-              patientId={selectedId}
-              people={people}
-              onRefresh={() => loadPatientData(selectedId)}
-              onError={(msg) => setError(msg || null)}
-              onNotice={(msg) => setStatusMsg(msg || null)}
-            />
-          )}
-          {tab === "voices" && (
-            <VoicesPanel
-              patientId={selectedId}
-              people={people}
-              recordings={recordings}
-              onRefresh={() => loadPatientData(selectedId)}
-              onError={(msg) => setError(msg || null)}
-              onNotice={(msg) => setStatusMsg(msg || null)}
-            />
-          )}
-          {tab === "moments" && (
-            <MomentsPanel
-              patientId={selectedId}
-              people={people}
-              recordings={recordings}
-              moments={moments}
-              onRefresh={() => loadPatientData(selectedId)}
-              onError={(msg) => setError(msg || null)}
-              onNotice={(msg) => setStatusMsg(msg || null)}
-            />
-          )}
-          {tab === "reminders" && (
-            <RemindersPanel
-              patientId={selectedId}
-              patientTimezone={activePatient?.timezone || "Asia/Kolkata"}
-              people={people}
-              reminders={reminders}
-              recentEvents={recentEvents}
-              onRefresh={() => loadPatientData(selectedId)}
-              onError={(msg) => setError(msg || null)}
-              onNotice={(msg) => setStatusMsg(msg || null)}
-            />
-          )}
-          {tab === "contacts" && (
-            <ContactsPanel
-              patientId={selectedId}
-              contacts={contacts}
-              onRefresh={() => loadPatientData(selectedId)}
-              onError={(msg) => setError(msg || null)}
-              onNotice={(msg) => setStatusMsg(msg || null)}
-            />
-          )}
-          {tab === "audit" && <AuditPanel events={auditEvents} telemetry={telemetry} />}
-        </>
-      )}
-
-      <footer className="text-sm text-slate-500">
-        <Link href="/" className="hover:underline">
-          ← Home
-        </Link>
-      </footer>
-    </main>
+        <footer className="pt-gutter-sm text-center border-t border-outline-variant/60">
+          <Link href="/" className="font-label text-label-sm text-primary hover:underline">
+            ← Back to Welcome
+          </Link>
+        </footer>
+      </div>
+    </div>
   );
 }

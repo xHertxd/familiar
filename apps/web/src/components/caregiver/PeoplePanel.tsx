@@ -94,7 +94,9 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
               body: form,
             }
           );
-          onNotice(`Enrolled ${res.enrolled_ids.length} webcam photo for ${webcamPerson.display_name}.`);
+          onNotice(
+            `Enrolled ${res.enrolled_ids.length} webcam photo for ${webcamPerson.display_name}.`
+          );
           closeWebcamEnrol();
           await onRefresh();
         } catch (err) {
@@ -253,260 +255,306 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
   }
 
   return (
-    <div className="space-y-6">
+    <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
+      {/* Add / Edit Person Form (Stitch mobile_basic_add_edit_person) */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-xl border border-slate-200 bg-white p-5 space-y-4"
+        className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
       >
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-900">
+        <div className="flex items-center justify-between gap-gutter-sm">
+          <h2 className="font-headline text-headline-sm text-on-surface">
             {editingId ? "Edit Trusted Person" : "Add Trusted Person"}
-          </h3>
+          </h2>
           {editingId && (
             <button
               type="button"
               onClick={resetForm}
-              className="text-sm text-slate-600 hover:underline"
+              className="font-label text-label-sm text-primary hover:underline"
             >
               Cancel Edit
             </button>
           )}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Name *</label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-gutter-sm">
+          <label className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-sm text-on-surface">Full Name *</span>
             <input
               type="text"
               required
               placeholder="e.g. Rahul"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
             />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Relationship *</label>
+          </label>
+          <label className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-sm text-on-surface">Relationship *</span>
             <input
               type="text"
               required
-              placeholder="e.g. Son, Daughter, Doctor"
+              placeholder="e.g. Son, Daughter"
               value={relationship}
               onChange={(e) => setRelationship(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
             />
-          </div>
+          </label>
         </div>
 
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">
             Gentle Introduction (Shown to Patient)
-          </label>
+          </span>
           <input
             type="text"
-            placeholder="e.g. Rahul lives nearby and visits on Sundays."
+            placeholder="e.g. Rahul lives 10 mins away and visits on Sundays."
             value={introduction}
             onChange={(e) => setIntroduction(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
           />
-        </div>
+        </label>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Conversation Prompt (Shown to Patient)
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. You both enjoy talking about cricket."
-              value={conversationPrompt}
-              onChange={(e) => setConversationPrompt(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Phonetic Aliases (comma-separated, Hindi/English)
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Raahul, राहुल"
-              value={aliasesText}
-              onChange={(e) => setAliasesText(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-        </div>
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">
+            Conversation Prompt (Shown to Patient)
+          </span>
+          <input
+            type="text"
+            placeholder="e.g. Ask him about cricket or Ananya's school play."
+            value={conversationPrompt}
+            onChange={(e) => setConversationPrompt(e.target.value)}
+            className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+          />
+        </label>
 
-        <div>
-          <label className="mb-1 block text-sm font-medium text-amber-900">
-            Caregiver Private Notes (Strictly hidden from Patient Mode)
-          </label>
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-on-surface">
+            Phonetic Aliases (English / Hindi variants)
+          </span>
+          <input
+            type="text"
+            placeholder="e.g. Raahul, राहुल"
+            value={aliasesText}
+            onChange={(e) => setAliasesText(e.target.value)}
+            className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+          />
+        </label>
+
+        <label className="flex flex-col gap-gutter-xs">
+          <span className="flex items-center justify-between gap-gutter-xs font-label text-label-sm text-on-surface">
+            <span>Private Caregiver Notes</span>
+            <span className="text-urgent font-label text-label-sm">Hidden from patient</span>
+          </span>
           <textarea
             rows={2}
             placeholder="Private context only caregivers should see..."
             value={privateNotes}
             onChange={(e) => setPrivateNotes(e.target.value)}
-            className="w-full rounded-lg border border-amber-300 bg-amber-50/40 px-3 py-2 text-sm"
+            className="p-gutter-sm bg-secondary-container/40 border border-outline rounded-sm font-body text-body-sm"
           />
-        </div>
+        </label>
 
         <button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
+          className="w-full min-h-[52px] bg-primary text-on-primary rounded-full font-label text-label-lg disabled:opacity-60"
         >
-          {saving ? "Saving..." : editingId ? "Save Changes" : "Add Person"}
+          {saving ? "Saving..." : editingId ? "Save Person Profile" : "+ Add Person"}
         </button>
       </form>
 
-      {webcamPerson && (
-        <div className="rounded-xl border-2 border-slate-300 bg-white p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="text-base font-bold text-slate-900">
-              Webcam Face Enrolment for {webcamPerson.display_name}
-            </h4>
+      {/* Right Column: Live Previews, Webcam Enrol & Configured People List */}
+      <div className="flex flex-col gap-gutter-md">
+        {webcamPerson && (
+          <section className="bg-surface-elevated rounded-md border-2 border-primary p-gutter-md flex flex-col gap-gutter-sm">
+            <div className="flex items-center justify-between">
+              <h3 className="font-headline text-headline-sm text-on-surface">
+                Webcam Enrolment · {webcamPerson.display_name}
+              </h3>
+              <button
+                type="button"
+                onClick={closeWebcamEnrol}
+                className="font-label text-label-sm text-on-surface-muted underline"
+              >
+                Close Camera
+              </button>
+            </div>
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              className="w-full max-w-md rounded-sm bg-charcoal"
+            />
             <button
               type="button"
-              onClick={closeWebcamEnrol}
-              className="text-xs font-semibold text-slate-600 underline"
+              disabled={enrollingId === webcamPerson.id}
+              onClick={() => void captureWebcamEnrol()}
+              className="self-start min-h-[44px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-md disabled:opacity-50"
             >
-              Close Camera
+              {enrollingId === webcamPerson.id ? "Enrolling..." : "Capture & Enrol Photo"}
             </button>
-          </div>
-          <video
-            ref={videoRef}
-            playsInline
-            muted
-            className="w-full max-w-md rounded-lg bg-slate-900"
-          />
-          <button
-            type="button"
-            disabled={enrollingId === webcamPerson.id}
-            onClick={() => void captureWebcamEnrol()}
-            className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-          >
-            {enrollingId === webcamPerson.id ? "Enrolling..." : "Capture & Enrol Photo"}
-          </button>
-        </div>
-      )}
-
-      {previewPerson && (
-        <div className="rounded-xl border-2 border-teal-500 bg-teal-50 p-5 space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-bold uppercase tracking-wider text-teal-800">
-              Patient View Preview (Private notes stripped)
-            </p>
-            <button
-              type="button"
-              onClick={() => setPreviewPerson(null)}
-              className="text-xs font-semibold text-teal-900 underline"
-            >
-              Close Preview
-            </button>
-          </div>
-          <h4 className="text-xl font-bold text-slate-900">
-            This is {previewPerson.display_name}, your {previewPerson.relationship.toLowerCase()}.
-          </h4>
-          {previewPerson.introduction && (
-            <p className="text-base text-slate-800">{previewPerson.introduction}</p>
-          )}
-          {previewPerson.conversation_prompt && (
-            <p className="text-sm text-teal-900">{previewPerson.conversation_prompt}</p>
-          )}
-        </div>
-      )}
-
-      <div className="space-y-3">
-        <h3 className="text-base font-semibold text-slate-900">
-          Configured People ({people.length})
-        </h3>
-        {localErr && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{localErr}</p>}
-        {localMsg && (
-          <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{localMsg}</p>
+          </section>
         )}
+
+        {previewPerson && (
+          <section className="bg-tertiary-container rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+            <div className="flex items-center justify-between">
+              <span className="font-label text-label-sm text-on-tertiary-container">
+                Preview Patient View (Private notes stripped)
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewPerson(null)}
+                className="font-label text-label-sm text-primary underline"
+              >
+                Close Preview
+              </button>
+            </div>
+            <div className="bg-surface-elevated rounded-md p-gutter-md flex items-center gap-gutter-md">
+              {previewPerson.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={previewPerson.avatar_url}
+                  alt={previewPerson.display_name}
+                  className="w-14 h-14 rounded-md object-cover shrink-0"
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-md bg-tertiary-container text-primary flex items-center justify-center font-headline text-headline-sm shrink-0">
+                  {previewPerson.display_name.slice(0, 2).toUpperCase()}
+                </div>
+              )}
+              <div className="flex flex-col">
+                <span className="font-headline text-headline-sm text-on-surface">
+                  This is {previewPerson.display_name}
+                </span>
+                <span className="font-body text-body-sm text-on-surface-muted">
+                  Your {previewPerson.relationship.toLowerCase()}
+                  {previewPerson.introduction ? ` · ${previewPerson.introduction}` : ""}
+                </span>
+                {previewPerson.conversation_prompt && (
+                  <span className="font-body text-body-sm text-primary mt-1">
+                    {previewPerson.conversation_prompt}
+                  </span>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        <div className="flex items-center justify-between">
+          <h3 className="font-headline text-headline-sm text-on-surface">
+            Trusted People ({people.length})
+          </h3>
+        </div>
+
+        {localErr && (
+          <p className="rounded-sm bg-urgent-container p-gutter-md font-body text-body-sm text-on-urgent-container">
+            {localErr}
+          </p>
+        )}
+        {localMsg && (
+          <p className="rounded-sm bg-tertiary-container p-gutter-md font-body text-body-sm text-on-tertiary-container">
+            {localMsg}
+          </p>
+        )}
+
         {people.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
-            No trusted people added yet. Add a family member or caregiver above.
+          <p className="bg-surface-elevated rounded-md border border-dashed border-outline p-gutter-lg text-center font-body text-body-sm text-on-surface-muted">
+            No trusted people added yet. Add a family member or caregiver on the left.
           </p>
         ) : (
-          <div className="grid gap-3">
+          <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
             {people.map((p) => (
-              <div
+              <article
                 key={p.id}
-                className={`rounded-xl border bg-white p-4 flex flex-wrap items-start justify-between gap-4 ${
-                  p.is_active ? "border-slate-200" : "border-slate-200 opacity-60"
+                className={`p-gutter-md flex flex-col gap-gutter-sm ${
+                  p.is_active ? "" : "opacity-60"
                 }`}
               >
-                <div className="flex items-start gap-3 max-w-xl">
-                  {p.avatar_url ? (
-                    <img
-                      src={p.avatar_url}
-                      alt={p.display_name}
-                      className="h-12 w-12 rounded-full object-cover border border-slate-200 shrink-0"
-                    />
-                  ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-100 text-sm font-bold text-teal-800">
-                      {p.display_name.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-bold text-slate-900">{p.display_name}</span>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                        {p.relationship}
-                      </span>
-                      <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
-                        {p.enrolment_count} face sample(s)
-                      </span>
-                      {!p.is_active && (
-                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-                          Inactive
-                        </span>
-                      )}
-                    </div>
-                    {p.introduction && <p className="text-sm text-slate-700">{p.introduction}</p>}
-                    {p.conversation_prompt && (
-                      <p className="text-xs text-teal-700">Prompt: {p.conversation_prompt}</p>
-                    )}
-                    {p.private_notes && (
-                      <p className="text-xs text-amber-800 bg-amber-50 px-2 py-1 rounded">
-                        Private note (hidden from patient): {p.private_notes}
-                      </p>
-                    )}
-                    {p.phonetic_aliases?.length > 0 && (
-                      <p className="text-xs text-slate-500">
-                        Aliases: {p.phonetic_aliases.join(", ")}
-                      </p>
-                    )}
-                    {p.enrolments && p.enrolments.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {p.enrolments.map((sample, idx) => (
-                          <span
-                            key={sample.id}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] text-slate-700"
-                          >
-                            Sample #{idx + 1}
-                            {typeof sample.detector_score === "number"
-                              ? ` (${Math.round(sample.detector_score * 100)}%)`
-                              : ""}
-                            <button
-                              type="button"
-                              onClick={() => void handleRevokeSample(sample.id)}
-                              className="font-bold text-red-600 hover:text-red-800"
-                              title="Remove this face sample"
-                            >
-                              ×
-                            </button>
-                          </span>
-                        ))}
+                <div className="flex items-start justify-between gap-gutter-md">
+                  <div className="flex items-start gap-gutter-md min-w-0">
+                    {p.avatar_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={p.avatar_url}
+                        alt={p.display_name}
+                        className="w-12 h-12 rounded-md object-cover border border-outline-variant shrink-0"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center font-headline text-label-md shrink-0">
+                        {p.display_name.slice(0, 2).toUpperCase()}
                       </div>
                     )}
+                    <div className="flex flex-col gap-gutter-xs min-w-0">
+                      <div className="flex flex-wrap items-center gap-gutter-xs">
+                        <h4 className="font-headline text-headline-sm text-on-surface">
+                          {p.display_name}
+                        </h4>
+                        <span className="font-body text-body-sm text-on-surface-muted">
+                          {p.relationship} · {p.enrolment_count} face sample(s)
+                        </span>
+                        {!p.is_active && (
+                          <span className="px-gutter-sm py-gutter-xs bg-urgent-container rounded-sm font-label text-label-sm text-on-urgent-container">
+                            Inactive
+                          </span>
+                        )}
+                      </div>
+                      {p.introduction && (
+                        <p className="font-body text-body-sm text-on-surface">{p.introduction}</p>
+                      )}
+                      {p.conversation_prompt && (
+                        <p className="font-body text-body-sm text-primary">
+                          Prompt: {p.conversation_prompt}
+                        </p>
+                      )}
+                      {p.private_notes && (
+                        <p className="font-body text-body-sm text-on-secondary-container bg-secondary-container rounded-sm px-gutter-sm py-gutter-xs">
+                          Private note (hidden from patient): {p.private_notes}
+                        </p>
+                      )}
+                      {p.phonetic_aliases?.length > 0 && (
+                        <p className="font-body text-body-sm text-on-surface-muted">
+                          Aliases: {p.phonetic_aliases.join(", ")}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <label className="cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100">
-                    {enrollingId === p.id ? "Enrolling..." : "Enrol Face (1-3 photos)"}
+
+                {/* Face Samples List with Revoke */}
+                {p.enrolments && p.enrolments.length > 0 && (
+                  <div className="flex flex-wrap gap-gutter-xs pt-gutter-xs">
+                    {p.enrolments.map((sample, idx) => (
+                      <span
+                        key={sample.id}
+                        className="inline-flex items-center gap-gutter-xs rounded-sm bg-surface border border-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-on-surface"
+                      >
+                        Sample #{idx + 1}
+                        {typeof sample.detector_score === "number"
+                          ? ` (${Math.round(sample.detector_score * 100)}%)`
+                          : ""}
+                        <button
+                          type="button"
+                          onClick={() => void handleRevokeSample(sample.id)}
+                          className="ml-1 font-bold text-urgent hover:underline"
+                          title="Remove this face sample"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Action Grid (Stitch mobile_basic_caregiver_portal) */}
+                <div className="flex flex-wrap gap-gutter-xs pt-gutter-xs">
+                  <label className="cursor-pointer min-h-[40px] px-gutter-md bg-tertiary-container text-on-tertiary-container rounded-sm font-label text-label-sm inline-flex items-center justify-center gap-gutter-xs">
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      upload
+                    </span>
+                    <span>
+                      {enrollingId === p.id ? "Enrolling..." : "Add Photo (1-3)"}
+                    </span>
                     <input
                       type="file"
                       accept="image/*"
@@ -523,33 +571,36 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
                     type="button"
                     disabled={enrollingId === p.id}
                     onClick={() => void openWebcamEnrol(p)}
-                    className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                    className="min-h-[40px] px-gutter-md bg-surface rounded-sm border border-outline-variant font-label text-label-sm text-on-surface inline-flex items-center justify-center gap-gutter-xs"
                   >
-                    Snap Webcam
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      photo_camera
+                    </span>
+                    <span>Snap Webcam</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewPerson(p)}
-                    className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+                    className="min-h-[40px] px-gutter-md bg-surface rounded-sm border border-outline-variant font-label text-label-sm text-on-surface"
                   >
-                    Preview Patient View
+                    Preview
                   </button>
                   <button
                     type="button"
                     onClick={() => startEdit(p)}
-                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="min-h-[40px] px-gutter-md bg-surface rounded-sm border border-outline-variant font-label text-label-sm text-on-surface"
                   >
                     Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => handleToggleActive(p)}
-                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="min-h-[40px] px-gutter-md bg-urgent-container rounded-sm font-label text-label-sm text-on-urgent-container"
                   >
                     {p.is_active ? "Deactivate" : "Reactivate"}
                   </button>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         )}

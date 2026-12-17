@@ -21,13 +21,13 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [patientName, setPatientName] = useState("My Loved One");
+  const [patientName, setPatientName] = useState("Dadaji");
   const [preferredLanguage, setPreferredLanguage] = useState<"en" | "hi">("en");
   const [consentAccepted, setConsentAccepted] = useState(false);
 
-  // Used when pairing a patient device with a caregiver who manages multiple patients
   const [pairingAuthToken, setPairingAuthToken] = useState<string | null>(null);
   const [pairingPatients, setPairingPatients] = useState<PatientRow[]>([]);
+  const [forgotSentEmail, setForgotSentEmail] = useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -36,9 +36,19 @@ export default function LoginPage() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("mode") === "patient") {
-      queueMicrotask(() => setRoleTab("patient"));
-    }
+    const mode = params.get("mode");
+    const signup = params.get("signup");
+    const name = params.get("name");
+    const lang = params.get("lang");
+    queueMicrotask(() => {
+      if (mode === "patient") setRoleTab("patient");
+      if (signup === "1") {
+        setRoleTab("caregiver");
+        setCaregiverAction("signup");
+      }
+      if (name) setPatientName(name);
+      if (lang === "hi" || lang === "en") setPreferredLanguage(lang);
+    });
   }, []);
 
   async function launchPatientModeFor(caregiverJwt: string, patientId: string) {
@@ -50,7 +60,6 @@ export default function LoginPage() {
         body: JSON.stringify({ device_label: "Patient Device Login" }),
       }
     );
-    // Strict boundary: drops any caregiver JWT and stores only the scoped patient token
     enterPatientSession(res.patient_token, res.patient_id);
     router.push("/patient");
   }
@@ -68,7 +77,7 @@ export default function LoginPage() {
           body: JSON.stringify({ email }),
         });
         setNotice(res.message);
-        setCaregiverAction("login");
+        setForgotSentEmail(email);
         return;
       }
 
@@ -98,7 +107,6 @@ export default function LoginPage() {
         return;
       }
 
-      // Caregiver Login OR Patient Device Login (uses caregiver credentials; patient tab is login-only)
       const res = await apiFetch<AuthResponse>("/auth/caregiver/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
@@ -112,7 +120,6 @@ export default function LoginPage() {
         return;
       }
 
-      // Patient Device Login flow
       if (patients.length === 0) {
         setError(
           "No patient profiles exist under this caregiver account yet. Sign into Caregiver Portal to add a patient first."
@@ -123,7 +130,6 @@ export default function LoginPage() {
         await launchPatientModeFor(res.access_token, patients[0].id);
         return;
       }
-      // Multiple patients: let the caregiver choose which patient this device belongs to
       setPairingAuthToken(res.access_token);
       setPairingPatients(patients);
     } catch (err) {
@@ -150,256 +156,409 @@ export default function LoginPage() {
     setRoleTab(tab);
     setError(null);
     setNotice(null);
+    setForgotSentEmail(null);
     setPairingAuthToken(null);
     setPairingPatients([]);
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-12">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
-        <div className="flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 text-sm font-semibold text-teal-700 hover:underline">
-            <img src="/logo.png" alt="FAMILIAR logo" className="h-7 w-7 rounded-lg" />
+    <div className="min-h-screen bg-surface text-on-surface flex flex-col">
+      <div className="w-full max-w-5xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-md sm:py-gutter-lg flex-1 flex flex-col justify-between gap-gutter-lg">
+        {/* Top Navigation Header */}
+        <header className="flex items-center justify-between gap-gutter-sm">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-gutter-xs min-h-[40px] font-label text-label-md text-primary"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              arrow_back
+            </span>
             <span>FAMILIAR</span>
           </Link>
-          <Link href="/how-to-use" className="text-sm text-slate-600 hover:underline">
+          <Link
+            href="/how-to-use"
+            className="inline-flex items-center min-h-[40px] font-label text-label-md text-on-surface-muted hover:text-on-surface"
+          >
             How to Use
           </Link>
-        </div>
+        </header>
 
-        <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
-          <button
-            type="button"
-            onClick={() => switchRoleTab("caregiver")}
-            className={`rounded-lg py-2 transition ${
-              roleTab === "caregiver"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Caregiver
-          </button>
-          <button
-            type="button"
-            onClick={() => switchRoleTab("patient")}
-            className={`rounded-lg py-2 transition ${
-              roleTab === "patient"
-                ? "bg-teal-600 text-white shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Patient Device
-          </button>
-        </div>
-
-        {pairingPatients.length > 0 ? (
-          <div className="space-y-4">
-            <div>
-              <h1 className="text-xl font-bold text-slate-900">Select Patient for This Device</h1>
-              <p className="mt-1 text-sm text-slate-600">
-                Choose whose Patient Mode this device should open. Caregiver edit access is locked
-                immediately after selection.
-              </p>
-            </div>
-            <div className="space-y-2">
-              {pairingPatients.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  disabled={loading}
-                  onClick={() => handleSelectPairingPatient(p.id)}
-                  className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-left hover:border-teal-500 hover:bg-teal-50 disabled:opacity-60"
-                >
-                  <div>
-                    <p className="font-semibold text-slate-900">{p.display_name}</p>
-                    <p className="text-xs text-slate-500">
-                      Language: {p.preferred_language.toUpperCase()} • {p.timezone}
-                    </p>
-                  </div>
-                  <span className="text-sm font-semibold text-teal-700">Open →</span>
-                </button>
-              ))}
-            </div>
-            {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-          </div>
-        ) : (
-          <>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">
-                {roleTab === "patient"
-                  ? "Patient Device Login"
-                  : caregiverAction === "login"
-                  ? "Caregiver Sign-In"
-                  : caregiverAction === "forgot"
-                  ? "Reset Caregiver Password"
-                  : "Create Caregiver Account"}
-              </h1>
-              <p className="mt-1 text-sm text-slate-600">
-                {roleTab === "patient"
-                  ? "Login only. Patient profiles are created by the caregiver—sign in with your caregiver email & password to open Patient Mode on this device."
-                  : caregiverAction === "login"
-                  ? "Manage your patients, trusted people, voice messages, and reminders."
-                  : caregiverAction === "forgot"
-                  ? "Enter your caregiver email to receive a password reset link."
-                  : "Create your caregiver account and first patient profile."}
-              </p>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {roleTab === "caregiver" && caregiverAction === "signup" && (
-                <>
-                  <div>
-                    <label className="mb-1 block text-sm font-medium text-slate-700">
-                      First Patient&apos;s Name
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={patientName}
-                      onChange={(e) => setPatientName(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-base"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-sm font-medium text-slate-700">
-                      Patient Preferred Language
-                    </label>
-                    <select
-                      value={preferredLanguage}
-                      onChange={(e) => setPreferredLanguage(e.target.value as "en" | "hi")}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-base bg-white"
-                    >
-                      <option value="en">English</option>
-                      <option value="hi">Hindi (हिन्दी)</option>
-                    </select>
-                  </div>
-                </>
-              )}
-
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Caregiver Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-base"
-                />
+        {/* Responsive Grid: single column Stitch layout on mobile, balanced 2-column layout on desktop */}
+        <main className="flex-1 grid grid-cols-1 md:grid-cols-[0.9fr_1.1fr] gap-gutter-lg lg:gap-gutter-xl items-center my-auto">
+          {/* Left Context Column (condensed header on mobile, rich overview on desktop) */}
+          <section className="flex flex-col gap-gutter-md text-center md:text-left">
+            <div className="flex flex-col gap-gutter-xs">
+              <div className="flex items-center justify-center md:justify-start gap-gutter-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/logo.png" alt="FAMILIAR logo" className="w-10 h-10 rounded-sm" />
+                <span className="font-headline text-display-lg-mobile text-primary">FAMILIAR</span>
               </div>
+              <p className="font-body text-body-md lg:text-body-lg text-on-surface-muted">
+                Calm memory &amp; routine companion for family caregivers and their loved ones.
+              </p>
+            </div>
 
-              {!(roleTab === "caregiver" && caregiverAction === "forgot") && (
+            <div className="hidden md:flex flex-col gap-gutter-sm pt-gutter-sm">
+              <div className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md flex items-start gap-gutter-sm">
+                <span className="material-symbols-outlined text-[22px] text-primary mt-0.5" aria-hidden="true">
+                  shield_lock
+                </span>
                 <div>
-                  <div className="mb-1 flex items-center justify-between">
-                    <label className="block text-sm font-medium text-slate-700">Password</label>
-                    {roleTab === "caregiver" && caregiverAction === "login" && (
+                  <p className="font-label text-label-md text-on-surface">Strict Mode Separation</p>
+                  <p className="font-body text-body-sm text-on-surface-muted">
+                    Caregivers sign in once to manage profiles. Patient Mode locks edits behind your
+                    4–6 digit PIN or biometrics.
+                  </p>
+                </div>
+              </div>
+              <div className="bg-tertiary-container rounded-md p-gutter-md flex items-start gap-gutter-sm">
+                <span className="material-symbols-outlined text-[22px] text-primary mt-0.5" aria-hidden="true">
+                  devices
+                </span>
+                <div>
+                  <p className="font-label text-label-md text-on-tertiary-container">
+                    Pair Any Phone or Tablet
+                  </p>
+                  <p className="font-body text-body-sm text-on-tertiary-container">
+                    Switch to the <strong>Patient Device</strong> tab on a loved one&apos;s phone or
+                    living-room tablet to pair it cleanly.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Right Auth Card (Exact Stitch mobile card styling, full width in grid column) */}
+          <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md w-full max-w-xl mx-auto">
+            {pairingPatients.length > 0 ? (
+              /* Multi-Patient Picker (Stitch mobile_basic_multi_patient_picker) */
+              <div className="flex flex-col gap-gutter-md">
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-headline text-label-md text-primary">
+                    FAMILIAR · Device Pairing
+                  </span>
+                  <h1 className="font-headline text-headline-lg text-on-surface">
+                    Which patient is this device for?
+                  </h1>
+                  <p className="font-body text-body-md text-on-surface-muted">
+                    Select who will use Patient Mode here. Caregiver edit access is locked
+                    immediately after selection.
+                  </p>
+                </div>
+
+                <div className="bg-surface rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+                  {pairingPatients.map((p, idx) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => void handleSelectPairingPatient(p.id)}
+                      className="w-full p-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-surface-cream disabled:opacity-60 transition-colors"
+                    >
+                      <div className="flex flex-col gap-gutter-xs">
+                        <div className="flex items-center gap-gutter-xs">
+                          <h2 className="font-headline text-headline-md text-on-surface">
+                            {p.display_name}
+                          </h2>
+                          {idx === 0 && (
+                            <span className="px-gutter-sm py-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">
+                              Primary
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-body text-body-sm text-on-surface-muted">
+                          {p.preferred_language === "hi" ? "Hindi" : "English"} · {p.timezone}
+                        </p>
+                      </div>
+                      <span
+                        className="material-symbols-outlined text-[24px] text-primary shrink-0"
+                        aria-hidden="true"
+                      >
+                        chevron_right
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                {error && (
+                  <p className="rounded-sm bg-urgent-container p-gutter-md font-body text-body-sm text-on-urgent-container">
+                    {error}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPairingAuthToken(null);
+                    setPairingPatients([]);
+                  }}
+                  className="min-h-[44px] font-label text-label-md text-primary"
+                >
+                  Back to Sign In
+                </button>
+              </div>
+            ) : forgotSentEmail ? (
+              /* Forgot Password Sent State (Stitch mobile_basic_forgot_password) */
+              <div className="bg-tertiary-container rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+                <div className="w-12 h-12 rounded-md bg-surface-elevated flex items-center justify-center text-primary">
+                  <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
+                    mark_email_read
+                  </span>
+                </div>
+                <div className="flex flex-col gap-gutter-xs">
+                  <h1 className="font-headline text-headline-md text-on-tertiary-container">
+                    Reset link sent
+                  </h1>
+                  <p className="font-body text-body-md text-on-tertiary-container text-pretty">
+                    Check <span className="font-label">{forgotSentEmail}</span> for your password
+                    reset instructions. {notice}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotSentEmail(null);
+                    setCaregiverAction("login");
+                  }}
+                  className="w-full min-h-[48px] bg-primary text-on-primary rounded-full font-label text-label-md flex items-center justify-center"
+                >
+                  Return to Sign In
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Two Clean Pill Tabs */}
+                <div
+                  role="tablist"
+                  className="grid grid-cols-2 p-gutter-xs bg-surface rounded-full gap-gutter-xs"
+                >
+                  <button
+                    role="tab"
+                    type="button"
+                    aria-selected={roleTab === "caregiver"}
+                    onClick={() => switchRoleTab("caregiver")}
+                    className={`min-h-[44px] rounded-full font-label text-label-md transition-colors ${
+                      roleTab === "caregiver"
+                        ? "bg-primary text-on-primary"
+                        : "bg-transparent text-on-surface hover:bg-surface-cream"
+                    }`}
+                  >
+                    Caregiver
+                  </button>
+                  <button
+                    role="tab"
+                    type="button"
+                    aria-selected={roleTab === "patient"}
+                    onClick={() => switchRoleTab("patient")}
+                    className={`min-h-[44px] rounded-full font-label text-label-md transition-colors ${
+                      roleTab === "patient"
+                        ? "bg-primary text-on-primary"
+                        : "bg-transparent text-on-surface hover:bg-surface-cream"
+                    }`}
+                  >
+                    Patient Device
+                  </button>
+                </div>
+
+                {/* Heading */}
+                <div className="flex flex-col gap-gutter-xs">
+                  <h1 className="font-headline text-headline-md text-on-surface">
+                    {roleTab === "patient"
+                      ? "Pair & Open Patient Mode"
+                      : caregiverAction === "login"
+                      ? "Caregiver Sign In"
+                      : caregiverAction === "forgot"
+                      ? "Reset password"
+                      : "Create Caregiver Account"}
+                  </h1>
+                  <p className="font-body text-body-sm text-on-surface-muted">
+                    {roleTab === "patient"
+                      ? "Caregiver signs in once to pair this phone or tablet in Patient Mode."
+                      : caregiverAction === "login"
+                      ? "Manage trusted people, voice greetings, Memory Moments, and reminders."
+                      : caregiverAction === "forgot"
+                      ? "Enter your caregiver email and we will send a sign-in reset link."
+                      : "Set up your family circle and first patient profile."}
+                  </p>
+                </div>
+
+                {roleTab === "patient" && (
+                  <p className="p-gutter-md bg-secondary-container rounded-sm font-body text-body-sm text-on-secondary-container">
+                    Patient accounts cannot be self-created. Sign in with your caregiver email and
+                    password below to pair this device.
+                  </p>
+                )}
+
+                <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-md">
+                  {roleTab === "caregiver" && caregiverAction === "signup" && (
+                    <>
+                      <label className="flex flex-col gap-gutter-xs">
+                        <span className="font-label text-label-sm text-on-surface">
+                          First Patient Name
+                        </span>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g., Dadaji"
+                          value={patientName}
+                          onChange={(e) => setPatientName(e.target.value)}
+                          className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-gutter-xs">
+                        <span className="font-label text-label-sm text-on-surface">
+                          Patient Language
+                        </span>
+                        <select
+                          value={preferredLanguage}
+                          onChange={(e) => setPreferredLanguage(e.target.value as "en" | "hi")}
+                          className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+                        >
+                          <option value="en">English (en)</option>
+                          <option value="hi">हिन्दी — Hindi (hi)</option>
+                        </select>
+                      </label>
+                    </>
+                  )}
+
+                  <label className="flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-sm text-on-surface">Email</span>
+                    <input
+                      type="email"
+                      required
+                      placeholder="you@familycare.org"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+                    />
+                  </label>
+
+                  {!(roleTab === "caregiver" && caregiverAction === "forgot") && (
+                    <div className="flex flex-col gap-gutter-xs">
+                      <div className="flex items-center justify-between">
+                        <label
+                          htmlFor="login-password"
+                          className="font-label text-label-sm text-on-surface"
+                        >
+                          Password
+                        </label>
+                        {roleTab === "caregiver" && caregiverAction === "login" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCaregiverAction("forgot");
+                              setError(null);
+                              setNotice(null);
+                            }}
+                            className="font-label text-label-sm text-primary hover:underline"
+                          >
+                            Forgot password?
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        id="login-password"
+                        type="password"
+                        required
+                        minLength={8}
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+                      />
+                    </div>
+                  )}
+
+                  {roleTab === "caregiver" && caregiverAction === "signup" && (
+                    <label className="flex items-start gap-gutter-sm p-gutter-sm bg-surface rounded-sm cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={consentAccepted}
+                        onChange={(e) => setConsentAccepted(e.target.checked)}
+                        className="mt-1 w-5 h-5 rounded-sm border-outline text-primary accent-primary shrink-0"
+                      />
+                      <span className="font-body text-body-sm text-on-surface text-pretty">
+                        I confirm I have appropriate consent to store family photos and voice
+                        notes, and understand FAMILIAR is not a diagnostic or emergency service.
+                      </span>
+                    </label>
+                  )}
+
+                  {error && (
+                    <p className="rounded-sm bg-urgent-container p-gutter-md font-body text-body-sm text-on-urgent-container">
+                      {error}
+                    </p>
+                  )}
+                  {notice && (
+                    <p className="rounded-sm bg-tertiary-container p-gutter-md font-body text-body-sm text-on-tertiary-container">
+                      {notice}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full min-h-[52px] bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center disabled:opacity-60 hover:opacity-95 transition-opacity"
+                  >
+                    {loading
+                      ? "Please wait..."
+                      : roleTab === "patient"
+                      ? "Pair & Open Patient Home"
+                      : caregiverAction === "login"
+                      ? "Sign In"
+                      : caregiverAction === "forgot"
+                      ? "Send reset link"
+                      : "Create Account"}
+                  </button>
+                </form>
+
+                {roleTab === "caregiver" ? (
+                  <div className="flex flex-col items-center gap-gutter-xs">
+                    {caregiverAction === "login" ? (
                       <button
                         type="button"
                         onClick={() => {
-                          setCaregiverAction("forgot");
+                          setCaregiverAction("signup");
                           setError(null);
-                          setNotice(null);
                         }}
-                        className="text-xs font-medium text-teal-700 hover:underline"
+                        className="min-h-[44px] font-label text-label-md text-primary hover:underline"
                       >
-                        Forgot password?
+                        Create Caregiver Account
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCaregiverAction("login");
+                          setError(null);
+                        }}
+                        className="min-h-[44px] font-label text-label-md text-primary hover:underline"
+                      >
+                        Back to Sign In
                       </button>
                     )}
                   </div>
-                  <input
-                    type="password"
-                    required
-                    minLength={8}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-base"
-                  />
-                </div>
-              )}
-
-              {roleTab === "caregiver" && caregiverAction === "signup" && (
-                <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={consentAccepted}
-                    onChange={(e) => setConsentAccepted(e.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    I confirm I have appropriate consent from the patient or authorised representative
-                    to manage familiar profiles and voice messages, and I understand FAMILIAR is not
-                    a medical diagnostic or emergency service.
-                  </span>
-                </label>
-              )}
-
-              {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-              {notice && (
-                <p className="rounded-lg bg-teal-50 p-3 text-sm text-teal-800">{notice}</p>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-lg bg-teal-600 px-4 py-2.5 text-base font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
-              >
-                {loading
-                  ? "Please wait..."
-                  : roleTab === "patient"
-                  ? "Sign In & Open Patient Mode"
-                  : caregiverAction === "login"
-                  ? "Sign In to Caregiver Portal"
-                  : caregiverAction === "forgot"
-                  ? "Send Password Reset Link"
-                  : "Create Caregiver Account"}
-              </button>
-            </form>
-
-            {roleTab === "caregiver" ? (
-              <div className="text-center text-sm text-slate-600">
-                {caregiverAction === "login" ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCaregiverAction("signup");
-                      setError(null);
-                    }}
-                    className="text-teal-700 font-medium hover:underline"
-                  >
-                    New caregiver? Create an account
-                  </button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCaregiverAction("login");
-                      setError(null);
-                    }}
-                    className="text-teal-700 font-medium hover:underline"
-                  >
-                    {caregiverAction === "forgot"
-                      ? "Back to caregiver sign-in"
-                      : "Already have a caregiver account? Sign in"}
-                  </button>
+                  <p className="text-center font-body text-body-sm text-on-surface-muted">
+                    Need to add a patient first?{" "}
+                    <button
+                      type="button"
+                      onClick={() => switchRoleTab("caregiver")}
+                      className="font-label text-label-sm text-primary hover:underline"
+                    >
+                      Switch to Caregiver
+                    </button>
+                  </p>
                 )}
-              </div>
-            ) : (
-              <p className="rounded-lg bg-slate-50 p-3 text-center text-xs text-slate-500">
-                Patient accounts cannot be self-created. Need to add a patient? Switch to the{" "}
-                <button
-                  type="button"
-                  onClick={() => switchRoleTab("caregiver")}
-                  className="font-semibold text-teal-700 hover:underline"
-                >
-                  Caregiver
-                </button>{" "}
-                tab.
-              </p>
+              </>
             )}
-          </>
-        )}
+          </section>
+        </main>
+
+        <footer className="text-center font-body text-body-sm text-on-surface-muted">
+          Not a diagnostic or emergency service.
+        </footer>
       </div>
-    </main>
+    </div>
   );
 }

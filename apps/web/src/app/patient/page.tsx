@@ -133,6 +133,7 @@ export default function PatientHomePage() {
   const [reminders, setReminders] = useState<PatientReminderOccurrence[]>([]);
   const [activeDropIn, setActiveDropIn] = useState<VoiceDropIn | null>(null);
   const [clockNow, setClockNow] = useState<Date>(() => new Date());
+  const [dismissedNotifKeys, setDismissedNotifKeys] = useState<Record<string, boolean>>({});
 
   // Caregiver PIN + Biometric unlock modal
   const [showUnlock, setShowUnlock] = useState(false);
@@ -152,13 +153,14 @@ export default function PatientHomePage() {
 
   // Voice assistant
   const [voiceInput, setVoiceInput] = useState("");
+  const [voiceQuestion, setVoiceQuestion] = useState<string | null>(null);
   const [voiceReply, setVoiceReply] = useState<string | null>(null);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const voiceRecorderRef = useRef<MediaRecorder | null>(null);
   const voiceChunksRef = useRef<BlobPart[]>([]);
 
-  // Help confirmation modal
+  // Help confirmation 2-step modal
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpConfirmedContact, setHelpConfirmedContact] = useState<TrustedContact | null>(null);
   const [helpStatusMsg, setHelpStatusMsg] = useState<string | null>(null);
@@ -171,9 +173,17 @@ export default function PatientHomePage() {
   const ttsRate = typeof prefs.tts_rate === "number" ? prefs.tts_rate : 0.92;
   const autoReadMatch = prefs.auto_read_match !== false;
   const headingScaleCls =
-    fontScale === "xlarge" ? "text-4xl" : fontScale === "normal" ? "text-2xl" : "text-3xl";
+    fontScale === "xlarge"
+      ? "text-display-lg"
+      : fontScale === "normal"
+      ? "text-headline-md"
+      : "text-headline-lg";
   const bodyScaleCls =
-    fontScale === "xlarge" ? "text-xl" : fontScale === "normal" ? "text-sm" : "text-base";
+    fontScale === "xlarge"
+      ? "text-body-lg"
+      : fontScale === "normal"
+      ? "text-body-sm"
+      : "text-body-md";
 
   const speakText = useCallback(
     (text: string) => {
@@ -361,7 +371,6 @@ export default function PatientHomePage() {
       void refreshPatientData();
     });
 
-    // Live SSE stream for instant remote caregiver reminders & voice drop-ins
     const streamController = new AbortController();
     let reconnectTimer: number | null = null;
 
@@ -405,7 +414,6 @@ export default function PatientHomePage() {
 
     void connectPatientStream();
 
-    // 15s polling safety net in addition to instant SSE push
     const pollId = setInterval(() => {
       if (typeof navigator === "undefined" || navigator.onLine) {
         void refreshPatientData();
@@ -542,10 +550,10 @@ export default function PatientHomePage() {
         }
       );
       setHelpConfirmedContact(res.primary_contact || profile?.primary_contact || null);
-      setHelpStatusMsg("Confirmed. Tap the phone button below to call.");
+      setHelpStatusMsg(null);
     } catch {
       setHelpConfirmedContact(profile?.primary_contact || null);
-      setHelpStatusMsg("Offline — using saved contact details.");
+      setHelpStatusMsg("Offline — using saved family contact details.");
     }
   }
 
@@ -566,15 +574,19 @@ export default function PatientHomePage() {
     }
   }
 
-  async function runVoiceCommand(formData: FormData) {
+  async function runVoiceCommand(formData: FormData, spokenLabel?: string) {
     setVoiceBusy(true);
     setVoiceReply(null);
+    if (spokenLabel) setVoiceQuestion(spokenLabel);
     try {
       const res = await apiFetch<VoiceCommandResponse>("/patient/voice", {
         method: "POST",
         authMode: "patient",
         body: formData,
       });
+      if (!spokenLabel) {
+        setVoiceQuestion(res.transcript || null);
+      }
       setVoiceReply(res.speech_text);
       speakText(res.speech_text);
 
@@ -601,12 +613,13 @@ export default function PatientHomePage() {
 
   async function handleTextVoiceSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!voiceInput.trim()) return;
+    const q = voiceInput.trim();
+    if (!q) return;
     const form = new FormData();
-    form.append("text", voiceInput.trim());
+    form.append("text", q);
     form.append("input_mode", "text");
     setVoiceInput("");
-    await runVoiceCommand(form);
+    await runVoiceCommand(form, q);
   }
 
   async function toggleMicCommand() {
@@ -650,569 +663,697 @@ export default function PatientHomePage() {
     setActiveDropIn(null);
   }
 
+  const urgentReminderForBanner = reminders.find((occ) => {
+    const key = `${occ.reminder_id}:${occ.scheduled_for}`;
+    const done =
+      occ.status === "acknowledged" ||
+      occ.status === "dismissed" ||
+      occ.status === "cancelled";
+    return !done && occ.is_due && !dismissedNotifKeys[key];
+  });
+
+  const activeDropInPerson = activeDropIn
+    ? people.find((p) => p.display_name.toLowerCase() === activeDropIn.sender_name.toLowerCase())
+    : null;
+
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-5 py-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="FAMILIAR logo" className="h-11 w-11 rounded-xl shadow-sm" />
-          <div>
-            <p className="text-sm font-semibold text-teal-700">
-              FAMILIAR · {copy.modeTag} · {isOnline ? copy.syncLive : copy.syncOffline}
-            </p>
-            <h1 className={`${headingScaleCls} font-bold text-slate-900`}>
-              {profile ? copy.greetingTitle(profile.patient.display_name) : "Hello"}
-            </h1>
-            <p className="text-sm font-medium text-slate-700">
-              {getDayClockBanner(lang, clockNow)} · {copy.dayClockSafeNote}
-            </p>
-          </div>
+    <div className="min-h-screen bg-surface text-on-surface flex flex-col">
+      {/* Top-Sliding Notification Banner (Stitch mobile_basic_notifications) */}
+      {urgentReminderForBanner && (
+        <div className="sticky top-0 z-40 w-full max-w-6xl mx-auto px-gutter-md sm:px-gutter-lg pt-gutter-sm">
+          <section
+            role="alert"
+            aria-live="polite"
+            className="bg-surface-elevated rounded-md p-gutter-md shadow-lg border border-outline flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm"
+          >
+            <div className="flex items-start gap-gutter-sm">
+              <span
+                className="material-symbols-outlined text-[22px] text-urgent mt-0.5 shrink-0"
+                aria-hidden="true"
+              >
+                notifications_active
+              </span>
+              <div className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-urgent">
+                  {copy.urgentBadge} · {urgentReminderForBanner.time_of_day}
+                </span>
+                <h2 className="font-headline text-headline-sm text-on-surface">
+                  {urgentReminderForBanner.title}
+                </h2>
+                {urgentReminderForBanner.instruction && (
+                  <p className="font-body text-body-sm text-on-surface-muted">
+                    {urgentReminderForBanner.instruction}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-gutter-xs shrink-0">
+              <button
+                type="button"
+                onClick={() => void handleReminderAction(urgentReminderForBanner, "acknowledged")}
+                className="min-h-[44px] px-gutter-md bg-primary text-on-primary rounded-sm font-label text-label-md"
+              >
+                {copy.gotItBtn}
+              </button>
+              <button
+                type="button"
+                aria-label="Dismiss notification banner"
+                onClick={() => {
+                  const key = `${urgentReminderForBanner.reminder_id}:${urgentReminderForBanner.scheduled_for}`;
+                  setDismissedNotifKeys((prev) => ({ ...prev, [key]: true }));
+                }}
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-sm bg-surface text-on-surface-muted hover:text-on-surface"
+              >
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            </div>
+          </section>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+      )}
+
+      <main className="w-full max-w-6xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-md sm:py-gutter-lg flex-1 flex flex-col gap-gutter-md">
+        {/* Top Bar (Stitch Patient Home Header + Day Clock Orientation) */}
+        <header className="flex flex-col gap-gutter-sm">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm min-w-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo.png"
+                alt="FAMILIAR logo"
+                className="w-11 h-11 rounded-md object-cover shrink-0 border border-outline-variant"
+              />
+              <div className="flex flex-col min-w-0">
+                <div className="flex items-center gap-gutter-sm flex-wrap">
+                  <span className="font-headline text-label-md text-primary">FAMILIAR</span>
+                  <span
+                    className={`inline-flex items-center gap-gutter-xs font-label text-label-sm ${
+                      isOnline
+                        ? "text-on-surface-muted"
+                        : "px-gutter-sm py-gutter-xs bg-secondary-container rounded-sm text-on-secondary-container"
+                    }`}
+                  >
+                    {isOnline ? (
+                      <span className="w-2 h-2 rounded-full bg-primary" aria-hidden="true" />
+                    ) : (
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                        wifi_off
+                      </span>
+                    )}
+                    <span>{isOnline ? copy.syncLive : copy.syncOffline}</span>
+                  </span>
+                </div>
+                <h1 className={`font-headline ${headingScaleCls} text-on-surface truncate`}>
+                  {profile ? copy.greetingTitle(profile.patient.display_name) : "Hello"}
+                </h1>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-gutter-xs shrink-0">
+              <Link
+                href="/how-to-use"
+                className="hidden sm:inline-flex items-center min-h-[44px] px-gutter-md bg-surface-elevated border border-outline-variant rounded-full font-label text-label-sm text-on-surface-muted hover:text-on-surface"
+              >
+                How to Use
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setUnlockError(null);
+                  setShowUnlock(true);
+                }}
+                className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md bg-surface-elevated border border-outline-variant rounded-full font-label text-label-sm text-on-surface hover:bg-surface-cream"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  lock
+                </span>
+                <span>{copy.caregiverUnlock}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Clinical Day Clock Orientation Pill */}
+          <div className="bg-surface-elevated border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-xs">
+            <span className="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface">
+              <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
+                today
+              </span>
+              <span>{getDayClockBanner(lang, clockNow)}</span>
+            </span>
+            <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">
+              {copy.dayClockSafeNote}
+            </span>
+          </div>
+
+          {/* Full-width Stop Audio button whenever TTS speech is active */}
           {isSpeaking && (
             <button
               type="button"
               onClick={stopSpeaking}
-              className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-rose-700"
+              className="w-full min-h-[48px] bg-urgent text-on-urgent rounded-sm font-label text-label-lg flex items-center justify-center gap-gutter-xs shadow-sm"
             >
-              {copy.stopAudioBtn}
+              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                volume_off
+              </span>
+              <span>{copy.stopAudioBtn}</span>
             </button>
           )}
-          <Link
-            href="/how-to-use"
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
-          >
-            How to Use
-          </Link>
-          <button
-            type="button"
-            onClick={() => setShowUnlock((v) => !v)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
-          >
-            {copy.caregiverUnlock}
-          </button>
-        </div>
-      </header>
+        </header>
 
-      {!isOnline && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950">
-          Offline mode — saved people, voices, and reminders still work. Reminder confirmations will
-          sync automatically when internet returns.
-        </div>
-      )}
-
-      {showUnlock && (
-        <form
-          onSubmit={handleUnlock}
-          className="rounded-xl border border-slate-300 bg-white p-4 shadow-sm space-y-3"
-        >
-          <p className="text-sm font-semibold text-slate-800">{copy.unlockModalTitle}</p>
-          <p className="text-xs text-slate-500">{copy.unlockModalBody}</p>
-          <div className="flex flex-wrap gap-2">
-            <input
-              type="password"
-              inputMode="numeric"
-              pattern="\d{4,6}"
-              required
-              placeholder={copy.pinPlaceholder}
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              className="w-36 rounded-lg border border-slate-300 px-3 py-2 text-base"
-            />
-            <button
-              type="submit"
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
-            >
-              {copy.unlockBtn}
-            </button>
-            {webauthnSupported && isOnline && (
-              <button
-                type="button"
-                onClick={() => void handleBiometricUnlock()}
-                className="rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-900 hover:bg-teal-100"
+        {/* Offline Safe-Mode Banner */}
+        {!isOnline && (
+          <section className="bg-secondary-container rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <div className="flex items-center gap-gutter-xs">
+              <span
+                className="material-symbols-outlined text-[20px] text-on-secondary-container"
+                aria-hidden="true"
               >
-                {copy.usePasskeyBtn}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => router.push("/login")}
-              className="rounded-lg px-3 py-2 text-xs text-teal-700 hover:underline"
-            >
-              Use Password
-            </button>
-          </div>
-          {unlockError && <p className="text-sm text-red-700">{unlockError}</p>}
-        </form>
-      )}
-
-      {/* Main Content + Permanent Reminders Sidebar */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px] items-start">
-        <div className="space-y-6">
-          {/* Voice / Text Assistant */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={!isOnline || voiceBusy}
-                onClick={toggleMicCommand}
-                className={`rounded-xl px-4 py-2.5 text-sm font-bold text-white transition disabled:opacity-50 ${
-                  isListening ? "bg-rose-600" : "bg-teal-600 hover:bg-teal-700"
-                }`}
-              >
-                {isListening
-                  ? copy.listeningText
-                  : voiceBusy
-                  ? copy.transcribingText
-                  : copy.holdOrTapMic}
-              </button>
-              <form onSubmit={handleTextVoiceSubmit} className="flex flex-1 gap-2 min-w-[200px]">
-                <input
-                  type="text"
-                  placeholder={copy.askPlaceholder}
-                  value={voiceInput}
-                  onChange={(e) => setVoiceInput(e.target.value)}
-                  className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-base"
-                />
-                <button
-                  type="submit"
-                  disabled={!isOnline || voiceBusy}
-                  className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                >
-                  {copy.askBtn}
-                </button>
-              </form>
+                cloud_off
+              </span>
+              <h2 className="font-headline text-headline-sm text-on-secondary-container">
+                {lang === "hi" ? "इंटरनेट अभी बंद है" : "Wi-Fi is currently off"}
+              </h2>
             </div>
-
-            <div className="flex flex-wrap gap-2">
-              {[
-                { label: copy.quickTapNext, prompt: copy.quickTapNextPrompt },
-                { label: copy.quickTapWho, prompt: copy.quickTapWhoPrompt },
-                { label: copy.quickTapHelp, prompt: copy.quickTapHelpPrompt },
-              ].map((chip) => (
-                <button
-                  key={chip.label}
-                  type="button"
-                  disabled={!isOnline || voiceBusy}
-                  onClick={() => {
-                    const f = new FormData();
-                    f.append("text", chip.prompt);
-                    f.append("input_mode", "quick_tap");
-                    f.append("language", lang);
-                    void runVoiceCommand(f);
-                  }}
-                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
-
-            {voiceReply && (
-              <div className={`rounded-xl bg-teal-50 p-3 font-medium text-teal-950 ${bodyScaleCls}`}>
-                {voiceReply}
-              </div>
-            )}
+            <p className="font-body text-body-md text-on-secondary-container text-pretty">
+              {lang === "hi"
+                ? "आप अब भी अपने लोगों के कार्ड, सहेजे गए संदेश और रिमाइंडर देख सकते हैं।"
+                : "You can still browse Trusted People, listen to saved voice notes, read Memory Moments, and confirm reminders. Camera and voice assistant pause until internet returns."}
+            </p>
           </section>
+        )}
 
-          {/* Active audio bar */}
-          {playingId && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-300 bg-white p-4 shadow-sm">
-              <div>
-                <p className="text-xs font-bold uppercase text-teal-700">Recorded voice message</p>
-                <p className="font-semibold text-slate-900">{playingTitle}</p>
+        {/* Responsive Grid: Single-column Stitch stack on phones, scaled 2-column Patient Sanctuary on desktops */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_0.95fr] gap-gutter-lg items-start">
+          {/* Left Primary Content Column */}
+          <div className="flex flex-col gap-gutter-md">
+            {/* Back button when inside a sub-section */}
+            {section !== "home" && (
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <button
+                  type="button"
+                  onClick={() => setSection("home")}
+                  className="inline-flex items-center gap-gutter-xs min-h-[44px] font-label text-label-md text-primary"
+                >
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    arrow_back
+                  </span>
+                  <span>{lang === "hi" ? "होम पर वापस जाएं" : "Back to Home"}</span>
+                </button>
+                <span className="font-headline text-headline-sm text-on-surface">
+                  {section === "people"
+                    ? copy.whoIsThisTab
+                    : section === "voices"
+                    ? copy.familiarVoicesTab
+                    : copy.memoryMomentsTab}
+                </span>
               </div>
-              <div className="flex items-center gap-3">
-                <input
-                  type="range"
-                  min="0.2"
-                  max="1"
-                  step="0.1"
-                  value={volume}
-                  onChange={(e) => {
-                    const v = Number(e.target.value);
-                    setVolume(v);
-                    if (audioRef.current) audioRef.current.volume = v;
-                  }}
-                  aria-label="Volume"
-                />
-                {isPaused ? (
+            )}
+
+            {/* HOME BLOCKS */}
+            {section === "home" && (
+              <section className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                {/* Block 1: Hero Deep Teal Card — Who is this? */}
+                <button
+                  type="button"
+                  onClick={() => setSection("people")}
+                  className="sm:col-span-2 bg-primary text-on-primary rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md min-h-[104px] text-left hover:opacity-95 transition-opacity"
+                >
+                  <div className="flex flex-col gap-gutter-xs min-w-0">
+                    <h2 className="font-headline text-headline-md text-on-primary">
+                      {copy.whoIsThisTab}
+                    </h2>
+                    <p className={`font-body ${bodyScaleCls} text-on-primary opacity-90`}>
+                      {lang === "hi"
+                        ? `कैमरे से चेहरा पहचानें या परिवार के कार्ड देखें (${people.length})`
+                        : `Check a face with camera or browse family (${people.length})`}
+                    </p>
+                  </div>
+                  <span
+                    className="material-symbols-outlined text-[34px] shrink-0"
+                    aria-hidden="true"
+                  >
+                    photo_camera
+                  </span>
+                </button>
+
+                {/* 1-Tap Calm Reassurance Audio Card when configured */}
+                {reassuranceRec && (
                   <button
                     type="button"
-                    onClick={resumeRecordingAudio}
-                    className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white"
+                    onClick={() =>
+                      void playRecording(
+                        reassuranceRec.id,
+                        reassuranceRec.title,
+                        reassuranceRec.playback_url
+                      )
+                    }
+                    className="sm:col-span-2 bg-tertiary-container text-on-tertiary-container rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md text-left hover:opacity-95 transition-opacity"
                   >
-                    Resume
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={pauseRecordingAudio}
-                    className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800"
-                  >
-                    Pause
+                    <div className="flex flex-col gap-gutter-xs min-w-0">
+                      <span className="font-label text-label-sm text-primary">
+                        {copy.reassuranceCardTitle} · Recorded voice message
+                      </span>
+                      <h2 className="font-headline text-headline-md text-on-tertiary-container">
+                        {copy.reassurancePlayBtn}: {reassuranceRec.title}
+                      </h2>
+                      {reassuranceRec.person_name && (
+                        <p className="font-body text-body-sm text-on-tertiary-container">
+                          From {reassuranceRec.person_name}
+                        </p>
+                      )}
+                    </div>
+                    <div className="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
+                        play_arrow
+                      </span>
+                    </div>
                   </button>
                 )}
+
+                {/* Block 2: Familiar Voices */}
                 <button
                   type="button"
-                  onClick={stopRecordingAudio}
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold text-white"
+                  onClick={() => setSection("voices")}
+                  className="bg-surface-elevated border border-outline-variant rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md min-h-[96px] text-left hover:bg-surface-cream transition-colors"
                 >
-                  Stop
+                  <div className="flex flex-col gap-gutter-xs min-w-0">
+                    <h2 className="font-headline text-headline-md text-on-surface">
+                      {copy.familiarVoicesTab}
+                    </h2>
+                    <p className={`font-body ${bodyScaleCls} text-on-surface-muted`}>
+                      {lang === "hi"
+                        ? `रिकॉर्ड किए गए संदेश सुनें (${recordings.length})`
+                        : `Listen to recorded messages (${recordings.length})`}
+                    </p>
+                  </div>
+                  <span
+                    className="material-symbols-outlined text-[30px] text-primary shrink-0"
+                    aria-hidden="true"
+                  >
+                    headphones
+                  </span>
                 </button>
-              </div>
-            </div>
-          )}
 
-          {/* Navigation between Patient Home and detail views */}
-          {section !== "home" && (
-            <div>
-              <button
-                type="button"
-                onClick={() => setSection("home")}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100"
-              >
-                ← Back to Patient Home
-              </button>
-            </div>
-          )}
-
-          {section === "home" && (
-            <section className="grid gap-4 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => setSection("people")}
-                className="rounded-2xl border-2 border-teal-600 bg-teal-600 p-6 text-left text-white shadow-sm hover:bg-teal-700 sm:col-span-2"
-              >
-                <h2 className="text-2xl font-bold">{copy.whoIsThisTab}</h2>
-                <p className={`mt-2 text-teal-50 ${bodyScaleCls}`}>
-                  {lang === "hi"
-                    ? `कैमरे से चेहरा स्कैन करें या विश्वसनीय लोग देखें (${people.length})।`
-                    : `Scan a face with the camera or browse Trusted People (${people.length} saved).`}
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSection("voices")}
-                className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-left hover:border-teal-400"
-              >
-                <h2 className="text-2xl font-bold text-slate-900">{copy.familiarVoicesTab}</h2>
-                <p className={`mt-2 text-slate-600 ${bodyScaleCls}`}>
-                  {lang === "hi"
-                    ? `परिवार के रिकॉर्ड किए संदेश सुनें (${recordings.length})।`
-                    : `Listen to recorded messages from family (${recordings.length} saved).`}
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void openHelpFlow("button")}
-                className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-6 text-left hover:bg-amber-100"
-              >
-                <h2 className="text-2xl font-bold text-amber-950">{copy.needHelp}</h2>
-                <p className={`mt-2 text-amber-900 ${bodyScaleCls}`}>
-                  {profile?.primary_contact
-                    ? `${profile.primary_contact.name} (${profile.primary_contact.relationship})`
-                    : copy.noContactSaved}
-                </p>
-              </button>
-
-              {moments.length > 0 && (
+                {/* Memory Moments Card */}
                 <button
                   type="button"
                   onClick={() => setSection("moments")}
-                  className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-left hover:border-teal-400 sm:col-span-2"
+                  className="bg-surface-elevated border border-outline-variant rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md min-h-[96px] text-left hover:bg-surface-cream transition-colors"
                 >
-                  <h2 className="text-2xl font-bold text-slate-900">{copy.memoryMomentsTab}</h2>
-                  <p className={`mt-1 text-slate-600 ${bodyScaleCls}`}>
-                    {copy.memoryMomentsSub} ({moments.length})
-                  </p>
+                  <div className="flex flex-col gap-gutter-xs min-w-0">
+                    <h2 className="font-headline text-headline-md text-on-surface">
+                      {copy.memoryMomentsTab}
+                    </h2>
+                    <p className={`font-body ${bodyScaleCls} text-on-surface-muted`}>
+                      {moments.length > 0
+                        ? `${copy.memoryMomentsSub} (${moments.length})`
+                        : lang === "hi"
+                        ? "यादगार कहानियाँ और फ़ोटो"
+                        : "Warm family stories & photos"}
+                    </p>
+                  </div>
+                  <span
+                    className="material-symbols-outlined text-[30px] text-primary shrink-0"
+                    aria-hidden="true"
+                  >
+                    photo_library
+                  </span>
                 </button>
-              )}
 
-              {reassuranceRec && (
+                {/* Block 4: Muted Amber Card — I Need Help */}
                 <button
                   type="button"
-                  onClick={() =>
-                    void playRecording(
-                      reassuranceRec.id,
-                      reassuranceRec.title,
-                      reassuranceRec.playback_url
-                    )
-                  }
-                  className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-5 text-left hover:bg-emerald-100 sm:col-span-2"
+                  onClick={() => void openHelpFlow("button")}
+                  className="sm:col-span-2 bg-secondary text-on-secondary rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md min-h-[96px] text-left hover:opacity-95 transition-opacity"
                 >
-                  <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
-                    {copy.reassuranceCardTitle} · Recorded voice message
-                  </p>
-                  <p className="mt-1 text-xl font-bold text-slate-900">
-                    ▶ {copy.reassurancePlayBtn}: {reassuranceRec.title}
-                  </p>
-                  {reassuranceRec.person_name && (
-                    <p className="text-sm text-emerald-900">From {reassuranceRec.person_name}</p>
-                  )}
+                  <div className="flex flex-col gap-gutter-xs min-w-0">
+                    <h2 className="font-headline text-headline-md text-on-secondary">
+                      {copy.needHelp}
+                    </h2>
+                    <p className={`font-body ${bodyScaleCls} text-on-secondary`}>
+                      {profile?.primary_contact
+                        ? lang === "hi"
+                          ? `${profile.primary_contact.name} (${profile.primary_contact.relationship}) को कॉल करें`
+                          : `Call ${profile.primary_contact.name} (${profile.primary_contact.relationship})`
+                        : copy.noContactSaved}
+                    </p>
+                  </div>
+                  <span
+                    className="material-symbols-outlined text-[30px] shrink-0"
+                    aria-hidden="true"
+                  >
+                    call
+                  </span>
                 </button>
-              )}
-            </section>
-          )}
+              </section>
+            )}
 
-          {section === "people" && (
-            <div className="space-y-6">
-              <WhoIsThisScanner
-                isOnline={isOnline}
-                lang={lang}
-                autoReadMatch={autoReadMatch}
-                onSpeak={speakText}
-                onPlayRecording={playRecording}
-              />
-              <section className="space-y-4">
-                <h2 className="text-2xl font-bold text-slate-900">{copy.trustedPeopleTab}</h2>
-                {people.length === 0 ? (
-                  <p className="rounded-2xl border border-slate-200 bg-white p-6 text-base text-slate-600">
-                    {copy.noPeopleYet}
-                  </p>
-                ) : (
-                  <div className="grid gap-4">
-                    {people.map((p) => {
-                      const summary = `This is ${p.display_name}, your ${p.relationship.toLowerCase()}. ${
-                        p.introduction || ""
-                      } ${p.conversation_prompt || ""}`;
-                      return (
-                        <div
-                          key={p.id}
-                          className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3"
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div className="flex items-center gap-3">
-                              {p.avatar_url ? (
-                                <img
-                                  src={p.avatar_url}
-                                  alt={p.display_name}
-                                  className="h-14 w-14 rounded-full object-cover border border-slate-200 shrink-0"
-                                />
-                              ) : (
-                                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-teal-100 text-lg font-bold text-teal-800">
-                                  {p.display_name.slice(0, 2).toUpperCase()}
+            {/* WHO IS THIS + TRUSTED PEOPLE OFFLINE */}
+            {section === "people" && (
+              <div className="flex flex-col gap-gutter-lg">
+                <WhoIsThisScanner
+                  isOnline={isOnline}
+                  lang={lang}
+                  autoReadMatch={autoReadMatch}
+                  onSpeak={speakText}
+                  onPlayRecording={playRecording}
+                />
+
+                <section className="flex flex-col gap-gutter-md">
+                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <h2 className="font-headline text-headline-md text-on-surface">
+                      {copy.trustedPeopleTab}
+                    </h2>
+                    <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                        videocam_off
+                      </span>
+                      <span>No Camera Needed</span>
+                    </span>
+                  </div>
+
+                  {people.length === 0 ? (
+                    <p className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-lg font-body text-body-md text-on-surface-muted">
+                      {copy.noPeopleYet}
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                      {people.map((p) => {
+                        const summary = `This is ${p.display_name}, your ${p.relationship.toLowerCase()}. ${
+                          p.introduction || ""
+                        } ${p.conversation_prompt || ""}`;
+                        return (
+                          <article
+                            key={p.id}
+                            className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm"
+                          >
+                            <div className="flex flex-col gap-gutter-sm">
+                              <div className="flex items-center gap-gutter-md">
+                                {p.avatar_url ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={p.avatar_url}
+                                    alt={p.display_name}
+                                    className="w-16 h-16 rounded-md object-cover shrink-0 border border-outline-variant"
+                                  />
+                                ) : (
+                                  <div className="w-16 h-16 rounded-md bg-tertiary-container text-primary flex items-center justify-center font-headline text-headline-md shrink-0">
+                                    {p.display_name.slice(0, 2).toUpperCase()}
+                                  </div>
+                                )}
+                                <div className="flex flex-col gap-gutter-xs min-w-0">
+                                  <h3 className="font-headline text-headline-md text-on-surface truncate">
+                                    {p.display_name}
+                                  </h3>
+                                  <span className="inline-flex self-start px-gutter-sm py-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">
+                                    {p.relationship}
+                                  </span>
                                 </div>
-                              )}
-                              <div>
-                                <h3 className="text-2xl font-bold text-slate-900">
-                                  {p.display_name}
-                                </h3>
-                                <p className="text-base font-medium text-teal-700">
-                                  {p.relationship}
-                                </p>
                               </div>
+
+                              {p.introduction && (
+                                <p className={`font-body ${bodyScaleCls} text-on-surface text-pretty`}>
+                                  &ldquo;{p.introduction}&rdquo;
+                                </p>
+                              )}
+                              {p.conversation_prompt && (
+                                <p className="font-body text-body-sm text-on-surface-muted bg-surface rounded-sm p-gutter-sm">
+                                  {p.conversation_prompt}
+                                </p>
+                              )}
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => speakText(summary)}
-                              className="rounded-xl border border-teal-300 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-100"
-                            >
-                              {copy.readAloudBtn}
-                            </button>
-                          </div>
-                          {p.introduction && (
-                            <p className={`text-slate-800 ${fontScale === "xlarge" ? "text-xl" : "text-lg"}`}>
-                              {p.introduction}
-                            </p>
-                          )}
-                          {p.conversation_prompt && (
-                            <p className={`text-slate-600 ${bodyScaleCls}`}>
-                              {p.conversation_prompt}
-                            </p>
-                          )}
-                          {p.recordings.length > 0 && (
-                            <div className="flex flex-wrap gap-2 pt-1">
-                              {p.recordings.map((rec) => (
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs pt-gutter-xs">
+                              <button
+                                type="button"
+                                onClick={() => speakText(summary)}
+                                className="min-h-[44px] bg-primary text-on-primary rounded-sm font-label text-label-sm inline-flex items-center justify-center gap-gutter-xs"
+                              >
+                                <span
+                                  className="material-symbols-outlined text-[18px]"
+                                  aria-hidden="true"
+                                >
+                                  volume_up
+                                </span>
+                                <span>{copy.readAloudBtn}</span>
+                              </button>
+                              {p.recordings.length > 0 && (
                                 <button
-                                  key={rec.id}
                                   type="button"
                                   onClick={() =>
-                                    void playRecording(rec.id, rec.title, rec.playback_url)
+                                    void playRecording(
+                                      p.recordings[0].id,
+                                      p.recordings[0].title,
+                                      p.recordings[0].playback_url
+                                    )
                                   }
-                                  className="rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+                                  className="min-h-[44px] bg-surface rounded-sm border border-outline-variant font-label text-label-sm text-on-surface inline-flex items-center justify-center gap-gutter-xs"
                                 >
-                                  Play Recorded Message: {rec.title}
+                                  <span
+                                    className="material-symbols-outlined text-[18px] text-primary"
+                                    aria-hidden="true"
+                                  >
+                                    play_arrow
+                                  </span>
+                                  <span>Recorded Note</span>
                                 </button>
-                              ))}
+                              )}
                             </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
+
+            {/* MEMORY MOMENTS (DIGITAL LIFE STORIES) */}
+            {section === "moments" && (
+              <section className="flex flex-col gap-gutter-md">
+                {moments.length === 0 ? (
+                  <div className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-lg text-center">
+                    <p className="font-body text-body-md text-on-surface-muted">
+                      {copy.noMomentsYet}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                    {moments.map((m) => (
+                      <article
+                        key={m.id}
+                        className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm"
+                      >
+                        <div className="flex flex-col gap-gutter-sm">
+                          {m.photo_url && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={m.photo_url}
+                              alt={m.title}
+                              className="h-56 w-full rounded-sm object-cover border border-outline-variant"
+                            />
+                          )}
+                          <div className="flex items-start justify-between gap-gutter-sm">
+                            <div>
+                              <h3 className="font-headline text-headline-md text-on-surface">
+                                {m.title}
+                              </h3>
+                              {m.person_name && (
+                                <span className="inline-flex mt-1 px-gutter-sm py-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">
+                                  {m.person_name}
+                                  {m.person_relationship ? ` · ${m.person_relationship}` : ""}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <p className={`font-body ${bodyScaleCls} text-on-surface text-pretty`}>
+                            {m.story_text}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-gutter-xs pt-gutter-xs">
+                          <button
+                            type="button"
+                            onClick={() => speakText(`${m.title}. ${m.story_text}`)}
+                            className="flex-1 min-h-[44px] bg-surface border border-outline-variant rounded-sm font-label text-label-sm text-on-surface inline-flex items-center justify-center gap-gutter-xs"
+                          >
+                            <span
+                              className="material-symbols-outlined text-[18px]"
+                              aria-hidden="true"
+                            >
+                              volume_up
+                            </span>
+                            <span>{copy.readAloudBtn}</span>
+                          </button>
+                          {m.recording_id && m.playback_url && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void playRecording(
+                                  m.recording_id!,
+                                  m.recording_title || m.title,
+                                  m.playback_url ?? null
+                                )
+                              }
+                              className="flex-1 min-h-[44px] bg-primary text-on-primary rounded-sm font-label text-label-sm inline-flex items-center justify-center gap-gutter-xs"
+                            >
+                              <span
+                                className="material-symbols-outlined text-[18px]"
+                                aria-hidden="true"
+                              >
+                                play_arrow
+                              </span>
+                              <span>{m.recording_title || copy.playMessageBtn}</span>
+                            </button>
                           )}
                         </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* FAMILIAR VOICES (Stitch mobile_basic_familiar_voices) */}
+            {section === "voices" && (
+              <section className="flex flex-col gap-gutter-md">
+                {recordings.length === 0 ? (
+                  <p className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-lg font-body text-body-md text-on-surface-muted">
+                    No family voice recordings are saved yet.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                    {recordings.map((rec) => {
+                      const active = playingId === rec.id;
+                      const linkedPerson = rec.person_name
+                        ? people.find(
+                            (p) => p.display_name.toLowerCase() === rec.person_name?.toLowerCase()
+                          )
+                        : null;
+                      return (
+                        <article
+                          key={rec.id}
+                          className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm"
+                        >
+                          <div className="flex items-center gap-gutter-md">
+                            {linkedPerson?.avatar_url ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={linkedPerson.avatar_url}
+                                alt={linkedPerson.display_name}
+                                className="w-14 h-14 rounded-full object-cover shrink-0 border border-outline-variant"
+                              />
+                            ) : (
+                              <div className="w-14 h-14 rounded-full bg-tertiary-container text-primary flex items-center justify-center shrink-0">
+                                <span
+                                  className="material-symbols-outlined text-[24px]"
+                                  aria-hidden="true"
+                                >
+                                  headphones
+                                </span>
+                              </div>
+                            )}
+                            <div className="flex flex-col gap-gutter-xs min-w-0">
+                              <span className="font-label text-label-sm text-primary">
+                                {rec.label || "Recorded voice message"}
+                              </span>
+                              <h3 className="font-headline text-headline-sm text-on-surface truncate">
+                                {rec.title}
+                              </h3>
+                              {rec.person_name && (
+                                <span className="font-body text-body-sm text-on-surface-muted">
+                                  {rec.person_name}
+                                  {rec.person_relationship ? ` · ${rec.person_relationship}` : ""}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {active ? (
+                            <div className="grid grid-cols-2 gap-gutter-xs">
+                              {isPaused ? (
+                                <button
+                                  type="button"
+                                  onClick={resumeRecordingAudio}
+                                  className="min-h-[48px] bg-primary text-on-primary rounded-full font-label text-label-md"
+                                >
+                                  Resume
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={pauseRecordingAudio}
+                                  className="min-h-[48px] bg-surface border border-outline-variant rounded-full font-label text-label-md text-on-surface"
+                                >
+                                  Pause
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={stopRecordingAudio}
+                                className="min-h-[48px] bg-urgent text-on-urgent rounded-full font-label text-label-md"
+                              >
+                                Stop
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void playRecording(rec.id, rec.title, rec.playback_url)
+                              }
+                              className="w-full min-h-[48px] bg-primary text-on-primary rounded-full font-label text-label-md flex items-center justify-center gap-gutter-xs"
+                            >
+                              <span
+                                className="material-symbols-outlined text-[22px]"
+                                aria-hidden="true"
+                              >
+                                play_arrow
+                              </span>
+                              <span>Play Message</span>
+                            </button>
+                          )}
+                        </article>
                       );
                     })}
                   </div>
                 )}
               </section>
-            </div>
-          )}
+            )}
 
-          {section === "moments" && (
-            <section className="space-y-4">
-              <h2 className="text-2xl font-bold text-slate-900">{copy.memoryMomentsTab}</h2>
-              {moments.length === 0 ? (
-                <p className="rounded-2xl border border-slate-200 bg-white p-6 text-base text-slate-600">
-                  {copy.noMomentsYet}
-                </p>
-              ) : (
-                <div className="grid gap-4">
-                  {moments.map((m) => (
-                    <div
-                      key={m.id}
-                      className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3"
-                    >
-                      {m.photo_url && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={m.photo_url}
-                          alt={m.title}
-                          className="max-h-72 w-full rounded-xl object-cover border border-slate-100"
-                        />
-                      )}
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <h3 className="text-2xl font-bold text-slate-900">{m.title}</h3>
-                          {m.person_name && (
-                            <p className="text-sm font-medium text-teal-700">
-                              {m.person_name}
-                              {m.person_relationship ? ` (${m.person_relationship})` : ""}
-                            </p>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => speakText(`${m.title}. ${m.story_text}`)}
-                          className="rounded-xl border border-teal-300 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-100"
-                        >
-                          {copy.readAloudBtn}
-                        </button>
-                      </div>
-                      <p className={`text-slate-800 ${bodyScaleCls}`}>{m.story_text}</p>
-                      {m.recording_id && m.playback_url && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void playRecording(
-                              m.recording_id!,
-                              m.recording_title || m.title,
-                              m.playback_url ?? null
-                            )
-                          }
-                          className="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-700"
-                        >
-                          ▶ {copy.playMessageBtn}: {m.recording_title || "Recorded voice message"}
-                        </button>
-                      )}
-                    </div>
-                  ))}
+            {/* Active Audio Playback Bar (Stitch mobile_basic_familiar_voices) */}
+            {playingId && (
+              <div className="bg-surface-elevated rounded-md border border-outline p-gutter-md shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+                <div className="flex flex-col">
+                  <span className="font-label text-label-sm text-primary">
+                    Recorded voice message
+                  </span>
+                  <span className="font-headline text-headline-sm text-on-surface">
+                    {playingTitle}
+                  </span>
                 </div>
-              )}
-            </section>
-          )}
-
-          {section === "voices" && (
-            <section className="space-y-4">
-              <h2 className="text-2xl font-bold text-slate-900">Familiar Voices</h2>
-              {recordings.length === 0 ? (
-                <p className="rounded-2xl border border-slate-200 bg-white p-6 text-base text-slate-600">
-                  No family voice recordings are saved yet.
-                </p>
-              ) : (
-                <div className="grid gap-4">
-                  {recordings.map((rec) => {
-                    const active = playingId === rec.id;
-                    return (
-                      <div
-                        key={rec.id}
-                        className="rounded-2xl border border-slate-200 bg-white p-5 flex flex-wrap items-center justify-between gap-4"
-                      >
-                        <div>
-                          <span className="inline-block rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-800">
-                            {rec.label || "Recorded voice message"}
-                          </span>
-                          <h3 className="mt-1 text-xl font-bold text-slate-900">{rec.title}</h3>
-                          {rec.person_name && (
-                            <p className="text-sm text-slate-600">
-                              From {rec.person_name}
-                              {rec.person_relationship ? ` (${rec.person_relationship})` : ""}
-                            </p>
-                          )}
-                        </div>
-                        {active ? (
-                          <div className="flex flex-wrap gap-2">
-                            {isPaused ? (
-                              <button
-                                type="button"
-                                onClick={resumeRecordingAudio}
-                                className="rounded-xl bg-teal-600 px-5 py-3 text-base font-bold text-white"
-                              >
-                                Resume
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={pauseRecordingAudio}
-                                className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-base font-bold text-slate-800"
-                              >
-                                Pause
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={stopRecordingAudio}
-                              className="rounded-xl bg-slate-900 px-5 py-3 text-base font-bold text-white"
-                            >
-                              Stop
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => void playRecording(rec.id, rec.title, rec.playback_url)}
-                            className="rounded-xl bg-teal-600 px-5 py-3 text-base font-bold text-white hover:bg-teal-700"
-                          >
-                            Play Message
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          )}
-        </div>
-
-        {/* Permanent Urgency-Colored Reminders Sidebar */}
-        <RemindersSidebar
-          reminders={reminders}
-          onAction={handleReminderAction}
-          onSpeak={speakText}
-          lang={lang}
-          fontScale={fontScale}
-        />
-      </div>
-
-      {/* Full-Screen Caregiver Voice Drop-In Overlay */}
-      {activeDropIn && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-teal-950/95 p-6 text-center text-white">
-          <div className="w-full max-w-lg space-y-6">
-            <span className="inline-block rounded-full bg-teal-800 px-4 py-1 text-xs font-bold uppercase tracking-wider text-teal-100">
-              {activeDropIn.label || copy.voiceDropInBadge}
-            </span>
-            <h2 className="text-4xl font-extrabold leading-tight">
-              {copy.voiceMessageFrom(activeDropIn.sender_name)}
-            </h2>
-            <p className="text-lg text-teal-100">{activeDropIn.title}</p>
-
-            <div className="pt-2 flex flex-col items-center gap-4">
-              {playingId === activeDropIn.recording_id ? (
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex items-center gap-gutter-sm">
+                  <input
+                    type="range"
+                    min="0.2"
+                    max="1"
+                    step="0.1"
+                    value={volume}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setVolume(v);
+                      if (audioRef.current) audioRef.current.volume = v;
+                    }}
+                    aria-label="Volume"
+                    className="w-28 accent-primary"
+                  />
                   {isPaused ? (
                     <button
                       type="button"
                       onClick={resumeRecordingAudio}
-                      className="rounded-3xl bg-white px-10 py-5 text-2xl font-extrabold text-teal-950 shadow-xl hover:bg-teal-50"
+                      className="min-h-[44px] px-gutter-md bg-primary text-on-primary rounded-sm font-label text-label-sm"
                     >
                       Resume
                     </button>
@@ -1220,7 +1361,218 @@ export default function PatientHomePage() {
                     <button
                       type="button"
                       onClick={pauseRecordingAudio}
-                      className="rounded-3xl bg-teal-700 px-8 py-5 text-2xl font-extrabold text-white shadow-xl hover:bg-teal-600"
+                      className="min-h-[44px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-label text-label-sm text-on-surface"
+                    >
+                      Pause
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={stopRecordingAudio}
+                    className="min-h-[44px] px-gutter-md bg-urgent text-on-urgent rounded-sm font-label text-label-sm"
+                  >
+                    Stop
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Voice Assistant Conversation + Bottom Dock (Stitch mobile_basic_voice_assistant) */}
+            <section className="flex flex-col gap-gutter-md">
+              {(isListening || voiceBusy) && (
+                <div className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-lg flex flex-col items-center text-center gap-gutter-sm">
+                  <div className="w-16 h-16 rounded-full bg-primary text-on-primary flex items-center justify-center animate-pulse">
+                    <span className="material-symbols-outlined text-[32px]" aria-hidden="true">
+                      graphic_eq
+                    </span>
+                  </div>
+                  <h2 className="font-headline text-headline-md text-on-surface">
+                    {isListening
+                      ? copy.listeningText
+                      : copy.transcribingText}
+                  </h2>
+                  <p className="font-body text-body-md text-on-surface-muted">
+                    {lang === "hi"
+                      ? "आराम से बोलें, कोई जल्दी नहीं है।"
+                      : "Speak naturally. Take your time."}
+                  </p>
+                  {isListening && (
+                    <button
+                      type="button"
+                      onClick={toggleMicCommand}
+                      className="min-h-[44px] px-gutter-lg bg-surface border border-outline-variant rounded-sm font-label text-label-md text-on-surface"
+                    >
+                      {lang === "hi" ? "बोलना पूरा हुआ" : "Done Speaking"}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {voiceReply && (
+                <div className="flex flex-col gap-gutter-sm">
+                  {voiceQuestion && (
+                    <div className="self-end max-w-[85%] bg-surface-elevated border border-outline-variant rounded-md px-gutter-md py-gutter-sm">
+                      <span className="block font-label text-label-sm text-on-surface-muted">
+                        You asked
+                      </span>
+                      <p className="font-body text-body-md text-on-surface">
+                        &ldquo;{voiceQuestion}&rdquo;
+                      </p>
+                    </div>
+                  )}
+
+                  <article className="bg-tertiary-container rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+                    <div className="flex items-center justify-between gap-gutter-sm">
+                      <div className="flex items-center gap-gutter-xs">
+                        <span
+                          className="material-symbols-outlined text-[20px] text-primary"
+                          aria-hidden="true"
+                        >
+                          record_voice_over
+                        </span>
+                        <span className="font-label text-label-md text-primary">FAMILIAR</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => speakText(voiceReply)}
+                        className="min-h-[36px] px-gutter-sm bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface inline-flex items-center gap-gutter-xs"
+                      >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          volume_up
+                        </span>
+                        <span>Play Again</span>
+                      </button>
+                    </div>
+                    <p
+                      className={`font-headline ${
+                        fontScale === "xlarge" ? "text-headline-md" : "text-headline-sm"
+                      } text-on-tertiary-container text-pretty`}
+                    >
+                      {voiceReply}
+                    </p>
+                  </article>
+                </div>
+              )}
+
+              {/* Docked Voice Controls */}
+              <footer className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm sticky bottom-2">
+                <button
+                  type="button"
+                  disabled={!isOnline || voiceBusy}
+                  onClick={toggleMicCommand}
+                  className={`w-full min-h-[52px] px-gutter-md rounded-full font-label text-label-lg inline-flex items-center justify-center gap-gutter-xs disabled:opacity-50 transition-colors ${
+                    isListening
+                      ? "bg-urgent text-on-urgent"
+                      : "bg-primary text-on-primary hover:opacity-95"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                    mic
+                  </span>
+                  <span>
+                    {isListening
+                      ? copy.listeningText
+                      : voiceBusy
+                      ? copy.transcribingText
+                      : copy.holdOrTapMic}
+                  </span>
+                </button>
+
+                <form onSubmit={handleTextVoiceSubmit} className="flex items-center gap-gutter-xs">
+                  <input
+                    type="text"
+                    placeholder={copy.askPlaceholder}
+                    aria-label={copy.askPlaceholder}
+                    value={voiceInput}
+                    onChange={(e) => setVoiceInput(e.target.value)}
+                    className="flex-1 min-w-0 min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!isOnline || voiceBusy}
+                    className="min-h-[48px] px-gutter-lg bg-charcoal text-on-charcoal rounded-sm font-label text-label-md shrink-0 disabled:opacity-50"
+                  >
+                    {copy.askBtn}
+                  </button>
+                </form>
+
+                <div className="flex flex-wrap gap-gutter-xs">
+                  {[
+                    { label: copy.quickTapNext, prompt: copy.quickTapNextPrompt },
+                    { label: copy.quickTapWho, prompt: copy.quickTapWhoPrompt },
+                    { label: copy.quickTapHelp, prompt: copy.quickTapHelpPrompt },
+                  ].map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      disabled={!isOnline || voiceBusy}
+                      onClick={() => {
+                        const f = new FormData();
+                        f.append("text", chip.prompt);
+                        f.append("input_mode", "quick_tap");
+                        f.append("language", lang);
+                        void runVoiceCommand(f, chip.label);
+                      }}
+                      className="min-h-[36px] px-gutter-md bg-surface rounded-sm border border-outline-variant font-label text-label-sm text-on-surface hover:bg-tertiary-container disabled:opacity-50"
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              </footer>
+            </section>
+          </div>
+
+          {/* Right Column: Permanent Reminders Sidebar */}
+          <RemindersSidebar
+            reminders={reminders}
+            onAction={handleReminderAction}
+            onSpeak={speakText}
+            lang={lang}
+            fontScale={fontScale}
+          />
+        </div>
+
+        {/* Full-Screen Caregiver Voice Drop-In Overlay (Stitch mobile_basic_voice_drop_in) */}
+        {activeDropIn && (
+          <div className="fixed inset-0 z-50 bg-primary text-on-primary flex flex-col items-center justify-between px-gutter-lg py-gutter-xl text-center">
+            <span className="px-gutter-md py-gutter-xs bg-surface-elevated/15 rounded-full font-label text-label-md text-on-primary">
+              {activeDropIn.label || copy.voiceDropInBadge}
+            </span>
+
+            <div className="flex flex-col items-center gap-gutter-lg max-w-lg w-full my-auto">
+              {activeDropInPerson?.avatar_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={activeDropInPerson.avatar_url}
+                  alt={activeDropIn.sender_name}
+                  className="w-28 h-28 rounded-full object-cover border-4 border-surface"
+                />
+              )}
+              <div className="flex flex-col gap-gutter-xs">
+                <h2 className="font-headline text-display-lg text-on-primary">
+                  {copy.voiceMessageFrom(activeDropIn.sender_name)}
+                </h2>
+                <p className="font-body text-body-lg text-on-primary opacity-90">
+                  &ldquo;{activeDropIn.title}&rdquo;
+                </p>
+              </div>
+
+              {playingId === activeDropIn.recording_id ? (
+                <div className="flex flex-wrap justify-center gap-gutter-md">
+                  {isPaused ? (
+                    <button
+                      type="button"
+                      onClick={resumeRecordingAudio}
+                      className="min-h-[64px] px-gutter-xl rounded-full bg-surface text-primary font-headline text-headline-md shadow-xl"
+                    >
+                      Resume
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={pauseRecordingAudio}
+                      className="min-h-[64px] px-gutter-xl rounded-full bg-surface-elevated/20 text-on-primary border border-on-primary/30 font-headline text-headline-md"
                     >
                       Pause
                     </button>
@@ -1228,7 +1580,7 @@ export default function PatientHomePage() {
                   <button
                     type="button"
                     onClick={handleDismissDropIn}
-                    className="rounded-3xl bg-white px-8 py-5 text-2xl font-extrabold text-teal-950 shadow-xl"
+                    className="min-h-[64px] px-gutter-xl rounded-full bg-surface text-primary font-headline text-headline-md shadow-xl"
                   >
                     Done
                   </button>
@@ -1236,6 +1588,7 @@ export default function PatientHomePage() {
               ) : (
                 <button
                   type="button"
+                  aria-label={copy.playVoiceBtn}
                   onClick={() =>
                     void playRecording(
                       activeDropIn.recording_id,
@@ -1243,84 +1596,220 @@ export default function PatientHomePage() {
                       activeDropIn.playback_url
                     )
                   }
-                  className="w-full max-w-xs rounded-3xl bg-white px-10 py-6 text-3xl font-extrabold text-teal-950 shadow-2xl transition hover:scale-[1.02] hover:bg-teal-50"
+                  className="w-28 h-28 rounded-full bg-surface text-primary flex items-center justify-center shadow-2xl hover:scale-[1.03] transition-transform"
                 >
-                  ▶ {copy.playVoiceBtn}
+                  <span className="material-symbols-outlined text-[56px]" aria-hidden="true">
+                    play_arrow
+                  </span>
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleDismissDropIn}
+              className="min-h-[48px] px-gutter-lg inline-flex items-center justify-center font-body text-body-md text-on-primary/80 underline"
+            >
+              {copy.ignoreBtn}
+            </button>
+          </div>
+        )}
+
+        {/* Caregiver Unlock Modal (Stitch mobile_basic_caregiver_unlock) */}
+        {showUnlock && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 bg-charcoal/50 flex items-center justify-center p-gutter-md"
+          >
+            <div className="bg-surface-elevated rounded-md p-gutter-lg max-w-md w-full flex flex-col gap-gutter-md shadow-xl">
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setShowUnlock(false)}
+                  className="inline-flex items-center gap-gutter-xs min-h-[40px] font-label text-label-md text-primary"
+                >
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    arrow_back
+                  </span>
+                  <span>Back</span>
+                </button>
+                <span className="font-label text-label-sm text-on-surface-muted">
+                  Patient Mode Locked
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-gutter-xs">
+                <h2 className="font-headline text-headline-md text-on-surface">
+                  {copy.unlockModalTitle}
+                </h2>
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  {copy.unlockModalBody}
+                </p>
+              </div>
+
+              <form onSubmit={handleUnlock} className="flex flex-col gap-gutter-md">
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-sm text-on-surface-muted">
+                    Caregiver PIN
+                  </span>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    pattern="\d{4,6}"
+                    maxLength={6}
+                    required
+                    placeholder="••••"
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value)}
+                    className="w-full min-h-[52px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-mono text-headline-md tracking-widest text-center"
+                  />
+                </label>
+
+                {unlockError && (
+                  <p className="rounded-sm bg-urgent-container p-gutter-sm font-body text-body-sm text-on-urgent-container">
+                    {unlockError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="w-full min-h-[52px] bg-primary text-on-primary rounded-full font-label text-label-lg"
+                >
+                  {copy.unlockBtn}
+                </button>
+              </form>
+
+              {webauthnSupported && isOnline && (
+                <button
+                  type="button"
+                  onClick={() => void handleBiometricUnlock()}
+                  className="w-full min-h-[48px] bg-surface border border-outline-variant rounded-sm font-label text-label-md text-on-surface flex items-center justify-center gap-gutter-xs"
+                >
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    fingerprint
+                  </span>
+                  <span>{copy.usePasskeyBtn}</span>
                 </button>
               )}
 
               <button
                 type="button"
-                onClick={handleDismissDropIn}
-                className="pt-2 text-xs text-teal-200/80 underline hover:text-white"
+                onClick={() => router.push("/login")}
+                className="text-center font-label text-label-md text-primary py-gutter-xs hover:underline"
               >
-                {copy.ignoreBtn}
+                Use Password
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Explicit Help Confirmation Modal */}
-      {helpOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
-            <h2 className="text-2xl font-bold text-slate-900">{copy.helpModalTitle}</h2>
-            <p className={`text-slate-700 ${bodyScaleCls}`}>
-              {profile?.primary_contact
-                ? `${copy.helpModalBody} (${profile.primary_contact.name} · ${profile.primary_contact.relationship})`
-                : copy.noContactSaved}
-            </p>
-            <p className="text-xs text-slate-500">
-              FAMILIAR is not an emergency service. For urgent medical emergencies, use local
-              emergency services.
-            </p>
-
-            {helpStatusMsg && (
-              <p className="rounded-lg bg-teal-50 p-3 text-sm font-medium text-teal-900">
-                {helpStatusMsg}
-              </p>
-            )}
-
-            {helpConfirmedContact ? (
-              <div className="space-y-3">
-                <a
-                  href={`tel:${helpConfirmedContact.phone_number}`}
-                  className="block w-full rounded-xl bg-teal-600 px-4 py-3 text-center text-lg font-bold text-white hover:bg-teal-700"
-                >
-                  {copy.callNowBtn} · {helpConfirmedContact.name}: {helpConfirmedContact.phone_number}
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setHelpOpen(false)}
-                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-base font-semibold text-slate-700"
-                >
-                  Close
-                </button>
-              </div>
-            ) : (
-              <div className="flex flex-wrap gap-3">
-                {profile?.primary_contact && (
-                  <button
-                    type="button"
-                    onClick={confirmHelpFlow}
-                    className="flex-1 rounded-xl bg-amber-600 px-4 py-3 text-base font-bold text-white hover:bg-amber-700"
-                  >
-                    {copy.confirmHelpBtn}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={cancelHelpFlow}
-                  className="flex-1 rounded-xl border border-slate-300 px-4 py-3 text-base font-semibold text-slate-700 hover:bg-slate-100"
-                >
-                  {copy.cancelBtn}
-                </button>
-              </div>
-            )}
+        {/* 2-Step I Need Help Modal (Stitch mobile_basic_i_need_help_2_step) */}
+        {helpOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 bg-charcoal/50 flex items-center justify-center p-gutter-md"
+          >
+            <div className="bg-surface-elevated rounded-md p-gutter-lg max-w-md w-full flex flex-col gap-gutter-md shadow-xl">
+              {!helpConfirmedContact ? (
+                <>
+                  <div className="flex items-center justify-between">
+                    <div className="w-12 h-12 rounded-md bg-secondary-container flex items-center justify-center text-on-secondary-container">
+                      <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
+                        call
+                      </span>
+                    </div>
+                    <span className="font-label text-label-sm text-on-surface-muted">
+                      2-Step Safety Check · Step 1 of 2
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-gutter-xs">
+                    <h2 className="font-headline text-headline-lg text-on-surface">
+                      {copy.helpModalTitle}
+                    </h2>
+                    <p className={`font-body ${bodyScaleCls} text-on-surface-muted text-pretty`}>
+                      {profile?.primary_contact
+                        ? `${copy.helpModalBody} (${profile.primary_contact.name} · ${profile.primary_contact.relationship})`
+                        : copy.noContactSaved}
+                    </p>
+                    <p className="font-body text-body-sm text-on-surface-muted">
+                      This calls your family caregiver. Not an emergency 112 / 911 service.
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-gutter-sm pt-gutter-xs">
+                    {profile?.primary_contact && (
+                      <button
+                        type="button"
+                        onClick={confirmHelpFlow}
+                        className="w-full min-h-[52px] bg-primary text-on-primary rounded-full font-label text-label-lg"
+                      >
+                        {copy.confirmHelpBtn}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={cancelHelpFlow}
+                      className="w-full min-h-[48px] bg-surface rounded-sm font-label text-label-md text-on-surface"
+                    >
+                      {copy.cancelBtn}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between">
+                    <div className="w-12 h-12 rounded-md bg-tertiary-container flex items-center justify-center text-primary">
+                      <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
+                        phone_in_talk
+                      </span>
+                    </div>
+                    <span className="font-label text-label-sm text-primary">
+                      Step 2 of 2 · Confirmed
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-gutter-xs">
+                    <h2 className="font-headline text-headline-lg text-on-surface">
+                      Ready to call {helpConfirmedContact.name}
+                    </h2>
+                    <p className="font-body text-body-md text-on-surface-muted">
+                      Tap the button below to dial directly.
+                    </p>
+                    <p className="font-mono text-mono-sm text-on-surface tabular-nums pt-gutter-xs">
+                      {helpConfirmedContact.phone_number}
+                    </p>
+                  </div>
+                  {helpStatusMsg && (
+                    <p className="rounded-sm bg-secondary-container p-gutter-sm font-body text-body-sm text-on-secondary-container">
+                      {helpStatusMsg}
+                    </p>
+                  )}
+                  <div className="flex flex-col gap-gutter-sm pt-gutter-xs">
+                    <a
+                      href={`tel:${helpConfirmedContact.phone_number}`}
+                      className="w-full min-h-[56px] bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs"
+                    >
+                      <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                        call
+                      </span>
+                      <span>
+                        {copy.callNowBtn} · {helpConfirmedContact.name}
+                      </span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setHelpOpen(false)}
+                      className="w-full min-h-[48px] bg-surface rounded-sm font-label text-label-md text-on-surface"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      )}
-    </main>
+        )}
+      </main>
+    </div>
   );
 }

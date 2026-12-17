@@ -1,19 +1,99 @@
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap");
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #F7F5EF;
+  --foreground: #292F2D;
 }
 
 @theme inline {
+  /* Core Stitch Pantone-Matched Palette */
+  --color-primary: #174C45;
+  --color-on-primary: #F7F5EF;
+  --color-surface: #F7F5EF;
+  --color-surface-cream: #FAF8F3;
+  --color-on-surface: #292F2D;
+  --color-on-surface-muted: #57605E;
+  --color-surface-elevated: #FFFFFF;
+  --color-on-surface-elevated: #292F2D;
+  --color-secondary: #C58D50;
+  --color-on-secondary: #292F2D;
+  --color-secondary-container: #FFEEE0;
+  --color-on-secondary-container: #292F2D;
+  --color-tertiary: #A9BDAA;
+  --color-on-tertiary: #292F2D;
+  --color-tertiary-container: #EBF2EB;
+  --color-on-tertiary-container: #292F2D;
+  --color-outline: #D9C6A5;
+  --color-outline-variant: #E8DEC8;
+  --color-charcoal: #292F2D;
+  --color-on-charcoal: #F7F5EF;
+  --color-urgent: #B84A39;
+  --color-on-urgent: #FFFFFF;
+  --color-urgent-container: #FDF0EE;
+  --color-on-urgent-container: #8B2E20;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+  /* Fonts */
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-editorial: var(--font-fraunces), Georgia, serif;
+  --font-headline: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-label: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", monospace;
+
+  /* Stitch Border Radii */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+
+  /* Stitch Gutter Spacing */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 48px;
+  --spacing-page-margin: 24px;
 }
 
+/* Stitch Typography Utilities */
+.text-editorial-display { font-size: 38px; line-height: 46px; letter-spacing: -0.5px; font-weight: 600; }
+.text-editorial-lg { font-size: 30px; line-height: 38px; letter-spacing: -0.25px; font-weight: 600; }
+.text-editorial-md { font-size: 24px; line-height: 32px; letter-spacing: -0.15px; font-weight: 600; }
+.text-display-lg { font-size: 36px; line-height: 44px; letter-spacing: -0.5px; font-weight: 700; }
+.text-display-lg-mobile { font-size: 28px; line-height: 36px; letter-spacing: -0.25px; font-weight: 700; }
+.text-headline-lg { font-size: 28px; line-height: 36px; letter-spacing: -0.25px; font-weight: 700; }
+.text-headline-md { font-size: 22px; line-height: 30px; letter-spacing: -0.15px; font-weight: 700; }
+.text-headline-sm { font-size: 18px; line-height: 26px; letter-spacing: 0px; font-weight: 600; }
+.text-body-lg { font-size: 18px; line-height: 28px; letter-spacing: 0px; font-weight: 400; }
+.text-body-md { font-size: 16px; line-height: 24px; letter-spacing: 0px; font-weight: 400; }
+.text-body-sm { font-size: 14px; line-height: 20px; letter-spacing: 0px; font-weight: 400; }
+.text-label-lg { font-size: 18px; line-height: 24px; letter-spacing: 0px; font-weight: 600; }
+.text-label-md { font-size: 14px; line-height: 20px; letter-spacing: 0.1px; font-weight: 600; }
+.text-label-sm { font-size: 12px; line-height: 16px; letter-spacing: 0.2px; font-weight: 600; }
+.text-mono-sm { font-size: 13px; line-height: 18px; letter-spacing: 0px; font-weight: 500; }
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  background-color: #F7F5EF;
+  color: #292F2D;
+  font-family: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
 }
