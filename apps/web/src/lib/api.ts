@@ -1,5 +1,9 @@
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000/api/v1";
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  (typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+    ? "http://localhost:8000/api/v1"
+    : "https://familiar-tdsr.onrender.com/api/v1");
 
 const CAREGIVER_TOKEN_KEY = "familiar_caregiver_token";
 const PATIENT_TOKEN_KEY = "familiar_patient_token";
