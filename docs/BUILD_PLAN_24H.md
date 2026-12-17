@@ -55,27 +55,27 @@
 - [x] Build Patient Mode UI (`/patient/*`) with large, calm, high-contrast touch targets:
   - Patient Home (4 clear cards + Help button).
   - **Who is this?** camera screen (single-frame capture, never continuous upload; clear result card or neutral "Not sure" card + optional Play Recording button).
-  - **Familiar Voices** player (explicitly labelled *"Recorded message"*, instant Play/Stop/Volume).
+  - **Familiar Voices** player (explicitly labelled *"Recorded message"*, instant Play/Pause/Resume/Stop/Volume).
   - **My Reminders** screen + due-reminder banner with **"Got it"** (`acknowledged`) and **"Dismiss"** (`dismissed`).
   - **I Need Help** flow with explicit confirmation modal before calling/showing contact.
-- [x] Build **"Switch to Patient Mode"**, **Patient Device Login (Login Only)**, & **"Caregiver Unlock"** (PIN) flow.
+- [x] Build **"Switch to Patient Mode"**, **Patient Device Login (Login Only)**, & **"Caregiver Unlock"** (PIN + WebAuthn biometrics) flow.
 
 **Milestone 4:** Complete Demo Script (PRD §16) works end-to-end visually without developer shortcuts.
 
 ---
 
-### Block 5: Voice Assistant & Offline PWA Layer (Hours 16–20) — COMPLETE (Core)
+### Block 5: Voice Assistant & Offline PWA Layer (Hours 16–20) — COMPLETE
 - [x] Implement `POST /patient/voice` using Groq Whisper STT (with text/tap fallback).
 - [x] Implement 6-intent constrained Groq LLM + deterministic/fuzzy matcher (`phonetic_aliases` for Hindi/English names) + `voice_interactions` logging.
 - [x] Add browser `window.speechSynthesis` TTS with always-visible **Stop Speaking** button.
-- [x] Add IndexedDB snapshot cache & outbox for offline reminder acknowledgements + Offline status banner (Service Worker asset precaching optional).
+- [x] Add PWA manifest, Service Worker shell caching, IndexedDB audio blob & profile cache, and IndexedDB outbox for offline reminder acknowledgements + Offline status banner.
 
 **Milestone 5:** Voice commands work in English/Hindi; turning off Wi-Fi still allows viewing saved people, playing cached voices, and acknowledging reminders.
 
 ---
 
-### Block 6: Hardening, Tests & Demo Rehearsal (Hours 20–24)
-- [ ] Write & run pytest integration suite:
+### Block 6: Hardening, Tests & Demo Rehearsal (Hours 20–24) — IN PROGRESS
+- [x] Write & run pytest integration suite:
   - Patient token blocked (`403`) on all `/caregiver/*` endpoints.
   - Deactivated profile never matches or appears in `/patient/people`.
   - `private_notes` absent from all `/patient/*` payloads.

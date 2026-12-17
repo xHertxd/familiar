@@ -63,5 +63,8 @@
 ---
 
 ## 5. Current Implementation Status (Live Check)
-- **Built & Verified (Block 1):** Architecture + 14-table Supabase Postgres schema + private `familiar-media` bucket + FastAPI auth/PIN/RBAC/storage foundation + Next.js session-isolated shell + live Groq & Supabase `/health` verification.
-- **Upcoming (Blocks 2–5):** Caregiver CRUD UI/APIs (Block 2) → InsightFace 3-state pipeline (Block 3) → Patient Mode screens (Block 4) → Groq Voice AI + Offline PWA cache (Block 5).
+- **Built & Verified (Blocks 1–6 Core):**
+  - Architecture + 14-table Supabase Postgres schema + private `familiar-media` bucket + FastAPI auth/PIN/WebAuthn passkey/RBAC/storage foundation.
+  - Caregiver CRUD (multi-patient, `person_profiles`, `recordings`, `reminders`, `trusted_contacts`, `audit_events`) + InsightFace 3-state pipeline + Groq Whisper/LLM Voice AI.
+  - Patient Mode screens (Who is this?, Familiar Voices Play/Pause/Resume/Stop, Reminders, I Need Help confirmation, How to Use) + PWA manifest, Service Worker, and IndexedDB offline audio & reminder outbox sync.
+  - `pytest` (12/12 passing) and `npm run build` verified.
