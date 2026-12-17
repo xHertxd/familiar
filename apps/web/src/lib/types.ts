@@ -56,6 +56,16 @@ export type RecordingItem = {
   created_at: string;
 };
 
+export type VoiceDropIn = {
+  id: string;
+  recording_id: string;
+  title: string;
+  sender_name: string;
+  label: string;
+  playback_url: string | null;
+  created_at: string;
+};
+
 export type CaregiverReminder = {
   id: string;
   patient_id: string;

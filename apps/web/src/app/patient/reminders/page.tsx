@@ -6,7 +6,7 @@ import { useEffect } from "react";
 export default function PatientRemindersAlias() {
   const router = useRouter();
   useEffect(() => {
-    router.replace("/patient?section=reminders");
+    router.replace("/patient");
   }, [router]);
   return null;
 }

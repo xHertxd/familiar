@@ -23,6 +23,8 @@ export function VoicesPanel({
 }: Props) {
   const [title, setTitle] = useState("");
   const [personId, setPersonId] = useState("");
+  const [senderName, setSenderName] = useState("");
+  const [sendAsDropin, setSendAsDropin] = useState(true);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -85,6 +87,8 @@ export function VoicesPanel({
       form.append("title", title.trim());
       if (personId) form.append("person_profile_id", personId);
       if (seconds > 0) form.append("duration_seconds", String(seconds));
+      form.append("is_dropin", sendAsDropin ? "true" : "false");
+      if (senderName.trim()) form.append("sender_name", senderName.trim());
       form.append("file", selectedFile);
 
       await apiFetch(`/caregiver/patients/${patientId}/recordings`, {
@@ -95,15 +99,36 @@ export function VoicesPanel({
 
       setTitle("");
       setPersonId("");
+      setSenderName("");
       setSelectedFile(null);
       setRecordedPreviewUrl(null);
       setSeconds(0);
-      onNotice("Voice recording uploaded to private storage.");
+      onNotice(
+        sendAsDropin
+          ? "Voice message saved and sent immediately to Patient Mode screen!"
+          : "Voice recording uploaded to private storage."
+      );
       await onRefresh();
     } catch (err) {
       onError(err instanceof Error ? err.message : "Upload failed.");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleTriggerDropin(rec: RecordingItem) {
+    onError("");
+    try {
+      const form = new FormData();
+      if (rec.person_name) form.append("sender_name", rec.person_name);
+      await apiFetch(`/caregiver/recordings/${rec.id}/dropin`, {
+        method: "POST",
+        authMode: "caregiver",
+        body: form,
+      });
+      onNotice(`Sent "${rec.title}" as an immediate screen drop-in to the patient device!`);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Could not send drop-in.");
     }
   }
 
@@ -127,17 +152,31 @@ export function VoicesPanel({
         onSubmit={handleUpload}
         className="rounded-xl border border-slate-200 bg-white p-5 space-y-4"
       >
-        <h3 className="text-lg font-semibold text-slate-900">Record or Upload Familiar Voice</h3>
+        <h3 className="text-lg font-semibold text-slate-900">
+          Send Voice Drop-In or Save Familiar Voice
+        </h3>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">Message Title *</label>
             <input
               type="text"
               required
-              placeholder="e.g. Sunday morning hello from Rahul"
+              placeholder="e.g. Time for evening walk"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">
+              From (Shown on Patient Screen)
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Rahul (or Caregiver)"
+              value={senderName}
+              onChange={(e) => setSenderName(e.target.value)}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
@@ -195,17 +234,30 @@ export function VoicesPanel({
 
         {recordedPreviewUrl && (
           <div className="space-y-1">
-            <p className="text-xs font-medium text-slate-600">Preview before upload:</p>
+            <p className="text-xs font-medium text-slate-600">Preview before sending:</p>
             <audio controls src={recordedPreviewUrl} className="w-full" />
           </div>
         )}
+
+        <label className="flex items-center gap-2 text-sm font-medium text-teal-900">
+          <input
+            type="checkbox"
+            checked={sendAsDropin}
+            onChange={(e) => setSendAsDropin(e.target.checked)}
+          />
+          Send immediately as full-screen Drop-In on patient&apos;s device
+        </label>
 
         <button
           type="submit"
           disabled={uploading}
           className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
         >
-          {uploading ? "Uploading..." : "Save Voice Message"}
+          {uploading
+            ? "Sending..."
+            : sendAsDropin
+            ? "Send Voice Drop-In Now"
+            : "Save Voice Message"}
         </button>
       </form>
 
@@ -232,13 +284,22 @@ export function VoicesPanel({
                       {rec.duration_seconds ? ` • ${rec.duration_seconds}s` : ""}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(rec)}
-                    className="rounded-lg border border-red-200 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
-                  >
-                    Delete
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleTriggerDropin(rec)}
+                      className="rounded-lg bg-teal-50 border border-teal-300 px-3 py-1 text-xs font-semibold text-teal-900 hover:bg-teal-100"
+                    >
+                      Send Drop-In Now
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(rec)}
+                      className="rounded-lg border border-red-200 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
                 {rec.playback_url ? (
                   <audio controls src={rec.playback_url} className="w-full" />

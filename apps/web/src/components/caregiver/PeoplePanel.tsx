@@ -24,9 +24,18 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
   const [aliasesText, setAliasesText] = useState("");
   const [saving, setSaving] = useState(false);
   const [enrollingId, setEnrollingId] = useState<string | null>(null);
+  const [localMsg, setLocalMsg] = useState<string | null>(null);
+  const [localErr, setLocalErr] = useState<string | null>(null);
   const [webcamPerson, setWebcamPerson] = useState<CaregiverPerson | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    if (webcamPerson && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      void videoRef.current.play().catch(() => undefined);
+    }
+  }, [webcamPerson]);
 
   useEffect(() => {
     return () => {
@@ -42,16 +51,12 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
 
   async function openWebcamEnrol(p: CaregiverPerson) {
     onError("");
-    setWebcamPerson(p);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
       });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
+      setWebcamPerson(p);
     } catch {
       closeWebcamEnrol();
       onError("Webcam permission denied or unavailable. You can upload photos instead.");
@@ -61,9 +66,13 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
   async function captureWebcamEnrol() {
     if (!webcamPerson || !videoRef.current) return;
     const video = videoRef.current;
+    if (!video.videoWidth || !video.videoHeight) {
+      onError("Camera is still warming up—wait a second and try again.");
+      return;
+    }
     const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -188,10 +197,14 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
   async function handleEnrolPhotos(p: CaregiverPerson, files: FileList | null) {
     if (!files || files.length === 0) return;
     if (files.length > 3) {
-      onError("Please select at most 3 photos at a time.");
+      const msg = "Please select at most 3 photos at a time.";
+      setLocalErr(msg);
+      onError(msg);
       return;
     }
     setEnrollingId(p.id);
+    setLocalErr(null);
+    setLocalMsg(null);
     onError("");
     try {
       const form = new FormData();
@@ -205,13 +218,16 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
           body: form,
         }
       );
-      onNotice(
+      const okMsg =
         `Enrolled ${res.enrolled_ids.length} face sample(s) for ${p.display_name}.` +
-          (res.rejected.length ? ` (${res.rejected.length} skipped: ${res.rejected[0].reason})` : "")
-      );
+        (res.rejected.length ? ` (${res.rejected.length} skipped: ${res.rejected[0].reason})` : "");
+      setLocalMsg(okMsg);
+      onNotice(okMsg);
       await onRefresh();
     } catch (err) {
-      onError(err instanceof Error ? err.message : "Face enrolment failed.");
+      const errMsg = err instanceof Error ? err.message : "Face enrolment failed.";
+      setLocalErr(errMsg);
+      onError(errMsg);
     } finally {
       setEnrollingId(null);
     }
@@ -386,6 +402,10 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
         <h3 className="text-base font-semibold text-slate-900">
           Configured People ({people.length})
         </h3>
+        {localErr && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{localErr}</p>}
+        {localMsg && (
+          <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{localMsg}</p>
+        )}
         {people.length === 0 ? (
           <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
             No trusted people added yet. Add a family member or caregiver above.
