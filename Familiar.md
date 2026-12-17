@@ -14,55 +14,48 @@ FAMILIAR is **not** a medical diagnostic tool, does **not** claim to restore mem
 
 ---
 
-## What Is Built (All 9 Features from `TEAMMATE_GUIDE.md`)
+## What Is Built (All 9 Features + Post-Launch Enhancements)
 
-### 1. Hard Caregiver vs. Patient Mode Separation + Quick Unlock
-- `POST /api/v1/auth/caregiver/signup` & `POST /api/v1/auth/caregiver/login` via Supabase Auth.
+### 1. Hard Caregiver vs. Patient Mode Separation + Auto-Refresh + Rate Limiting
+- `POST /api/v1/auth/caregiver/signup`, `login`, & `POST /api/v1/auth/caregiver/refresh` (with transparent 401 auto-refresh retry in `apps/web/src/lib/api.ts`).
 - `POST /api/v1/auth/caregiver/pin` & `POST /api/v1/auth/caregiver/unlock` using Argon2id PIN hashing with 5-attempt lockout.
-- **OS Biometrics / WebAuthn Passkeys (`app/services/passkey.py`, `src/lib/webauthn.ts`):** `POST /api/v1/auth/webauthn/register/options`, `register/verify`, `unlock/options`, `unlock/verify` stored in `webauthn_credentials` (public key + sign count only, zero raw biometric data).
-- `POST /api/v1/caregiver/patients/{patient_id}/patient-session` & `DELETE /api/v1/caregiver/patient-sessions/{session_id}` for scoped `pat_...` tokens; patient tokens receive `403 Forbidden` on all `/caregiver/*` routes.
+- Sliding-window rate limiting (`app/ratelimit.py`) protecting auth signup/login/unlock, `/patient/voice`, and `/patient/recognition`.
+- **OS Biometrics / WebAuthn Passkeys (`app/services/passkey.py`, `src/lib/webauthn.ts`)** stored in `webauthn_credentials` (public key + sign count only).
+- **Paired Patient Devices Manager:** `GET/POST /caregiver/patients/{id}/patient-sessions` and `DELETE /caregiver/patient-sessions/{session_id}` let caregivers view and remotely revoke active Patient Mode devices; patient tokens receive `403 Forbidden` on all `/caregiver/*` routes.
 
-### 2. Trusted People & Contextual Familiarity
-- Multi-patient management (`GET/POST /caregiver/patients`, `PATCH /caregiver/patients/{patient_id}`).
-- `person_profiles` CRUD (`GET/POST/PATCH/DELETE` soft-deactivate + revoke face enrolments), supporting `introduction`, `conversation_prompt`, `phonetic_aliases` (English/Hindi), and caregiver-only `private_notes`.
-- Caregiver **Preview Patient View**, file-upload and **Snap Webcam** face enrolment (1–3 photos), and `/caregiver/people` route support.
-- `private_notes` strictly stripped from all `/patient/*` endpoints.
+### 2. Trusted People, Avatar Thumbnails & Sample Management
+- Multi-patient management (`GET/POST /caregiver/patients`, `PATCH /caregiver/patients/{patient_id}`) with customizable `care_preferences` (`font_scale`, `tts_rate`, `auto_read_match`).
+- `person_profiles` CRUD (`GET/POST/PATCH/DELETE` soft-deactivate + revoke face enrolments), supporting `avatar_url` thumbnails, individual face sample inspection/revocation (`DELETE /caregiver/enrolments/{id}`), `introduction`, `conversation_prompt`, `phonetic_aliases` (English/Hindi), and caregiver-only `private_notes` strictly stripped from all `/patient/*` endpoints.
 
 ### 3. "Who Is This?" (3-State Face Recognition)
-- **Dedicated Vision AI (`app/services/face.py`):** InsightFace (`buffalo_sc` via ONNX Runtime) + OpenCV quality checks (face count, bounding box size, detector score, brightness, blur).
-- **Single-Frame Capture (`WhoIsThisScanner.tsx`):** Captures one frame only on deliberate patient tap (or photo select) and discards raw frames immediately after inference.
-- **Strict 3+2 Result States:** `MATCH` (passes `T_MATCH` and `T_MARGIN`), `UNKNOWN`, `UNCERTAIN` (narrow margin or multiple faces), `NO_FACE`, `POOR_QUALITY`. Never guesses identity.
+- **Dedicated Vision AI (`app/services/face.py`):** InsightFace (`buffalo_sc` ONNX) + OpenCV quality checks.
+- **Single-Frame Capture (`WhoIsThisScanner.tsx`):** Displays `avatar_url`, respects `auto_read_match` + `tts_rate`, captures one frame only on deliberate tap, and discards raw frames immediately.
+- **Strict Result States:** `MATCH`, `UNKNOWN`, `UNCERTAIN`, `NO_FACE`, `POOR_QUALITY`. Never guesses identity.
 
-- **Familiar Voices & Remote Drop-Ins:**
-  - Caregiver browser microphone recorder (`MediaRecorder`) and audio file upload to private Supabase Storage (`familiar-media`) with short-lived signed URLs + delete.
-  - **Immediate Screen Drop-Ins (`POST /caregiver/recordings/{id}/dropin` / `is_dropin=true`):** Caregivers anywhere can push a voice message immediately to the patient's screen—Patient Mode polls every 5s and displays a full-screen overlay (`"Voice message from <name>"` + giant **Play** button + small **ignore** link), explicitly badged as *"Recorded voice message"*.
-  - Patient player (`/patient`, `/patient/voices`) explicitly labels every clip as **"Recorded voice message"**, never auto-plays, and provides **Play**, **Pause**, **Resume**, **Stop**, and **Volume** controls.
+### 4. Familiar Voices & Instant SSE Remote Drop-Ins
+- Caregiver browser microphone recorder (`MediaRecorder`) and audio upload to private Supabase Storage (`familiar-media`) with short-lived signed URLs.
+- **Real-Time SSE Drop-Ins (`GET /api/v1/patient/stream` + `app/events.py`):** Caregiver changes and Drop-Ins push immediately to active Patient Mode screens (with 15s polling safety net), rendering a full-screen overlay (`"Voice message from <name>"` + giant **Play** button + small **ignore** link).
 
-### 5. Daily Reminders & Routine Tracking
-- Caregiver create, edit, pause/resume, and archive reminders (`once`, `daily`, `weekdays`, `weekends`, `weekly` with `days_of_week`) + recent patient event history.
-- **Permanent Urgency-Colored Reminders Sidebar (`RemindersSidebar.tsx`):** Always visible in Patient Mode without clicking a separate tab—due/medicine reminders **flash red** until acknowledged (**"Got it"**), upcoming soon show **amber**, later today show **sky blue**, and acknowledged/dismissed reminders turn **calm green** (using UUID `client_event_id` idempotency; `acknowledged` never means medication intake).
+### 5. Daily Reminders, Gentle Chime, 10-Min Snooze & Caregiver Digest
+- Caregiver reminder CRUD + **Daily Digest** card (`GET /api/v1/caregiver/patients/{id}/digest`) showing today's acknowledged/remaining/overdue counts, 24h help requests, and recent voice assistant activity.
+- **Permanent Urgency-Colored Reminders Sidebar (`RemindersSidebar.tsx`):** Always visible in Patient Mode; due reminders **flash red** with a gentle one-time Web Audio chime, **Got it** acknowledgement, 10-minute local **Snooze**, **Dismiss**, and **Read Aloud** (with explicit disclaimer that acknowledgement never proves medication intake).
 
-### 6. Constrained Bilingual Voice Assistant (English + Hindi)
-- Push-to-talk audio clip (Groq `whisper-large-v3-turbo`), typed command box, and quick-tap chips (`POST /api/v1/patient/voice`).
-- Constrained Groq LLM (`openai/gpt-oss-20b`) 6-intent classifier (`IDENTIFY_PERSON`, `PLAY_RECORDING`, `GET_NEXT_REMINDER`, `GET_TODAY_ROUTINE`, `REQUEST_HELP`, `UNKNOWN_INTENT`) grounded strictly in DB facts with deterministic/`phonetic_aliases` fallback.
-- Browser `window.speechSynthesis` TTS with always-visible **Stop Speaking** button.
+### 6. Bilingual English & Hindi Interface + Voice Assistant
+- Complete Patient Mode UI translation in English (`en`) and Hindi (`hi`) via `apps/web/src/lib/i18n.ts` alongside font scaling (`normal`, `large`, `xlarge`) and TTS speed (`tts_rate`).
+- Push-to-talk audio clip (Groq `whisper-large-v3-turbo`), typed command box, and quick-tap chips (`POST /api/v1/patient/voice`) with constrained Groq LLM (`openai/gpt-oss-20b`) + deterministic fallback and always-visible **Stop Speaking** button.
 
 ### 7. "I Need Help" Contact Flow
-- Caregiver `trusted_contacts` CRUD (create, edit, set primary, deactivate/reactivate).
-- Patient **I Need Help** button and `REQUEST_HELP` voice intent always show an explicit confirmation modal before revealing the `tel:` call button, logging `initiated`, `confirmed`, and `cancelled` in `help_requests`.
+- Caregiver `trusted_contacts` CRUD and Patient explicit confirmation modal before revealing `tel:` call links, logging in `help_requests`.
 
 ### 8. Hybrid Online / Offline PWA Mode
-- **PWA Manifest & Service Worker:** `src/app/manifest.ts` (`/manifest.webmanifest`), `public/sw.js`, `public/icon-192.svg`, `public/icon-512.svg`, registered via `PwaRegistrar`.
-- **IndexedDB Cache & Outbox (`src/lib/offline.ts`):** Caches patient profile, approved people, today's reminders, and **Familiar Voices audio blobs** for offline playback, plus queues offline reminder acknowledgements/dismissals (`client_event_id`) and syncs automatically on reconnect.
-- Offline status banner in Patient Mode and Caregiver offline write guard.
+- Installable PWA manifest (`/manifest.webmanifest` with PNG `icon-192.png` / `icon-512.png` and SVG fallbacks), Service Worker (`public/sw.js`), IndexedDB snapshot/audio/outbox cache (`src/lib/offline.ts`).
 
 ### 9. Audit Log & Privacy-Safe Telemetry
-- Automatic `audit_events` logging on every caregiver mutation (`GET /caregiver/patients/{id}/audit`).
-- `recognition_attempts` & `voice_interactions` log metadata only (zero raw images or voice clips), surfaced in Caregiver Audit Log & Recognition Telemetry.
+- Automatic `audit_events`, `recognition_attempts`, and `voice_interactions` logging (metadata only, zero raw images or voice clips).
 
 ---
 
 ## Verification Status
-- **Backend tests (`apps/api`):** `pytest -v` → **12 passed** (`tests/test_foundation.py` + `tests/test_caregiver_and_patient.py`).
-- **Frontend build (`apps/web`):** `npm run build` → compiled with zero TypeScript/Turbopack errors (10 app routes).
+- **Backend tests (`apps/api`):** `pytest -v` → **17 passed** (`tests/test_foundation.py` + `tests/test_caregiver_and_patient.py` + `tests/test_improvements.py`).
+- **Frontend build (`apps/web`):** `npm run build` → compiled with zero TypeScript/Turbopack errors (12 static pages).
 - **Workspace Rules:** `.agents/rules/collab_rules.md` active alongside `AGENTS.md` and `COLLAB_RULES.md`.

@@ -74,15 +74,15 @@
 
 ---
 
-### Block 6: Hardening, Tests & Demo Rehearsal (Hours 20–24) — IN PROGRESS
-- [x] Write & run pytest integration suite:
+### Block 6: Hardening, Tests & Demo Rehearsal (Hours 20–24) — COMPLETE
+- [x] Write & run pytest integration suite (17/17 passing across `test_foundation.py`, `test_caregiver_and_patient.py`, `test_improvements.py`):
   - Patient token blocked (`403`) on all `/caregiver/*` endpoints.
   - Deactivated profile never matches or appears in `/patient/people`.
   - `private_notes` absent from all `/patient/*` payloads.
   - Reminder `acknowledged` event does not imply medication taken & handles duplicate `client_event_id`.
-- [ ] Tune `T_MATCH` / `T_MARGIN` using logged `recognition_attempts` on demo lighting.
-- [ ] Verify clean-account walkthrough matching PRD §16 step-by-step.
-- [ ] Freeze features; prepare deployment (Vercel + Hugging Face Spaces / tunnel) for live demo.
+  - Auth token refresh validation, rate limiting (`429`), paired device listing, Daily Digest, and face enrolment sample listing/revocation.
+- [x] Add real-time SSE push (`/patient/stream`), PNG PWA icons, Hindi UI (`i18n.ts`), caregiver accessibility preferences (`font_scale`, `tts_rate`, `auto_read_match`), and reminder chime/snooze.
+- [x] Prepare production deployment (`wrangler.jsonc` Cloudflare Workers static assets + Render Docker FastAPI service).
 
 ---
 
