@@ -13,7 +13,8 @@
 - [x] `apps/web` production build passing (`npm run build`)
 
 ## Active Blockers / Setup Needed
-- Supabase project keys need to be pasted into `apps/api/.env` (shared privately between teammates, never committed).
+- Supabase Postgres (all 14 tables from `docs/SCHEMA.sql`) and private `familiar-media` bucket are provisioned and verified (`GET /api/v1/health` → `database.connected: true`).
+- Teammates only need to copy `.env` / `.env.local` privately and add `GROQ_API_KEY` before Block 5 (Voice AI).
 
 ## Exact Next Tasks (Block 2 — Caregiver Core CRUD)
 1. **Backend (`apps/api/app/routers/caregiver.py` + `audit.py`):**
