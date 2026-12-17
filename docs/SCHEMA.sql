@@ -133,6 +133,7 @@ CREATE TABLE recordings (
     storage_path       TEXT NOT NULL,
     mime_type          TEXT NOT NULL DEFAULT 'audio/webm',
     duration_seconds   INT CHECK (duration_seconds IS NULL OR duration_seconds >= 0),
+    is_reassurance     BOOLEAN NOT NULL DEFAULT false,
     is_active          BOOLEAN NOT NULL DEFAULT true,
     created_by         UUID NOT NULL,
     created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -145,9 +146,10 @@ CREATE INDEX idx_recordings_patient ON recordings(patient_id) WHERE is_active = 
 -- ----------------------------------------------------------------------------
 
 CREATE TABLE reminders (
-    id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    patient_id       UUID NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
-    title            TEXT NOT NULL CHECK (char_length(trim(title)) > 0),
+    id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    patient_id         UUID NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    person_profile_id  UUID REFERENCES person_profiles(id) ON DELETE SET NULL,
+    title              TEXT NOT NULL CHECK (char_length(trim(title)) > 0),
     instruction      TEXT,
     time_of_day      TIME NOT NULL,
     timezone         TEXT NOT NULL DEFAULT 'Asia/Kolkata',
@@ -256,3 +258,22 @@ CREATE TABLE help_requests (
 );
 
 CREATE INDEX idx_help_requests_patient ON help_requests(patient_id, created_at DESC);
+
+-- ----------------------------------------------------------------------------
+-- 6. Digital Life Story / Memory Moments (Reminiscence Therapy)
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE memory_moments (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    patient_id          UUID NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+    person_profile_id   UUID REFERENCES person_profiles(id) ON DELETE SET NULL,
+    recording_id        UUID REFERENCES recordings(id) ON DELETE SET NULL,
+    title               TEXT NOT NULL CHECK (char_length(trim(title)) > 0),
+    story_text          TEXT NOT NULL CHECK (char_length(trim(story_text)) > 0),
+    photo_storage_path  TEXT,
+    is_active           BOOLEAN NOT NULL DEFAULT true,
+    created_by          UUID NOT NULL,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_memory_moments_patient ON memory_moments(patient_id) WHERE is_active = true;

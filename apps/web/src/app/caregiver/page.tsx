@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { AuditPanel } from "@/components/caregiver/AuditPanel";
+import { MomentsPanel } from "@/components/caregiver/MomentsPanel";
 import { PeoplePanel } from "@/components/caregiver/PeoplePanel";
 import {
   ContactsPanel,
@@ -26,13 +27,14 @@ import type {
   CaregiverPerson,
   CaregiverReminder,
   CaregiverSessionRow,
+  MemoryMoment,
   PatientRow,
   RecordingItem,
   ReminderEventRow,
   TrustedContact,
 } from "@/lib/types";
 
-type TabId = "people" | "voices" | "reminders" | "contacts" | "audit";
+type TabId = "people" | "voices" | "moments" | "reminders" | "contacts" | "audit";
 
 export default function CaregiverPage() {
   const router = useRouter();
@@ -63,6 +65,7 @@ export default function CaregiverPage() {
   // Patient-scoped data
   const [people, setPeople] = useState<CaregiverPerson[]>([]);
   const [recordings, setRecordings] = useState<RecordingItem[]>([]);
+  const [moments, setMoments] = useState<MemoryMoment[]>([]);
   const [reminders, setReminders] = useState<CaregiverReminder[]>([]);
   const [recentEvents, setRecentEvents] = useState<ReminderEventRow[]>([]);
   const [contacts, setContacts] = useState<TrustedContact[]>([]);
@@ -84,7 +87,7 @@ export default function CaregiverPage() {
   const loadPatientData = useCallback(async (pid: string) => {
     if (!pid) return;
     try {
-      const [pplRes, recRes, remRes, conRes, audRes, telRes, sessRes, digRes, cgRes] = await Promise.all([
+      const [pplRes, recRes, remRes, conRes, audRes, telRes, sessRes, digRes, cgRes, momRes] = await Promise.all([
         apiFetch<{ people: CaregiverPerson[] }>(`/caregiver/patients/${pid}/people`, {
           authMode: "caregiver",
         }),
@@ -117,9 +120,14 @@ export default function CaregiverPage() {
           `/caregiver/patients/${pid}/caregivers`,
           { authMode: "caregiver" }
         ).catch(() => ({ caregivers: [] })),
+        apiFetch<{ moments: MemoryMoment[] }>(
+          `/caregiver/patients/${pid}/moments`,
+          { authMode: "caregiver" }
+        ).catch(() => ({ moments: [] })),
       ]);
       setPeople(pplRes.people);
       setRecordings(recRes.recordings);
+      setMoments(momRes.moments);
       setReminders(remRes.reminders);
       setRecentEvents(remRes.recent_events);
       setContacts(conRes.contacts);
@@ -141,7 +149,7 @@ export default function CaregiverPage() {
 
     const params = new URLSearchParams(window.location.search);
     const qTab = params.get("tab") as TabId | null;
-    if (qTab && ["people", "voices", "reminders", "contacts", "audit"].includes(qTab)) {
+    if (qTab && ["people", "voices", "moments", "reminders", "contacts", "audit"].includes(qTab)) {
       queueMicrotask(() => setTab(qTab));
     }
 
@@ -407,6 +415,7 @@ export default function CaregiverPage() {
   const tabs: Array<{ id: TabId; label: string }> = [
     { id: "people", label: `Trusted People (${people.length})` },
     { id: "voices", label: `Familiar Voices (${recordings.length})` },
+    { id: "moments", label: `Memory Moments (${moments.length})` },
     { id: "reminders", label: `Reminders (${reminders.length})` },
     { id: "contacts", label: `Trusted Contacts (${contacts.length})` },
     { id: "audit", label: "Audit Log" },
@@ -880,10 +889,22 @@ export default function CaregiverPage() {
               onNotice={(msg) => setStatusMsg(msg || null)}
             />
           )}
+          {tab === "moments" && (
+            <MomentsPanel
+              patientId={selectedId}
+              people={people}
+              recordings={recordings}
+              moments={moments}
+              onRefresh={() => loadPatientData(selectedId)}
+              onError={(msg) => setError(msg || null)}
+              onNotice={(msg) => setStatusMsg(msg || null)}
+            />
+          )}
           {tab === "reminders" && (
             <RemindersPanel
               patientId={selectedId}
               patientTimezone={activePatient?.timezone || "Asia/Kolkata"}
+              people={people}
               reminders={reminders}
               recentEvents={recentEvents}
               onRefresh={() => loadPatientData(selectedId)}

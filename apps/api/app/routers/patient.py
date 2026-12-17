@@ -69,12 +69,12 @@ def _load_patient_people_and_recordings(
     recordings = conn.execute(
         """
         SELECT r.id, r.person_profile_id, r.title, r.storage_path,
-               r.mime_type, r.duration_seconds, r.created_at,
+               r.mime_type, r.duration_seconds, r.is_reassurance, r.created_at,
                pp.display_name AS person_name, pp.relationship AS person_relationship
         FROM recordings r
         LEFT JOIN person_profiles pp ON pp.id = r.person_profile_id AND pp.is_active = true
         WHERE r.patient_id = %s AND r.is_active = true
-        ORDER BY r.created_at DESC
+        ORDER BY r.is_reassurance DESC, r.created_at DESC
         """,
         (target_patient_id,),
     ).fetchall()
@@ -115,14 +115,20 @@ def _load_today_reminders(conn, target_patient_id: UUID) -> tuple[list[dict], di
 
     reminders = conn.execute(
         """
-        SELECT id, title, instruction, time_of_day, timezone,
-               recurrence_rule, days_of_week, start_date, status
-        FROM reminders
-        WHERE patient_id = %s AND status = 'active'
-        ORDER BY time_of_day ASC
+        SELECT r.id, r.person_profile_id, r.title, r.instruction, r.time_of_day, r.timezone,
+               r.recurrence_rule, r.days_of_week, r.start_date, r.status,
+               pp.display_name AS person_name, pp.relationship AS person_relationship,
+               pp.avatar_storage_path
+        FROM reminders r
+        LEFT JOIN person_profiles pp ON pp.id = r.person_profile_id AND pp.is_active = true
+        WHERE r.patient_id = %s AND r.status = 'active'
+        ORDER BY r.time_of_day ASC
         """,
         (target_patient_id,),
     ).fetchall()
+
+    for rem in reminders:
+        rem["person_avatar_url"] = _safe_signed_url(rem.pop("avatar_storage_path", None))
 
     events = conn.execute(
         """
@@ -258,7 +264,42 @@ def list_patient_recordings(
             "playback_url": _safe_signed_url(dropin_row["storage_path"]),
             "created_at": dropin_row["created_at"].isoformat(),
         }
-    return {"recordings": recordings, "latest_dropin": latest_dropin}
+    reassurance_recording = next((r for r in recordings if r.get("is_reassurance")), None)
+    return {
+        "recordings": recordings,
+        "reassurance_recording": reassurance_recording,
+        "latest_dropin": latest_dropin,
+    }
+
+
+@router.get("/moments")
+def list_patient_moments(
+    patient_id: UUID | None = Query(default=None),
+    ctx: AuthContext = Depends(get_auth_context),
+) -> dict:
+    """Return caregiver-curated declarative Digital Life Story cards (never a quiz)."""
+    target_patient_id = resolve_patient_scope(ctx, patient_id)
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT mm.id, mm.title, mm.story_text, mm.photo_storage_path,
+                   mm.person_profile_id, mm.recording_id, mm.created_at,
+                   pp.display_name AS person_name, pp.relationship AS person_relationship,
+                   rec.title AS recording_title, rec.storage_path AS recording_storage_path
+            FROM memory_moments mm
+            LEFT JOIN person_profiles pp ON pp.id = mm.person_profile_id AND pp.is_active = true
+            LEFT JOIN recordings rec ON rec.id = mm.recording_id AND rec.is_active = true
+            WHERE mm.patient_id = %s AND mm.is_active = true
+            ORDER BY mm.created_at DESC
+            """,
+            (target_patient_id,),
+        ).fetchall()
+
+    for row in rows:
+        row["photo_url"] = _safe_signed_url(row.pop("photo_storage_path", None))
+        rec_path = row.pop("recording_storage_path", None)
+        row["playback_url"] = _safe_signed_url(rec_path) if rec_path else None
+    return {"moments": rows}
 
 
 @router.get("/reminders")

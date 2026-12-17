@@ -343,6 +343,7 @@ def test_primary_caregiver_invite_and_delete_patient(monkeypatch):
         [
             _FakeResult(rows=[{"storage_path": "patients/p/recordings/a.webm"}]),
             _FakeResult(rows=[{"avatar_storage_path": "patients/p/avatars/b.jpg"}]),
+            _FakeResult(rows=[{"photo_storage_path": "patients/p/moments/c.jpg"}]),
             _FakeResult(row={"id": patient_id}),
         ]
     )
@@ -352,7 +353,11 @@ def test_primary_caregiver_invite_and_delete_patient(monkeypatch):
             res_del = client.delete(f"/api/v1/caregiver/patients/{patient_id}")
         assert res_del.status_code == 200
         assert res_del.json()["ok"] is True
-        assert deleted_paths == ["patients/p/recordings/a.webm", "patients/p/avatars/b.jpg"]
+        assert deleted_paths == [
+            "patients/p/recordings/a.webm",
+            "patients/p/avatars/b.jpg",
+            "patients/p/moments/c.jpg",
+        ]
     finally:
         app.dependency_overrides.clear()
 
@@ -381,3 +386,108 @@ def test_caregiver_recover_validates_email_and_sends_reset(monkeypatch):
         res = client.post("/api/v1/auth/caregiver/recover", json={"email": "caregiver@example.com"})
         assert res.status_code == 200
         assert res.json()["ok"] is True
+
+
+def test_patient_blocked_from_moments_and_reassurance_routes():
+    patient_id = uuid4()
+    moment_id = uuid4()
+    rec_id = uuid4()
+    app.dependency_overrides[get_auth_context] = lambda: AuthContext(
+        role="patient",
+        user_id=None,
+        patient_id=patient_id,
+    )
+    try:
+        with TestClient(app) as client:
+            assert client.get(f"/api/v1/caregiver/patients/{patient_id}/moments").status_code == 403
+            assert (
+                client.post(
+                    f"/api/v1/caregiver/patients/{patient_id}/moments",
+                    data={"title": "Picnic", "story_text": "Fun day"},
+                ).status_code
+                == 403
+            )
+            assert client.delete(f"/api/v1/caregiver/moments/{moment_id}").status_code == 403
+            assert (
+                client.patch(
+                    f"/api/v1/caregiver/recordings/{rec_id}/reassurance",
+                    json={"is_reassurance": True},
+                ).status_code
+                == 403
+            )
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_patient_moments_and_reassurance_recording_returned(monkeypatch):
+    patient_id = uuid4()
+    moment_id = uuid4()
+    rec_id = uuid4()
+    now = datetime.now(timezone.utc)
+
+    app.dependency_overrides[get_auth_context] = lambda: AuthContext(
+        role="patient",
+        user_id=None,
+        patient_id=patient_id,
+    )
+    monkeypatch.setattr("app.routers.patient._safe_signed_url", lambda p: f"https://signed.local/{p}" if p else None)
+
+    moments_conn = _ScriptedConn(
+        [
+            _FakeResult(
+                rows=[
+                    {
+                        "id": moment_id,
+                        "title": "Sunday Cricket",
+                        "story_text": "A joyful afternoon watching cricket with Rahul.",
+                        "photo_storage_path": "patients/p/moments/c.jpg",
+                        "person_profile_id": None,
+                        "recording_id": rec_id,
+                        "created_at": now,
+                        "person_name": "Rahul",
+                        "person_relationship": "Son",
+                        "recording_title": "Calm message",
+                        "recording_storage_path": "patients/p/recordings/c.webm",
+                    }
+                ]
+            )
+        ]
+    )
+    monkeypatch.setattr("app.routers.patient.get_conn", lambda: moments_conn)
+    with TestClient(app) as client:
+        res_m = client.get("/api/v1/patient/moments")
+    assert res_m.status_code == 200
+    m = res_m.json()["moments"][0]
+    assert m["photo_url"] == "https://signed.local/patients/p/moments/c.jpg"
+    assert m["playback_url"] == "https://signed.local/patients/p/recordings/c.webm"
+
+    rec_conn = _ScriptedConn(
+        [
+            _FakeResult(rows=[]),
+            _FakeResult(
+                rows=[
+                    {
+                        "id": rec_id,
+                        "person_profile_id": None,
+                        "title": "You are safe at home",
+                        "storage_path": "patients/p/recordings/calm.webm",
+                        "mime_type": "audio/webm",
+                        "duration_seconds": 12,
+                        "is_reassurance": True,
+                        "created_at": now,
+                        "person_name": "Rahul",
+                        "person_relationship": "Son",
+                    }
+                ]
+            ),
+            _FakeResult(row=None),
+        ]
+    )
+    monkeypatch.setattr("app.routers.patient.get_conn", lambda: rec_conn)
+    try:
+        with TestClient(app) as client:
+            res_r = client.get("/api/v1/patient/recordings")
+        assert res_r.status_code == 200
+        assert res_r.json()["reassurance_recording"]["id"] == str(rec_id)
+    finally:
+        app.dependency_overrides.clear()

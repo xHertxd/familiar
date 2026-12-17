@@ -25,6 +25,7 @@ export function VoicesPanel({
   const [personId, setPersonId] = useState("");
   const [senderName, setSenderName] = useState("");
   const [sendAsDropin, setSendAsDropin] = useState(true);
+  const [pinAsReassurance, setPinAsReassurance] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -88,6 +89,7 @@ export function VoicesPanel({
       if (personId) form.append("person_profile_id", personId);
       if (seconds > 0) form.append("duration_seconds", String(seconds));
       form.append("is_dropin", sendAsDropin ? "true" : "false");
+      form.append("is_reassurance", pinAsReassurance ? "true" : "false");
       if (senderName.trim()) form.append("sender_name", senderName.trim());
       form.append("file", selectedFile);
 
@@ -100,6 +102,7 @@ export function VoicesPanel({
       setTitle("");
       setPersonId("");
       setSenderName("");
+      setPinAsReassurance(false);
       setSelectedFile(null);
       setRecordedPreviewUrl(null);
       setSeconds(0);
@@ -129,6 +132,26 @@ export function VoicesPanel({
       onNotice(`Sent "${rec.title}" as an immediate screen drop-in to the patient device!`);
     } catch (err) {
       onError(err instanceof Error ? err.message : "Could not send drop-in.");
+    }
+  }
+
+  async function handleToggleReassurance(rec: RecordingItem) {
+    onError("");
+    const nextVal = !rec.is_reassurance;
+    try {
+      await apiFetch(`/caregiver/recordings/${rec.id}/reassurance`, {
+        method: "PATCH",
+        authMode: "caregiver",
+        body: JSON.stringify({ is_reassurance: nextVal }),
+      });
+      onNotice(
+        nextVal
+          ? `Pinned "${rec.title}" as the 1-tap Calm Reassurance message on Patient Home.`
+          : `Unpinned "${rec.title}" from Calm Reassurance.`
+      );
+      await onRefresh();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Could not update reassurance pin.");
     }
   }
 
@@ -248,6 +271,15 @@ export function VoicesPanel({
           Send immediately as full-screen Drop-In on patient&apos;s device
         </label>
 
+        <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+          <input
+            type="checkbox"
+            checked={pinAsReassurance}
+            onChange={(e) => setPinAsReassurance(e.target.checked)}
+          />
+          Pin as 1-tap Calm / Reassurance message on Patient Home (for sundowning/anxiety)
+        </label>
+
         <button
           type="submit"
           disabled={uploading}
@@ -285,6 +317,17 @@ export function VoicesPanel({
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleReassurance(rec)}
+                      className={`rounded-lg border px-3 py-1 text-xs font-semibold ${
+                        rec.is_reassurance
+                          ? "border-emerald-400 bg-emerald-50 text-emerald-900"
+                          : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {rec.is_reassurance ? "✓ Calm Reassurance" : "Pin as Reassurance"}
+                    </button>
                     <button
                       type="button"
                       onClick={() => void handleTriggerDropin(rec)}

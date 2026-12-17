@@ -1,4 +1,10 @@
-import type { PatientPerson, PatientReminderOccurrence, RecordingItem, TrustedContact } from "./types";
+import type {
+  MemoryMoment,
+  PatientPerson,
+  PatientReminderOccurrence,
+  RecordingItem,
+  TrustedContact,
+} from "./types";
 
 const DB_NAME = "familiar_offline_v1";
 const DB_VERSION = 2;
@@ -13,6 +19,8 @@ export type OfflinePatientSnapshot = {
   primaryContact: TrustedContact | null;
   people: PatientPerson[];
   recordings: RecordingItem[];
+  reassuranceRecording?: RecordingItem | null;
+  moments?: MemoryMoment[];
   reminders: PatientReminderOccurrence[];
   nextDue: PatientReminderOccurrence | null;
   updatedAt: string;

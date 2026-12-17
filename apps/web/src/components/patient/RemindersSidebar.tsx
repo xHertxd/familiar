@@ -213,10 +213,27 @@ export function RemindersSidebar({
                   )}
                 </div>
 
-                <p className={`mt-1.5 font-bold text-slate-900 ${titleSize}`}>{occ.title}</p>
-                {occ.instruction && (
-                  <p className={`mt-1 text-slate-700 ${bodySize}`}>{occ.instruction}</p>
-                )}
+                <div className="mt-2 flex items-start gap-2.5">
+                  {occ.person_avatar_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={occ.person_avatar_url}
+                      alt={occ.person_name || "Caregiver"}
+                      className="h-10 w-10 rounded-full object-cover border border-slate-200 shrink-0"
+                    />
+                  )}
+                  <div>
+                    {occ.person_name && (
+                      <p className="text-xs font-semibold text-teal-800">
+                        {lang === "hi" ? `${occ.person_name} की तरफ़ से:` : `From ${occ.person_name}:`}
+                      </p>
+                    )}
+                    <p className={`font-bold text-slate-900 ${titleSize}`}>{occ.title}</p>
+                    {occ.instruction && (
+                      <p className={`mt-1 text-slate-700 ${bodySize}`}>{occ.instruction}</p>
+                    )}
+                  </div>
+                </div>
 
                 {!isDone && (
                   <div className="mt-3 flex flex-wrap gap-2">

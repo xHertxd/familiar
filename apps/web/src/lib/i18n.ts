@@ -62,6 +62,12 @@ export type PatientCopy = {
   usePasskeyBtn: string;
   noPeopleYet: string;
   noVoicesYet: string;
+  dayClockSafeNote: string;
+  reassuranceCardTitle: string;
+  reassurancePlayBtn: string;
+  memoryMomentsTab: string;
+  memoryMomentsSub: string;
+  noMomentsYet: string;
 };
 
 const EN_COPY: PatientCopy = {
@@ -126,6 +132,12 @@ const EN_COPY: PatientCopy = {
   usePasskeyBtn: "Unlock with Face ID / Passkey",
   noPeopleYet: "No trusted people added yet.",
   noVoicesYet: "No voice recordings added yet.",
+  dayClockSafeNote: "You are safe at home",
+  reassuranceCardTitle: "Need a calm moment?",
+  reassurancePlayBtn: "Hear calming message",
+  memoryMomentsTab: "Memory Moments",
+  memoryMomentsSub: "Warm family stories and joyful photos",
+  noMomentsYet: "No memory moments added yet.",
 };
 
 const HI_COPY: PatientCopy = {
@@ -190,6 +202,12 @@ const HI_COPY: PatientCopy = {
   usePasskeyBtn: "पासकी / फ़ेस आईडी से अनलॉक करें",
   noPeopleYet: "अभी कोई विश्वसनीय व्यक्ति नहीं जोड़ा गया है।",
   noVoicesYet: "अभी कोई वॉइस संदेश नहीं जोड़ा गया है।",
+  dayClockSafeNote: "आप घर पर सुरक्षित हैं",
+  reassuranceCardTitle: "मन शांत करने के लिए",
+  reassurancePlayBtn: "सुखद संदेश सुनें",
+  memoryMomentsTab: "सुखद यादें",
+  memoryMomentsSub: "परिवार की प्यारी तस्वीरें और कहानियाँ",
+  noMomentsYet: "अभी कोई सुखद याद नहीं जोड़ी गई है।",
 };
 
 export function getPatientCopy(lang?: string | null): PatientCopy {

@@ -64,8 +64,24 @@ export type RecordingItem = {
   title: string;
   mime_type: string;
   duration_seconds: number | null;
+  is_reassurance?: boolean;
   label?: string;
   playback_url: string | null;
+  created_at: string;
+};
+
+export type MemoryMoment = {
+  id: string;
+  patient_id?: string;
+  person_profile_id: string | null;
+  recording_id: string | null;
+  title: string;
+  story_text: string;
+  photo_url: string | null;
+  person_name?: string | null;
+  person_relationship?: string | null;
+  recording_title?: string | null;
+  playback_url?: string | null;
   created_at: string;
 };
 
@@ -82,6 +98,9 @@ export type VoiceDropIn = {
 export type CaregiverReminder = {
   id: string;
   patient_id: string;
+  person_profile_id?: string | null;
+  person_name?: string | null;
+  person_avatar_url?: string | null;
   title: string;
   instruction: string | null;
   time_of_day: string;
@@ -105,6 +124,10 @@ export type PatientReminderOccurrence = {
   reminder_id: string;
   title: string;
   instruction: string | null;
+  person_profile_id?: string | null;
+  person_name?: string | null;
+  person_relationship?: string | null;
+  person_avatar_url?: string | null;
   time_of_day: string;
   timezone: string;
   recurrence_rule: string;

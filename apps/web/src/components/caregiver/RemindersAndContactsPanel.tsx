@@ -2,13 +2,19 @@
 
 import { FormEvent, useState } from "react";
 import { apiFetch } from "@/lib/api";
-import type { CaregiverReminder, ReminderEventRow, TrustedContact } from "@/lib/types";
+import type {
+  CaregiverPerson,
+  CaregiverReminder,
+  ReminderEventRow,
+  TrustedContact,
+} from "@/lib/types";
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 type RemindersProps = {
   patientId: string;
   patientTimezone: string;
+  people: CaregiverPerson[];
   reminders: CaregiverReminder[];
   recentEvents: ReminderEventRow[];
   onRefresh: () => Promise<void>;
@@ -19,6 +25,7 @@ type RemindersProps = {
 export function RemindersPanel({
   patientId,
   patientTimezone,
+  people,
   reminders,
   recentEvents,
   onRefresh,
@@ -28,6 +35,7 @@ export function RemindersPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [instruction, setInstruction] = useState("");
+  const [personId, setPersonId] = useState("");
   const [timeOfDay, setTimeOfDay] = useState("09:00");
   const [recurrence, setRecurrence] = useState<CaregiverReminder["recurrence_rule"]>("daily");
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>([0, 2, 4]);
@@ -37,6 +45,7 @@ export function RemindersPanel({
     setEditingId(null);
     setTitle("");
     setInstruction("");
+    setPersonId("");
     setTimeOfDay("09:00");
     setRecurrence("daily");
     setDaysOfWeek([0, 2, 4]);
@@ -46,6 +55,7 @@ export function RemindersPanel({
     setEditingId(r.id);
     setTitle(r.title);
     setInstruction(r.instruction || "");
+    setPersonId(r.person_profile_id || "");
     setTimeOfDay(r.time_of_day.slice(0, 5));
     setRecurrence(r.recurrence_rule);
     setDaysOfWeek(r.days_of_week || []);
@@ -65,6 +75,7 @@ export function RemindersPanel({
       const payload = {
         title,
         instruction: instruction || null,
+        person_profile_id: personId || null,
         time_of_day: timeOfDay,
         timezone: patientTimezone || "Asia/Kolkata",
         recurrence_rule: recurrence,
@@ -169,7 +180,7 @@ export function RemindersPanel({
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">
               Gentle Instruction (optional)
@@ -181,6 +192,25 @@ export function RemindersPanel({
               onChange={(e) => setInstruction(e.target.value)}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">
+              From Person (shows portrait)
+            </label>
+            <select
+              value={personId}
+              onChange={(e) => setPersonId(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            >
+              <option value="">General reminder</option>
+              {people
+                .filter((p) => p.is_active)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.display_name} ({p.relationship})
+                  </option>
+                ))}
+            </select>
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">Repeat</label>
@@ -255,6 +285,9 @@ export function RemindersPanel({
                     )}
                   </div>
                   {r.instruction && <p className="mt-1 text-sm text-slate-600">{r.instruction}</p>}
+                  {r.person_name && (
+                    <p className="mt-0.5 text-xs text-teal-700">Shows photo from: {r.person_name}</p>
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button

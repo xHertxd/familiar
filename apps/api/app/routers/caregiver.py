@@ -81,6 +81,7 @@ class UpdatePersonRequest(BaseModel):
 class CreateReminderRequest(BaseModel):
     title: str = Field(min_length=1, max_length=160)
     instruction: str | None = Field(default=None, max_length=500)
+    person_profile_id: UUID | None = None
     time_of_day: time
     timezone: str = "Asia/Kolkata"
     recurrence_rule: str = Field(
@@ -93,6 +94,7 @@ class CreateReminderRequest(BaseModel):
 class UpdateReminderRequest(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=160)
     instruction: str | None = Field(default=None, max_length=500)
+    person_profile_id: UUID | None = None
     time_of_day: time | None = None
     timezone: str | None = None
     recurrence_rule: str | None = Field(
@@ -101,6 +103,10 @@ class UpdateReminderRequest(BaseModel):
     )
     days_of_week: list[int] | None = None
     status: str | None = Field(default=None, pattern="^(active|paused|archived)$")
+
+
+class ReassuranceToggleRequest(BaseModel):
+    is_reassurance: bool
 
 
 class CreateContactRequest(BaseModel):
@@ -269,6 +275,10 @@ def delete_patient(patient_id: UUID, ctx: AuthContext = Depends(require_caregive
             "SELECT avatar_storage_path FROM person_profiles WHERE patient_id = %s AND avatar_storage_path IS NOT NULL",
             (patient_id,),
         ).fetchall()
+        moment_rows = conn.execute(
+            "SELECT photo_storage_path FROM memory_moments WHERE patient_id = %s AND photo_storage_path IS NOT NULL",
+            (patient_id,),
+        ).fetchall()
         deleted = conn.execute(
             "DELETE FROM patients WHERE id = %s RETURNING id",
             (patient_id,),
@@ -276,7 +286,12 @@ def delete_patient(patient_id: UUID, ctx: AuthContext = Depends(require_caregive
         if not deleted:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found.")
 
-    for path in [r["storage_path"] for r in rec_rows] + [a["avatar_storage_path"] for a in avatar_rows]:
+    all_paths = (
+        [r["storage_path"] for r in rec_rows]
+        + [a["avatar_storage_path"] for a in avatar_rows]
+        + [m["photo_storage_path"] for m in moment_rows]
+    )
+    for path in all_paths:
         if path:
             try:
                 storage_service.delete_object(path)
@@ -867,12 +882,12 @@ def list_recordings(patient_id: UUID, ctx: AuthContext = Depends(require_caregiv
         rows = conn.execute(
             """
             SELECT r.id, r.patient_id, r.person_profile_id, r.title, r.storage_path,
-                   r.mime_type, r.duration_seconds, r.is_active, r.created_at,
+                   r.mime_type, r.duration_seconds, r.is_reassurance, r.is_active, r.created_at,
                    pp.display_name AS person_name
             FROM recordings r
             LEFT JOIN person_profiles pp ON pp.id = r.person_profile_id
             WHERE r.patient_id = %s AND r.is_active = true
-            ORDER BY r.created_at DESC
+            ORDER BY r.is_reassurance DESC, r.created_at DESC
             """,
             (patient_id,),
         ).fetchall()
@@ -889,6 +904,7 @@ async def upload_recording(
     person_profile_id: UUID | None = Form(default=None),
     duration_seconds: int | None = Form(default=None, ge=0, le=600),
     is_dropin: bool = Form(default=False),
+    is_reassurance: bool = Form(default=False),
     sender_name: str | None = Form(default=None, max_length=120),
     file: UploadFile = File(...),
     ctx: AuthContext = Depends(require_caregiver),
@@ -944,15 +960,20 @@ async def upload_recording(
     resolved_sender = (sender_name or "").strip() or linked_person_name or "Caregiver"
 
     with get_conn() as conn:
+        if is_reassurance:
+            conn.execute(
+                "UPDATE recordings SET is_reassurance = false WHERE patient_id = %s",
+                (patient_id,),
+            )
         rec = conn.execute(
             """
             INSERT INTO recordings (
                 patient_id, person_profile_id, title, storage_path,
-                mime_type, duration_seconds, created_by
+                mime_type, duration_seconds, is_reassurance, created_by
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING id, patient_id, person_profile_id, title, storage_path,
-                      mime_type, duration_seconds, is_active, created_at
+                      mime_type, duration_seconds, is_reassurance, is_active, created_at
             """,
             (
                 patient_id,
@@ -961,6 +982,7 @@ async def upload_recording(
                 stored_path,
                 mime,
                 duration_seconds,
+                is_reassurance,
                 ctx.user_id,
             ),
         ).fetchone()
@@ -1023,6 +1045,43 @@ def send_recording_dropin(
     return {"ok": True, "sender_name": resolved_sender}
 
 
+@router.patch("/recordings/{recording_id}/reassurance")
+def toggle_recording_reassurance(
+    recording_id: UUID,
+    body: ReassuranceToggleRequest,
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    """Pin or unpin a recording as the 1-tap Calm / Reassurance message in Patient Mode."""
+    with get_conn() as conn:
+        rec = conn.execute(
+            "SELECT id, patient_id, title FROM recordings WHERE id = %s AND is_active = true",
+            (recording_id,),
+        ).fetchone()
+        if not rec:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recording not found.")
+        verify_caregiver_patient_access(ctx, rec["patient_id"])
+        if body.is_reassurance:
+            conn.execute(
+                "UPDATE recordings SET is_reassurance = false WHERE patient_id = %s",
+                (rec["patient_id"],),
+            )
+        conn.execute(
+            "UPDATE recordings SET is_reassurance = %s WHERE id = %s",
+            (body.is_reassurance, recording_id),
+        )
+        record_audit_event(
+            conn,
+            patient_id=rec["patient_id"],
+            actor_id=ctx.user_id,
+            action="reassurance_updated",
+            resource_type="recording",
+            resource_id=recording_id,
+            change_summary={"title": rec["title"], "is_reassurance": body.is_reassurance},
+        )
+    notify_patient_update(rec["patient_id"], "sync")
+    return {"ok": True, "is_reassurance": body.is_reassurance}
+
+
 @router.delete("/recordings/{recording_id}")
 def delete_recording(recording_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
     with get_conn() as conn:
@@ -1063,11 +1122,14 @@ def list_reminders(patient_id: UUID, ctx: AuthContext = Depends(require_caregive
     with get_conn() as conn:
         reminders = conn.execute(
             """
-            SELECT id, patient_id, title, instruction, time_of_day, timezone,
-                   recurrence_rule, days_of_week, start_date, status, created_at, updated_at
-            FROM reminders
-            WHERE patient_id = %s AND status != 'archived'
-            ORDER BY time_of_day ASC, created_at ASC
+            SELECT r.id, r.patient_id, r.person_profile_id, r.title, r.instruction,
+                   r.time_of_day, r.timezone, r.recurrence_rule, r.days_of_week,
+                   r.start_date, r.status, r.created_at, r.updated_at,
+                   pp.display_name AS person_name, pp.avatar_storage_path
+            FROM reminders r
+            LEFT JOIN person_profiles pp ON pp.id = r.person_profile_id AND pp.is_active = true
+            WHERE r.patient_id = %s AND r.status != 'archived'
+            ORDER BY r.time_of_day ASC, r.created_at ASC
             """,
             (patient_id,),
         ).fetchall()
@@ -1081,8 +1143,15 @@ def list_reminders(patient_id: UUID, ctx: AuthContext = Depends(require_caregive
             """,
             (patient_id,),
         ).fetchall()
+
+    serialized = []
+    for r in reminders:
+        item = _serialize_reminder(r)
+        item["person_avatar_url"] = _safe_signed_url(item.pop("avatar_storage_path", None))
+        serialized.append(item)
+
     return {
-        "reminders": [_serialize_reminder(r) for r in reminders],
+        "reminders": serialized,
         "recent_events": events,
     }
 
@@ -1096,18 +1165,29 @@ def create_reminder(
     verify_caregiver_patient_access(ctx, patient_id)
     days = _validate_days_of_week(body.days_of_week)
     with get_conn() as conn:
+        if body.person_profile_id is not None:
+            owner_check = conn.execute(
+                "SELECT 1 FROM person_profiles WHERE id = %s AND patient_id = %s AND is_active = true",
+                (body.person_profile_id, patient_id),
+            ).fetchone()
+            if not owner_check:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Linked person profile does not belong to this patient.",
+                )
         reminder = conn.execute(
             """
             INSERT INTO reminders (
-                patient_id, title, instruction, time_of_day, timezone,
+                patient_id, person_profile_id, title, instruction, time_of_day, timezone,
                 recurrence_rule, days_of_week, created_by, updated_by
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s::smallint[], %s, %s)
-            RETURNING id, patient_id, title, instruction, time_of_day, timezone,
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s::smallint[], %s, %s)
+            RETURNING id, patient_id, person_profile_id, title, instruction, time_of_day, timezone,
                       recurrence_rule, days_of_week, start_date, status, created_at, updated_at
             """,
             (
                 patient_id,
+                body.person_profile_id,
                 body.title.strip(),
                 body.instruction.strip() if body.instruction else None,
                 body.time_of_day,
@@ -1179,6 +1259,20 @@ def update_reminder(
             updates.append("status = %s")
             params.append(body.status)
             summary["status"] = body.status
+        if "person_profile_id" in body.model_fields_set:
+            if body.person_profile_id is not None:
+                owner_check = conn.execute(
+                    "SELECT 1 FROM person_profiles WHERE id = %s AND patient_id = %s AND is_active = true",
+                    (body.person_profile_id, existing["patient_id"]),
+                ).fetchone()
+                if not owner_check:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Linked person profile does not belong to this patient.",
+                    )
+            updates.append("person_profile_id = %s")
+            params.append(body.person_profile_id)
+            summary["person_profile_id"] = str(body.person_profile_id) if body.person_profile_id else None
 
         if not updates:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No fields to update.")
@@ -1191,7 +1285,7 @@ def update_reminder(
             UPDATE reminders
             SET {', '.join(updates)}
             WHERE id = %s
-            RETURNING id, patient_id, title, instruction, time_of_day, timezone,
+            RETURNING id, patient_id, person_profile_id, title, instruction, time_of_day, timezone,
                       recurrence_rule, days_of_week, start_date, status, created_at, updated_at
             """,
             tuple(params),
@@ -1511,3 +1605,153 @@ def get_caregiver_digest(patient_id: UUID, ctx: AuthContext = Depends(require_ca
         "recent_help_requests": help_requests,
         "recent_voice_interactions": voice_interactions,
     }
+
+
+# ----------------------------------------------------------------------------
+# Digital Life Story / Memory Moments (Reminiscence Therapy)
+# ----------------------------------------------------------------------------
+
+_ALLOWED_MOMENT_IMAGE_TYPES = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+}
+
+
+@router.get("/patients/{patient_id}/moments")
+def list_moments(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT mm.id, mm.patient_id, mm.person_profile_id, mm.recording_id,
+                   mm.title, mm.story_text, mm.photo_storage_path, mm.created_at,
+                   pp.display_name AS person_name, pp.relationship AS person_relationship,
+                   rec.title AS recording_title
+            FROM memory_moments mm
+            LEFT JOIN person_profiles pp ON pp.id = mm.person_profile_id AND pp.is_active = true
+            LEFT JOIN recordings rec ON rec.id = mm.recording_id AND rec.is_active = true
+            WHERE mm.patient_id = %s AND mm.is_active = true
+            ORDER BY mm.created_at DESC
+            """,
+            (patient_id,),
+        ).fetchall()
+
+    for row in rows:
+        row["photo_url"] = _safe_signed_url(row.pop("photo_storage_path", None))
+    return {"moments": rows}
+
+
+@router.post("/patients/{patient_id}/moments", status_code=status.HTTP_201_CREATED)
+async def create_moment(
+    patient_id: UUID,
+    title: str = Form(..., min_length=1, max_length=140),
+    story_text: str = Form(..., min_length=1, max_length=600),
+    person_profile_id: UUID | None = Form(default=None),
+    recording_id: UUID | None = Form(default=None),
+    file: UploadFile | None = File(default=None),
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+
+    photo_path: str | None = None
+    if file is not None and file.filename:
+        mime = (file.content_type or "image/jpeg").split(";")[0].strip().lower()
+        if mime not in _ALLOWED_MOMENT_IMAGE_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Memory moment photo must be JPEG, PNG, or WebP.",
+            )
+        img_bytes = await file.read()
+        if not img_bytes or len(img_bytes) > 5 * 1024 * 1024:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Memory moment photo must be non-empty and 5 MB or smaller.",
+            )
+        ext = _ALLOWED_MOMENT_IMAGE_TYPES[mime]
+        try:
+            photo_path = storage_service.upload_bytes(
+                f"patients/{patient_id}/moments/{uuid4()}{ext}",
+                img_bytes,
+                mime,
+            )
+        except StorageError as exc:
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+    with get_conn() as conn:
+        if person_profile_id is not None:
+            if not conn.execute(
+                "SELECT 1 FROM person_profiles WHERE id = %s AND patient_id = %s AND is_active = true",
+                (person_profile_id, patient_id),
+            ).fetchone():
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid person profile.")
+        if recording_id is not None:
+            if not conn.execute(
+                "SELECT 1 FROM recordings WHERE id = %s AND patient_id = %s AND is_active = true",
+                (recording_id, patient_id),
+            ).fetchone():
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid recording.")
+
+        moment = conn.execute(
+            """
+            INSERT INTO memory_moments (
+                patient_id, person_profile_id, recording_id, title,
+                story_text, photo_storage_path, created_by
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            RETURNING id, patient_id, person_profile_id, recording_id,
+                      title, story_text, photo_storage_path, created_at
+            """,
+            (
+                patient_id,
+                person_profile_id,
+                recording_id,
+                title.strip(),
+                story_text.strip(),
+                photo_path,
+                ctx.user_id,
+            ),
+        ).fetchone()
+        record_audit_event(
+            conn,
+            patient_id=patient_id,
+            actor_id=ctx.user_id,
+            action="created",
+            resource_type="memory_moment",
+            resource_id=moment["id"],
+            change_summary={"title": moment["title"]},
+        )
+
+    moment["photo_url"] = _safe_signed_url(moment.pop("photo_storage_path", None))
+    notify_patient_update(patient_id, "sync")
+    return {"moment": moment}
+
+
+@router.delete("/moments/{moment_id}")
+def delete_moment(moment_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT id, patient_id, title, photo_storage_path FROM memory_moments WHERE id = %s AND is_active = true",
+            (moment_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memory moment not found.")
+        verify_caregiver_patient_access(ctx, row["patient_id"])
+        conn.execute("UPDATE memory_moments SET is_active = false WHERE id = %s", (moment_id,))
+        record_audit_event(
+            conn,
+            patient_id=row["patient_id"],
+            actor_id=ctx.user_id,
+            action="deleted",
+            resource_type="memory_moment",
+            resource_id=moment_id,
+            change_summary={"title": row["title"]},
+        )
+    if row.get("photo_storage_path"):
+        try:
+            storage_service.delete_object(row["photo_storage_path"])
+        except StorageError:
+            pass
+    notify_patient_update(row["patient_id"], "sync")
+    return {"ok": True}

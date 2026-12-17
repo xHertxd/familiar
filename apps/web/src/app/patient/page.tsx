@@ -26,6 +26,7 @@ import {
 } from "@/lib/offline";
 import type {
   CarePreferences,
+  MemoryMoment,
   PatientPerson,
   PatientReminderOccurrence,
   RecordingItem,
@@ -46,7 +47,41 @@ type PatientProfileResponse = {
   mode: string;
 };
 
-type PatientSection = "home" | "people" | "voices";
+type PatientSection = "home" | "people" | "voices" | "moments";
+
+function getDayClockBanner(lang: "en" | "hi", nowDate: Date): string {
+  const hour = nowDate.getHours();
+  if (lang === "hi") {
+    const part =
+      hour >= 5 && hour < 12
+        ? "सुबह"
+        : hour >= 12 && hour < 17
+        ? "दोपहर"
+        : hour >= 17 && hour < 21
+        ? "शाम"
+        : "रात";
+    const dateStr = nowDate.toLocaleDateString("hi-IN", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    });
+    return `${dateStr} · ${part}`;
+  }
+  const part =
+    hour >= 5 && hour < 12
+      ? "Morning"
+      : hour >= 12 && hour < 17
+      ? "Afternoon"
+      : hour >= 17 && hour < 21
+      ? "Evening"
+      : "Night";
+  const dateStr = nowDate.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+  });
+  return `${dateStr} · ${part}`;
+}
 
 const DISMISSED_DROPIN_KEY = "familiar_dismissed_dropin_ids";
 
@@ -93,8 +128,11 @@ export default function PatientHomePage() {
   const [profile, setProfile] = useState<PatientProfileResponse | null>(null);
   const [people, setPeople] = useState<PatientPerson[]>([]);
   const [recordings, setRecordings] = useState<RecordingItem[]>([]);
+  const [reassuranceRec, setReassuranceRec] = useState<RecordingItem | null>(null);
+  const [moments, setMoments] = useState<MemoryMoment[]>([]);
   const [reminders, setReminders] = useState<PatientReminderOccurrence[]>([]);
   const [activeDropIn, setActiveDropIn] = useState<VoiceDropIn | null>(null);
+  const [clockNow, setClockNow] = useState<Date>(() => new Date());
 
   // Caregiver PIN + Biometric unlock modal
   const [showUnlock, setShowUnlock] = useState(false);
@@ -238,21 +276,27 @@ export default function PatientHomePage() {
     const pairedId = getPairedPatientId();
     try {
       await flushOfflineOutbox();
-      const [profRes, pplRes, recRes, remRes] = await Promise.all([
+      const [profRes, pplRes, recRes, remRes, momRes] = await Promise.all([
         apiFetch<PatientProfileResponse>("/patient/profile", { authMode: "patient" }),
         apiFetch<{ people: PatientPerson[] }>("/patient/people", { authMode: "patient" }),
-        apiFetch<{ recordings: RecordingItem[]; latest_dropin?: VoiceDropIn | null }>(
-          "/patient/recordings",
-          { authMode: "patient" }
-        ),
+        apiFetch<{
+          recordings: RecordingItem[];
+          reassurance_recording?: RecordingItem | null;
+          latest_dropin?: VoiceDropIn | null;
+        }>("/patient/recordings", { authMode: "patient" }),
         apiFetch<{ today: PatientReminderOccurrence[]; next_due: PatientReminderOccurrence | null }>(
           "/patient/reminders",
           { authMode: "patient" }
+        ),
+        apiFetch<{ moments: MemoryMoment[] }>("/patient/moments", { authMode: "patient" }).catch(
+          () => ({ moments: [] })
         ),
       ]);
       setProfile(profRes);
       setPeople(pplRes.people);
       setRecordings(recRes.recordings);
+      setReassuranceRec(recRes.reassurance_recording ?? null);
+      setMoments(momRes.moments);
       setReminders(remRes.today);
 
       if (recRes.latest_dropin && !isDropInDismissed(recRes.latest_dropin.id)) {
@@ -266,6 +310,8 @@ export default function PatientHomePage() {
         primaryContact: profRes.primary_contact,
         people: pplRes.people,
         recordings: recRes.recordings,
+        reassuranceRecording: recRes.reassurance_recording ?? null,
+        moments: momRes.moments,
         reminders: remRes.today,
         nextDue: remRes.next_due,
         updatedAt: new Date().toISOString(),
@@ -286,6 +332,8 @@ export default function PatientHomePage() {
           });
           setPeople(cached.people);
           setRecordings(cached.recordings);
+          setReassuranceRec(cached.reassuranceRecording ?? null);
+          setMoments(cached.moments ?? []);
           setReminders(cached.reminders);
         }
       }
@@ -299,9 +347,11 @@ export default function PatientHomePage() {
     }
     const params = new URLSearchParams(window.location.search);
     const qSec = params.get("section") as PatientSection | null;
-    if (qSec && ["home", "people", "voices"].includes(qSec)) {
+    if (qSec && ["home", "people", "voices", "moments"].includes(qSec)) {
       queueMicrotask(() => setSection(qSec));
     }
+
+    const clockTimer = window.setInterval(() => setClockNow(new Date()), 60_000);
 
     const onOnline = () => {
       void refreshPatientData();
@@ -366,6 +416,7 @@ export default function PatientHomePage() {
       streamController.abort();
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
       clearInterval(pollId);
+      window.clearInterval(clockTimer);
       window.removeEventListener("online", onOnline);
       stopSpeaking();
     };
@@ -611,6 +662,9 @@ export default function PatientHomePage() {
             <h1 className={`${headingScaleCls} font-bold text-slate-900`}>
               {profile ? copy.greetingTitle(profile.patient.display_name) : "Hello"}
             </h1>
+            <p className="text-sm font-medium text-slate-700">
+              {getDayClockBanner(lang, clockNow)} · {copy.dayClockSafeNote}
+            </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -862,6 +916,43 @@ export default function PatientHomePage() {
                     : copy.noContactSaved}
                 </p>
               </button>
+
+              {moments.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSection("moments")}
+                  className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-left hover:border-teal-400 sm:col-span-2"
+                >
+                  <h2 className="text-2xl font-bold text-slate-900">{copy.memoryMomentsTab}</h2>
+                  <p className={`mt-1 text-slate-600 ${bodyScaleCls}`}>
+                    {copy.memoryMomentsSub} ({moments.length})
+                  </p>
+                </button>
+              )}
+
+              {reassuranceRec && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void playRecording(
+                      reassuranceRec.id,
+                      reassuranceRec.title,
+                      reassuranceRec.playback_url
+                    )
+                  }
+                  className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-5 text-left hover:bg-emerald-100 sm:col-span-2"
+                >
+                  <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+                    {copy.reassuranceCardTitle} · Recorded voice message
+                  </p>
+                  <p className="mt-1 text-xl font-bold text-slate-900">
+                    ▶ {copy.reassurancePlayBtn}: {reassuranceRec.title}
+                  </p>
+                  {reassuranceRec.person_name && (
+                    <p className="text-sm text-emerald-900">From {reassuranceRec.person_name}</p>
+                  )}
+                </button>
+              )}
             </section>
           )}
 
@@ -954,6 +1045,69 @@ export default function PatientHomePage() {
                 )}
               </section>
             </div>
+          )}
+
+          {section === "moments" && (
+            <section className="space-y-4">
+              <h2 className="text-2xl font-bold text-slate-900">{copy.memoryMomentsTab}</h2>
+              {moments.length === 0 ? (
+                <p className="rounded-2xl border border-slate-200 bg-white p-6 text-base text-slate-600">
+                  {copy.noMomentsYet}
+                </p>
+              ) : (
+                <div className="grid gap-4">
+                  {moments.map((m) => (
+                    <div
+                      key={m.id}
+                      className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3"
+                    >
+                      {m.photo_url && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={m.photo_url}
+                          alt={m.title}
+                          className="max-h-72 w-full rounded-xl object-cover border border-slate-100"
+                        />
+                      )}
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <h3 className="text-2xl font-bold text-slate-900">{m.title}</h3>
+                          {m.person_name && (
+                            <p className="text-sm font-medium text-teal-700">
+                              {m.person_name}
+                              {m.person_relationship ? ` (${m.person_relationship})` : ""}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => speakText(`${m.title}. ${m.story_text}`)}
+                          className="rounded-xl border border-teal-300 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-100"
+                        >
+                          {copy.readAloudBtn}
+                        </button>
+                      </div>
+                      <p className={`text-slate-800 ${bodyScaleCls}`}>{m.story_text}</p>
+                      {m.recording_id && m.playback_url && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void playRecording(
+                              m.recording_id!,
+                              m.recording_title || m.title,
+                              m.playback_url ?? null
+                            )
+                          }
+                          className="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-700"
+                        >
+                          ▶ {copy.playMessageBtn}: {m.recording_title || "Recorded voice message"}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           )}
 
           {section === "voices" && (
