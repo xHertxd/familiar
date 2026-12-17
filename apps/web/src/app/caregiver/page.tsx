@@ -17,6 +17,7 @@ import {
   getCaregiverToken,
   getPairedPatientId,
 } from "@/lib/api";
+import { useClientSnapshot, useIsOnline } from "@/lib/clientHooks";
 import { createPasskeyCredential, isWebAuthnSupported } from "@/lib/webauthn";
 import type {
   AuditEventRow,
@@ -37,7 +38,7 @@ export default function CaregiverPage() {
   const [patients, setPatients] = useState<PatientRow[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
   const [tab, setTab] = useState<TabId>("people");
-  const [isOnline, setIsOnline] = useState(true);
+  const isOnline = useIsOnline();
 
   // Add / Edit patient inline forms
   const [showAddPatient, setShowAddPatient] = useState(false);
@@ -53,7 +54,7 @@ export default function CaregiverPage() {
 
   // Quick-unlock PIN + WebAuthn
   const [pin, setPin] = useState("");
-  const [webauthnReady, setWebauthnReady] = useState(false);
+  const webauthnReady = useClientSnapshot(() => isWebAuthnSupported(), false);
   const [registeringPasskey, setRegisteringPasskey] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -126,17 +127,11 @@ export default function CaregiverPage() {
       router.replace("/login");
       return;
     }
-    setWebauthnReady(isWebAuthnSupported());
-    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
-    const onOn = () => setIsOnline(true);
-    const onOff = () => setIsOnline(false);
-    window.addEventListener("online", onOn);
-    window.addEventListener("offline", onOff);
 
     const params = new URLSearchParams(window.location.search);
     const qTab = params.get("tab") as TabId | null;
     if (qTab && ["people", "voices", "reminders", "contacts", "audit"].includes(qTab)) {
-      setTab(qTab);
+      queueMicrotask(() => setTab(qTab));
     }
 
     apiFetch<{ patients: PatientRow[] }>("/caregiver/patients", { authMode: "caregiver" })
@@ -147,17 +142,17 @@ export default function CaregiverPage() {
         if (found) setSelectedId(found.id);
       })
       .catch((err: Error) => setError(err.message));
-
-    return () => {
-      window.removeEventListener("online", onOn);
-      window.removeEventListener("offline", onOff);
-    };
   }, [router]);
 
   useEffect(() => {
-    if (selectedId) {
-      void loadPatientData(selectedId);
-    }
+    if (!selectedId) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void loadPatientData(selectedId);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedId, loadPatientData]);
 
   async function handleAddPatient(e: FormEvent) {

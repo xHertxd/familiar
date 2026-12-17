@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiFetch, getCaregiverToken, getPatientToken } from "@/lib/api";
+import { useClientSnapshot } from "@/lib/clientHooks";
 
 type HealthResponse = {
   status: string;
@@ -13,12 +14,10 @@ type HealthResponse = {
 export default function HomePage() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
-  const [hasPatientSession, setHasPatientSession] = useState(false);
-  const [hasCaregiverSession, setHasCaregiverSession] = useState(false);
+  const hasPatientSession = useClientSnapshot(() => Boolean(getPatientToken()), false);
+  const hasCaregiverSession = useClientSnapshot(() => Boolean(getCaregiverToken()), false);
 
   useEffect(() => {
-    setHasPatientSession(Boolean(getPatientToken()));
-    setHasCaregiverSession(Boolean(getCaregiverToken()));
     apiFetch<HealthResponse>("/health")
       .then(setHealth)
       .catch((err: Error) => setHealthError(err.message));

@@ -33,11 +33,10 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("mode") === "patient") {
-        setRoleTab("patient");
-      }
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "patient") {
+      queueMicrotask(() => setRoleTab("patient"));
     }
   }, []);
 

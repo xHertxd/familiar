@@ -13,6 +13,7 @@ import {
   getPatientToken,
   setCaregiverSession,
 } from "@/lib/api";
+import { useClientSnapshot, useIsOnline } from "@/lib/clientHooks";
 import { getPatientCopy } from "@/lib/i18n";
 import {
   getReminderOutbox,
@@ -87,7 +88,7 @@ function markDropInDismissed(dropinId: string): void {
 export default function PatientHomePage() {
   const router = useRouter();
   const [section, setSection] = useState<PatientSection>("home");
-  const [isOnline, setIsOnline] = useState(true);
+  const isOnline = useIsOnline();
 
   const [profile, setProfile] = useState<PatientProfileResponse | null>(null);
   const [people, setPeople] = useState<PatientPerson[]>([]);
@@ -99,7 +100,7 @@ export default function PatientHomePage() {
   const [showUnlock, setShowUnlock] = useState(false);
   const [pin, setPin] = useState("");
   const [unlockError, setUnlockError] = useState<string | null>(null);
-  const [webauthnSupported, setWebauthnSupported] = useState(false);
+  const webauthnSupported = useClientSnapshot(() => isWebAuthnSupported(), false);
 
   // Audio playback
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -296,23 +297,19 @@ export default function PatientHomePage() {
       router.replace("/login?mode=patient");
       return;
     }
-    setWebauthnSupported(isWebAuthnSupported());
     const params = new URLSearchParams(window.location.search);
     const qSec = params.get("section") as PatientSection | null;
     if (qSec && ["home", "people", "voices"].includes(qSec)) {
-      setSection(qSec);
+      queueMicrotask(() => setSection(qSec));
     }
 
-    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
     const onOnline = () => {
-      setIsOnline(true);
       void refreshPatientData();
     };
-    const onOffline = () => setIsOnline(false);
-
     window.addEventListener("online", onOnline);
-    window.addEventListener("offline", onOffline);
-    void refreshPatientData();
+    queueMicrotask(() => {
+      void refreshPatientData();
+    });
 
     // Live SSE stream for instant remote caregiver reminders & voice drop-ins
     const streamController = new AbortController();
@@ -370,7 +367,6 @@ export default function PatientHomePage() {
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
       clearInterval(pollId);
       window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", onOffline);
       stopSpeaking();
     };
   }, [router, refreshPatientData]);
