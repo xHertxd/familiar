@@ -17,12 +17,13 @@ type AuthResponse = {
 export default function LoginPage() {
   const router = useRouter();
   const [roleTab, setRoleTab] = useState<"caregiver" | "patient">("caregiver");
-  const [caregiverAction, setCaregiverAction] = useState<"login" | "signup">("login");
+  const [caregiverAction, setCaregiverAction] = useState<"login" | "signup" | "forgot">("login");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [patientName, setPatientName] = useState("My Loved One");
   const [preferredLanguage, setPreferredLanguage] = useState<"en" | "hi">("en");
+  const [consentAccepted, setConsentAccepted] = useState(false);
 
   // Used when pairing a patient device with a caregiver who manages multiple patients
   const [pairingAuthToken, setPairingAuthToken] = useState<string | null>(null);
@@ -61,7 +62,21 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
+      if (roleTab === "caregiver" && caregiverAction === "forgot") {
+        const res = await apiFetch<{ ok: boolean; message: string }>("/auth/caregiver/recover", {
+          method: "POST",
+          body: JSON.stringify({ email }),
+        });
+        setNotice(res.message);
+        setCaregiverAction("login");
+        return;
+      }
+
       if (roleTab === "caregiver" && caregiverAction === "signup") {
+        if (!consentAccepted) {
+          setError("Please confirm the consent & safety acknowledgement before creating an account.");
+          return;
+        }
         const res = await apiFetch<AuthResponse>("/auth/caregiver/signup", {
           method: "POST",
           body: JSON.stringify({
@@ -215,6 +230,8 @@ export default function LoginPage() {
                   ? "Patient Device Login"
                   : caregiverAction === "login"
                   ? "Caregiver Sign-In"
+                  : caregiverAction === "forgot"
+                  ? "Reset Caregiver Password"
                   : "Create Caregiver Account"}
               </h1>
               <p className="mt-1 text-sm text-slate-600">
@@ -222,6 +239,8 @@ export default function LoginPage() {
                   ? "Login only. Patient profiles are created by the caregiver—sign in with your caregiver email & password to open Patient Mode on this device."
                   : caregiverAction === "login"
                   ? "Manage your patients, trusted people, voice messages, and reminders."
+                  : caregiverAction === "forgot"
+                  ? "Enter your caregiver email to receive a password reset link."
                   : "Create your caregiver account and first patient profile."}
               </p>
             </div>
@@ -270,17 +289,50 @@ export default function LoginPage() {
                 />
               </div>
 
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Password</label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-base"
-                />
-              </div>
+              {!(roleTab === "caregiver" && caregiverAction === "forgot") && (
+                <div>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label className="block text-sm font-medium text-slate-700">Password</label>
+                    {roleTab === "caregiver" && caregiverAction === "login" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCaregiverAction("forgot");
+                          setError(null);
+                          setNotice(null);
+                        }}
+                        className="text-xs font-medium text-teal-700 hover:underline"
+                      >
+                        Forgot password?
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-base"
+                  />
+                </div>
+              )}
+
+              {roleTab === "caregiver" && caregiverAction === "signup" && (
+                <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={consentAccepted}
+                    onChange={(e) => setConsentAccepted(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    I confirm I have appropriate consent from the patient or authorised representative
+                    to manage familiar profiles and voice messages, and I understand FAMILIAR is not
+                    a medical diagnostic or emergency service.
+                  </span>
+                </label>
+              )}
 
               {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
               {notice && (
@@ -298,6 +350,8 @@ export default function LoginPage() {
                   ? "Sign In & Open Patient Mode"
                   : caregiverAction === "login"
                   ? "Sign In to Caregiver Portal"
+                  : caregiverAction === "forgot"
+                  ? "Send Password Reset Link"
                   : "Create Caregiver Account"}
               </button>
             </form>
@@ -324,7 +378,9 @@ export default function LoginPage() {
                     }}
                     className="text-teal-700 font-medium hover:underline"
                   >
-                    Already have a caregiver account? Sign in
+                    {caregiverAction === "forgot"
+                      ? "Back to caregiver sign-in"
+                      : "Already have a caregiver account? Sign in"}
                   </button>
                 )}
               </div>

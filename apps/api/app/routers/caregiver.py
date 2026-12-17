@@ -2,9 +2,10 @@ from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
+import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 
 from app.audit import record_audit_event
 from app.config import get_settings
@@ -51,6 +52,11 @@ class UpdatePatientRequest(BaseModel):
 
 class PatientSessionRequest(BaseModel):
     device_label: str = Field(default="Patient Web App", min_length=1, max_length=80)
+
+
+class InviteCaregiverRequest(BaseModel):
+    email: EmailStr
+    role: str = Field(default="caregiver", pattern="^(caregiver|primary_caregiver)$")
 
 
 class CreatePersonRequest(BaseModel):
@@ -248,6 +254,185 @@ def update_patient(
         )
     notify_patient_update(patient_id, "sync")
     return {"patient": patient}
+
+
+@router.delete("/patients/{patient_id}")
+def delete_patient(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    """Permanently delete a patient account, all cascaded DB rows, and private media."""
+    verify_caregiver_patient_access(ctx, patient_id, require_primary=True)
+    with get_conn() as conn:
+        rec_rows = conn.execute(
+            "SELECT storage_path FROM recordings WHERE patient_id = %s",
+            (patient_id,),
+        ).fetchall()
+        avatar_rows = conn.execute(
+            "SELECT avatar_storage_path FROM person_profiles WHERE patient_id = %s AND avatar_storage_path IS NOT NULL",
+            (patient_id,),
+        ).fetchall()
+        deleted = conn.execute(
+            "DELETE FROM patients WHERE id = %s RETURNING id",
+            (patient_id,),
+        ).fetchone()
+        if not deleted:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found.")
+
+    for path in [r["storage_path"] for r in rec_rows] + [a["avatar_storage_path"] for a in avatar_rows]:
+        if path:
+            try:
+                storage_service.delete_object(path)
+            except StorageError:
+                pass
+
+    notify_patient_update(patient_id, "sync")
+    return {"ok": True}
+
+
+def _list_supabase_users() -> list[dict[str, Any]]:
+    settings = get_settings()
+    if not settings.supabase_url or not settings.supabase_service_role_key:
+        return []
+    url = f"{settings.supabase_url.rstrip('/')}/auth/v1/admin/users?page=1&per_page=200"
+    headers = {
+        "apikey": settings.supabase_service_role_key,
+        "Authorization": f"Bearer {settings.supabase_service_role_key}",
+    }
+    try:
+        with httpx.Client(timeout=10.0) as client:
+            resp = client.get(url, headers=headers)
+        if resp.status_code >= 400:
+            return []
+        return resp.json().get("users") or []
+    except httpx.HTTPError:
+        return []
+
+
+@router.get("/patients/{patient_id}/caregivers")
+def list_caregivers(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id)
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, patient_id, user_id, role, status, created_at
+            FROM caregiver_memberships
+            WHERE patient_id = %s AND status = 'active'
+            ORDER BY (role = 'primary_caregiver') DESC, created_at ASC
+            """,
+            (patient_id,),
+        ).fetchall()
+
+    users = _list_supabase_users()
+    email_by_id = {str(u.get("id")): u.get("email") for u in users}
+    caregivers = [
+        {
+            **row,
+            "email": email_by_id.get(str(row["user_id"])),
+            "is_self": str(row["user_id"]) == str(ctx.user_id),
+        }
+        for row in rows
+    ]
+    return {"caregivers": caregivers}
+
+
+@router.post("/patients/{patient_id}/caregivers", status_code=status.HTTP_201_CREATED)
+def invite_caregiver(
+    patient_id: UUID,
+    body: InviteCaregiverRequest,
+    ctx: AuthContext = Depends(require_caregiver),
+) -> dict:
+    verify_caregiver_patient_access(ctx, patient_id, require_primary=True)
+    target_email = body.email.strip().lower()
+    users = _list_supabase_users()
+    match_user = next(
+        (u for u in users if (u.get("email") or "").strip().lower() == target_email),
+        None,
+    )
+    if not match_user or not match_user.get("id"):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No caregiver account found for that email. Ask them to sign up first.",
+        )
+
+    target_user_id = UUID(match_user["id"])
+    with get_conn() as conn:
+        existing = conn.execute(
+            """
+            SELECT id, status FROM caregiver_memberships
+            WHERE patient_id = %s AND user_id = %s
+            """,
+            (patient_id, target_user_id),
+        ).fetchone()
+        if existing and existing["status"] == "active":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This caregiver already has active access to this patient.",
+            )
+        if existing:
+            membership = conn.execute(
+                """
+                UPDATE caregiver_memberships
+                SET role = %s, status = 'active', updated_at = now()
+                WHERE id = %s
+                RETURNING id, patient_id, user_id, role, status, created_at
+                """,
+                (body.role, existing["id"]),
+            ).fetchone()
+        else:
+            membership = conn.execute(
+                """
+                INSERT INTO caregiver_memberships (patient_id, user_id, role, status)
+                VALUES (%s, %s, %s, 'active')
+                RETURNING id, patient_id, user_id, role, status, created_at
+                """,
+                (patient_id, target_user_id, body.role),
+            ).fetchone()
+
+        record_audit_event(
+            conn,
+            patient_id=patient_id,
+            actor_id=ctx.user_id,
+            action="caregiver_invited",
+            resource_type="caregiver_membership",
+            resource_id=membership["id"],
+            change_summary={"email": target_email, "role": body.role},
+        )
+    return {"caregiver": {**membership, "email": match_user.get("email"), "is_self": False}}
+
+
+@router.delete("/caregivers/{membership_id}")
+def revoke_caregiver(membership_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+    with get_conn() as conn:
+        target = conn.execute(
+            """
+            SELECT id, patient_id, user_id, role, status
+            FROM caregiver_memberships
+            WHERE id = %s AND status = 'active'
+            """,
+            (membership_id,),
+        ).fetchone()
+        if not target:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Caregiver membership not found.")
+
+        verify_caregiver_patient_access(ctx, target["patient_id"], require_primary=True)
+        if str(target["user_id"]) == str(ctx.user_id):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="You cannot revoke your own caregiver access.",
+            )
+
+        conn.execute(
+            "UPDATE caregiver_memberships SET status = 'revoked', updated_at = now() WHERE id = %s",
+            (membership_id,),
+        )
+        record_audit_event(
+            conn,
+            patient_id=target["patient_id"],
+            actor_id=ctx.user_id,
+            action="caregiver_revoked",
+            resource_type="caregiver_membership",
+            resource_id=membership_id,
+            change_summary={"revoked_user_id": str(target["user_id"])},
+        )
+    return {"ok": True}
 
 
 @router.get("/patients/{patient_id}/patient-sessions")

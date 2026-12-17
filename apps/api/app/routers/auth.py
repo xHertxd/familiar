@@ -44,6 +44,11 @@ class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=1, max_length=512)
 
 
+class RecoverRequest(BaseModel):
+    email: EmailStr
+    redirect_to: str | None = Field(default=None, max_length=300)
+
+
 class SetPinRequest(BaseModel):
     patient_id: UUID
     pin: str = Field(pattern=r"^\d{4,6}$")
@@ -198,6 +203,32 @@ def caregiver_refresh(body: RefreshRequest) -> dict:
         "access_token": data["access_token"],
         "refresh_token": data.get("refresh_token") or body.refresh_token,
         "user": {"id": str(user.get("id", "")), "email": user.get("email")},
+    }
+
+
+@router.post("/caregiver/recover", dependencies=[Depends(rate_limit("caregiver_recover", 5, 60))])
+def caregiver_recover_password(body: RecoverRequest) -> dict:
+    """Trigger a password-reset email via Supabase Auth without revealing account existence."""
+    sb_url, sb_anon = _require_supabase_auth_config()
+    payload: dict[str, Any] = {"email": body.email}
+    if body.redirect_to:
+        payload["redirect_to"] = body.redirect_to
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            client.post(
+                f"{sb_url}/auth/v1/recover",
+                headers={"apikey": sb_anon, "Content-Type": "application/json"},
+                json=payload,
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Unable to reach recovery service. Please try again.",
+        ) from exc
+
+    return {
+        "ok": True,
+        "message": "If an account exists for that email, a password reset link has been sent.",
     }
 
 

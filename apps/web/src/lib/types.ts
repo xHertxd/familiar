@@ -163,6 +163,17 @@ export type CaregiverSessionRow = {
   created_at: string;
 };
 
+export type CaregiverMemberRow = {
+  id: string;
+  patient_id: string;
+  user_id: string;
+  email: string | null;
+  role: "primary_caregiver" | "caregiver";
+  status: string;
+  is_self?: boolean;
+  created_at: string;
+};
+
 export type CaregiverDigestResponse = {
   patient: {
     id: string;

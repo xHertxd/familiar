@@ -22,6 +22,7 @@ import { createPasskeyCredential, isWebAuthnSupported } from "@/lib/webauthn";
 import type {
   AuditEventRow,
   CaregiverDigestResponse,
+  CaregiverMemberRow,
   CaregiverPerson,
   CaregiverReminder,
   CaregiverSessionRow,
@@ -67,6 +68,11 @@ export default function CaregiverPage() {
   const [contacts, setContacts] = useState<TrustedContact[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditEventRow[]>([]);
   const [sessions, setSessions] = useState<CaregiverSessionRow[]>([]);
+  const [caregivers, setCaregivers] = useState<CaregiverMemberRow[]>([]);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [invitingCaregiver, setInvitingCaregiver] = useState(false);
+  const [deleteConfirmName, setDeleteConfirmName] = useState("");
+  const [deletingPatient, setDeletingPatient] = useState(false);
   const [digest, setDigest] = useState<CaregiverDigestResponse | null>(null);
   const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
   const [telemetry, setTelemetry] = useState<{
@@ -78,7 +84,7 @@ export default function CaregiverPage() {
   const loadPatientData = useCallback(async (pid: string) => {
     if (!pid) return;
     try {
-      const [pplRes, recRes, remRes, conRes, audRes, telRes, sessRes, digRes] = await Promise.all([
+      const [pplRes, recRes, remRes, conRes, audRes, telRes, sessRes, digRes, cgRes] = await Promise.all([
         apiFetch<{ people: CaregiverPerson[] }>(`/caregiver/patients/${pid}/people`, {
           authMode: "caregiver",
         }),
@@ -107,6 +113,10 @@ export default function CaregiverPage() {
         apiFetch<CaregiverDigestResponse>(`/caregiver/patients/${pid}/digest`, {
           authMode: "caregiver",
         }).catch(() => null),
+        apiFetch<{ caregivers: CaregiverMemberRow[] }>(
+          `/caregiver/patients/${pid}/caregivers`,
+          { authMode: "caregiver" }
+        ).catch(() => ({ caregivers: [] })),
       ]);
       setPeople(pplRes.people);
       setRecordings(recRes.recordings);
@@ -117,6 +127,7 @@ export default function CaregiverPage() {
       setTelemetry(telRes);
       setSessions(sessRes.sessions);
       setDigest(digRes);
+      setCaregivers(cgRes.caregivers);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load patient records.");
     }
@@ -237,6 +248,72 @@ export default function CaregiverPage() {
       setError(err instanceof Error ? err.message : "Could not revoke device session.");
     } finally {
       setRevokingSessionId(null);
+    }
+  }
+
+  async function handleInviteCaregiver(e: FormEvent) {
+    e.preventDefault();
+    if (!selectedId || !inviteEmail.trim()) return;
+    setInvitingCaregiver(true);
+    setError(null);
+    setStatusMsg(null);
+    try {
+      const res = await apiFetch<{ caregiver: CaregiverMemberRow }>(
+        `/caregiver/patients/${selectedId}/caregivers`,
+        {
+          method: "POST",
+          authMode: "caregiver",
+          body: JSON.stringify({ email: inviteEmail.trim(), role: "caregiver" }),
+        }
+      );
+      setCaregivers((prev) => [...prev, res.caregiver]);
+      setInviteEmail("");
+      setStatusMsg(`Granted caregiver access to ${res.caregiver.email || "user"}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not invite caregiver.");
+    } finally {
+      setInvitingCaregiver(false);
+    }
+  }
+
+  async function handleRevokeCaregiver(membershipId: string) {
+    setError(null);
+    setStatusMsg(null);
+    try {
+      await apiFetch(`/caregiver/caregivers/${membershipId}`, {
+        method: "DELETE",
+        authMode: "caregiver",
+      });
+      setCaregivers((prev) => prev.filter((c) => c.id !== membershipId));
+      setStatusMsg("Revoked co-caregiver access.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not revoke caregiver.");
+    }
+  }
+
+  async function handleDeletePatient(e: FormEvent) {
+    e.preventDefault();
+    if (!activePatient || deleteConfirmName.trim() !== activePatient.display_name) {
+      setError(`Type "${activePatient?.display_name}" exactly to confirm deletion.`);
+      return;
+    }
+    setDeletingPatient(true);
+    setError(null);
+    setStatusMsg(null);
+    try {
+      await apiFetch(`/caregiver/patients/${activePatient.id}`, {
+        method: "DELETE",
+        authMode: "caregiver",
+      });
+      const remaining = patients.filter((p) => p.id !== activePatient.id);
+      setPatients(remaining);
+      setSelectedId(remaining[0]?.id ?? "");
+      setDeleteConfirmName("");
+      setStatusMsg(`Deleted patient "${activePatient.display_name}" and all associated data.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete patient.");
+    } finally {
+      setDeletingPatient(false);
     }
   }
 
@@ -676,6 +753,89 @@ export default function CaregiverPage() {
                   </li>
                 ))}
               </ul>
+            )}
+          </div>
+        </section>
+      )}
+
+      {selectedId && activePatient && (
+        <section className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-slate-900">Co-Caregivers</h2>
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                {caregivers.length} authorised
+              </span>
+            </div>
+            <ul className="space-y-2 text-xs">
+              {caregivers.map((cg) => (
+                <li
+                  key={cg.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
+                >
+                  <div>
+                    <p className="font-semibold text-slate-800">
+                      {cg.email || cg.user_id} {cg.is_self ? "(You)" : ""}
+                    </p>
+                    <p className="text-slate-500">{cg.role}</p>
+                  </div>
+                  {activePatient.role === "primary_caregiver" && !cg.is_self && (
+                    <button
+                      type="button"
+                      onClick={() => void handleRevokeCaregiver(cg.id)}
+                      className="rounded-lg border border-red-200 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-red-50"
+                    >
+                      Revoke
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {activePatient.role === "primary_caregiver" && (
+              <form onSubmit={handleInviteCaregiver} className="flex flex-wrap gap-2 pt-1">
+                <input
+                  type="email"
+                  required
+                  placeholder="Co-caregiver email (already signed up)"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  className="flex-1 min-w-[200px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={!isOnline || invitingCaregiver}
+                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                >
+                  {invitingCaregiver ? "Adding..." : "Add Caregiver"}
+                </button>
+              </form>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-red-200 bg-white p-5 space-y-3">
+            <h2 className="text-base font-semibold text-slate-900">Privacy, Consent &amp; Data Deletion</h2>
+            <p className="text-xs text-slate-600">
+              Raw camera recognition frames and voice command clips are discarded immediately after
+              processing. Embeddings and private recordings are stored solely for{" "}
+              <strong>{activePatient.display_name}</strong> and can be permanently erased anytime.
+            </p>
+            {activePatient.role === "primary_caregiver" && (
+              <form onSubmit={handleDeletePatient} className="flex flex-wrap items-center gap-2 pt-1">
+                <input
+                  type="text"
+                  placeholder={`Type "${activePatient.display_name}" to delete all data`}
+                  value={deleteConfirmName}
+                  onChange={(e) => setDeleteConfirmName(e.target.value)}
+                  className="flex-1 min-w-[200px] rounded-lg border border-red-200 px-3 py-1.5 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={!isOnline || deletingPatient}
+                  className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  {deletingPatient ? "Deleting..." : "Delete Patient Data"}
+                </button>
+              </form>
             )}
           </div>
         </section>

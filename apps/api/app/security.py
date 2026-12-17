@@ -175,7 +175,12 @@ def require_caregiver(ctx: AuthContext = Depends(get_auth_context)) -> AuthConte
     return ctx
 
 
-def verify_caregiver_patient_access(ctx: AuthContext, patient_id: UUID) -> None:
+def verify_caregiver_patient_access(
+    ctx: AuthContext,
+    patient_id: UUID,
+    *,
+    require_primary: bool = False,
+) -> None:
     if ctx.role != "caregiver" or ctx.user_id is None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -184,7 +189,7 @@ def verify_caregiver_patient_access(ctx: AuthContext, patient_id: UUID) -> None:
     with get_conn() as conn:
         row = conn.execute(
             """
-            SELECT 1 FROM caregiver_memberships
+            SELECT role FROM caregiver_memberships
             WHERE patient_id = %s AND user_id = %s AND status = 'active'
             """,
             (patient_id, ctx.user_id),
@@ -193,6 +198,11 @@ def verify_caregiver_patient_access(ctx: AuthContext, patient_id: UUID) -> None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have caregiver access to this patient.",
+        )
+    if require_primary and row["role"] != "primary_caregiver":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the primary caregiver can perform this action.",
         )
 
 

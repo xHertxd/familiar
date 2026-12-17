@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useClientSnapshot } from "@/lib/clientHooks";
 import { getPatientCopy } from "@/lib/i18n";
 import type { PatientReminderOccurrence } from "@/lib/types";
 
@@ -54,6 +55,13 @@ export function RemindersSidebar({
   const [snoozedUntil, setSnoozedUntil] = useState<Record<string, number>>({});
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const chimePlayedRef = useRef<Set<string>>(new Set());
+  const notifSentRef = useRef<Set<string>>(new Set());
+  const initialNotifPerm = useClientSnapshot(
+    () => (typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported"),
+    "unsupported"
+  );
+  const [notifPermOverride, setNotifPermOverride] = useState<NotificationPermission | "unsupported" | null>(null);
+  const notifPermission = notifPermOverride ?? initialNotifPerm;
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -64,6 +72,7 @@ export function RemindersSidebar({
 
   useEffect(() => {
     let shouldChime = false;
+    const dueToNotify: PatientReminderOccurrence[] = [];
     for (const occ of reminders) {
       const key = `${occ.reminder_id}:${occ.scheduled_for}`;
       const done =
@@ -75,11 +84,43 @@ export function RemindersSidebar({
         chimePlayedRef.current.add(key);
         shouldChime = true;
       }
+      if (
+        !done &&
+        occ.is_due &&
+        snoozeExp <= nowMs &&
+        notifPermission === "granted" &&
+        !notifSentRef.current.has(key)
+      ) {
+        notifSentRef.current.add(key);
+        dueToNotify.push(occ);
+      }
     }
     if (shouldChime) {
       playGentleChime();
     }
-  }, [reminders, snoozedUntil, nowMs]);
+    if (dueToNotify.length > 0 && typeof window !== "undefined" && "Notification" in window) {
+      for (const occ of dueToNotify) {
+        try {
+          new Notification(`FAMILIAR Reminder (${occ.time_of_day})`, {
+            body: occ.instruction ? `${occ.title} — ${occ.instruction}` : occ.title,
+            tag: `familiar-${occ.reminder_id}-${occ.scheduled_for}`,
+          });
+        } catch {
+          // Ignore environments blocking Notification constructor
+        }
+      }
+    }
+  }, [reminders, snoozedUntil, nowMs, notifPermission]);
+
+  async function requestBrowserNotifications() {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    try {
+      const res = await Notification.requestPermission();
+      setNotifPermOverride(res);
+    } catch {
+      // ignore
+    }
+  }
 
   function handleSnooze(occ: PatientReminderOccurrence) {
     const key = `${occ.reminder_id}:${occ.scheduled_for}`;
@@ -95,14 +136,30 @@ export function RemindersSidebar({
 
   return (
     <aside className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:sticky lg:top-6 space-y-4">
-      <div className="border-b border-slate-100 pb-3">
+      <div className="border-b border-slate-100 pb-3 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-slate-900">{copy.todayRemindersTitle}</h2>
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-            {reminders.length}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {notifPermission === "default" && (
+              <button
+                type="button"
+                onClick={() => void requestBrowserNotifications()}
+                className="rounded-full border border-teal-300 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 hover:bg-teal-100"
+              >
+                {lang === "hi" ? "अलर्ट चालू करें" : "Enable Alerts"}
+              </button>
+            )}
+            {notifPermission === "granted" && (
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                {lang === "hi" ? "अलर्ट चालू" : "Alerts On"}
+              </span>
+            )}
+            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+              {reminders.length}
+            </span>
+          </div>
         </div>
-        <p className="mt-0.5 text-xs text-slate-500">{copy.todayRemindersSub}</p>
+        <p className="text-xs text-slate-500">{copy.todayRemindersSub}</p>
       </div>
 
       {reminders.length === 0 ? (

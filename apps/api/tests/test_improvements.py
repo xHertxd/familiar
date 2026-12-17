@@ -242,3 +242,142 @@ def test_rate_limit_blocks_excessive_unlock_attempts(monkeypatch):
         ]
     _BUCKETS.clear()
     assert 429 in statuses
+
+
+def test_patient_blocked_from_caregiver_management_and_patient_delete():
+    patient_id = uuid4()
+    membership_id = uuid4()
+    app.dependency_overrides[get_auth_context] = lambda: AuthContext(
+        role="patient",
+        user_id=None,
+        patient_id=patient_id,
+    )
+    try:
+        with TestClient(app) as client:
+            assert client.get(f"/api/v1/caregiver/patients/{patient_id}/caregivers").status_code == 403
+            assert (
+                client.post(
+                    f"/api/v1/caregiver/patients/{patient_id}/caregivers",
+                    json={"email": "co@example.com"},
+                ).status_code
+                == 403
+            )
+            assert client.delete(f"/api/v1/caregiver/caregivers/{membership_id}").status_code == 403
+            assert client.delete(f"/api/v1/caregiver/patients/{patient_id}").status_code == 403
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_non_primary_caregiver_blocked_from_invite_and_delete(monkeypatch):
+    caregiver_id = uuid4()
+    patient_id = uuid4()
+    app.dependency_overrides[require_caregiver] = lambda: AuthContext(
+        role="caregiver",
+        user_id=caregiver_id,
+    )
+    monkeypatch.setattr(
+        "app.security.get_conn",
+        lambda: _ScriptedConn([_FakeResult(row={"role": "caregiver"}) for _ in range(4)]),
+    )
+    try:
+        with TestClient(app) as client:
+            res_invite = client.post(
+                f"/api/v1/caregiver/patients/{patient_id}/caregivers",
+                json={"email": "second@example.com"},
+            )
+            res_delete = client.delete(f"/api/v1/caregiver/patients/{patient_id}")
+        assert res_invite.status_code == 403
+        assert res_delete.status_code == 403
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_primary_caregiver_invite_and_delete_patient(monkeypatch):
+    primary_id = uuid4()
+    co_user_id = uuid4()
+    patient_id = uuid4()
+    membership_id = uuid4()
+    now = datetime.now(timezone.utc)
+
+    app.dependency_overrides[require_caregiver] = lambda: AuthContext(
+        role="caregiver",
+        user_id=primary_id,
+    )
+    monkeypatch.setattr(
+        "app.routers.caregiver.verify_caregiver_patient_access",
+        lambda ctx, pid, require_primary=False: None,
+    )
+    monkeypatch.setattr(
+        "app.routers.caregiver._list_supabase_users",
+        lambda: [{"id": str(co_user_id), "email": "helper@example.com"}],
+    )
+
+    invite_conn = _ScriptedConn(
+        [
+            _FakeResult(row=None),
+            _FakeResult(
+                row={
+                    "id": membership_id,
+                    "patient_id": patient_id,
+                    "user_id": co_user_id,
+                    "role": "caregiver",
+                    "status": "active",
+                    "created_at": now,
+                }
+            ),
+            _FakeResult(),
+        ]
+    )
+    monkeypatch.setattr("app.routers.caregiver.get_conn", lambda: invite_conn)
+    with TestClient(app) as client:
+        res_inv = client.post(
+            f"/api/v1/caregiver/patients/{patient_id}/caregivers",
+            json={"email": "helper@example.com", "role": "caregiver"},
+        )
+    assert res_inv.status_code == 201
+    assert res_inv.json()["caregiver"]["email"] == "helper@example.com"
+
+    deleted_paths = []
+    monkeypatch.setattr("app.routers.caregiver.storage_service.delete_object", deleted_paths.append)
+    del_conn = _ScriptedConn(
+        [
+            _FakeResult(rows=[{"storage_path": "patients/p/recordings/a.webm"}]),
+            _FakeResult(rows=[{"avatar_storage_path": "patients/p/avatars/b.jpg"}]),
+            _FakeResult(row={"id": patient_id}),
+        ]
+    )
+    monkeypatch.setattr("app.routers.caregiver.get_conn", lambda: del_conn)
+    try:
+        with TestClient(app) as client:
+            res_del = client.delete(f"/api/v1/caregiver/patients/{patient_id}")
+        assert res_del.status_code == 200
+        assert res_del.json()["ok"] is True
+        assert deleted_paths == ["patients/p/recordings/a.webm", "patients/p/avatars/b.jpg"]
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_caregiver_recover_validates_email_and_sends_reset(monkeypatch):
+    class _OkResp:
+        status_code = 200
+
+    class _FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, *args, **kwargs):
+            return _OkResp()
+
+    monkeypatch.setattr("app.routers.auth._require_supabase_auth_config", lambda: ("https://sb.local", "anon"))
+    monkeypatch.setattr("app.routers.auth.httpx.Client", _FakeClient)
+    with TestClient(app) as client:
+        assert client.post("/api/v1/auth/caregiver/recover", json={"email": "bad-email"}).status_code == 422
+        res = client.post("/api/v1/auth/caregiver/recover", json={"email": "caregiver@example.com"})
+        assert res.status_code == 200
+        assert res.json()["ok"] is True
