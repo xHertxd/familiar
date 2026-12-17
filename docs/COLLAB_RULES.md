@@ -56,8 +56,8 @@ Every human and AI agent **MUST** follow strict Git hygiene so work is never los
    - **Commit message convention:**
      - `feat(api): ...`, `feat(web): ...`, `fix(auth): ...`, `docs: ...`, `test: ...`, `chore: ...`
      - Example: `feat(api): add caregiver person_profiles CRUD and audit logging`
-4. **Update `docs/HANDOFF.md` before finishing your turn/session:**
-   - Mark completed items `[x]`, list any new `.env` vars or SQL migrations, clear/update the **Ownership Lock**, and state the exact next step—then include `docs/HANDOFF.md` in your commit and `git push`.
+4. **Update `docs/HANDOFF.md` (and `docs/BUILD_PLAN_24H.md` / `docs/PITCH_AND_QA.md` when features change) before finishing your turn/session:**
+   - Mark completed items `[x]` in `docs/HANDOFF.md` and `docs/BUILD_PLAN_24H.md`, keep `docs/PITCH_AND_QA.md` aligned with real implemented behavior, clear/update the **Ownership Lock**, and state the exact next step—then include doc updates in your commit and `git push`.
 5. **Never commit secrets or generated artifacts:**
    - Never commit `.env`, `.env.local`, `local_storage/`, `.venv/`, `node_modules/`, or `.next/`.
 

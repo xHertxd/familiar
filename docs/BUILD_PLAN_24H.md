@@ -8,13 +8,13 @@
 
 ## Hour-by-Hour Sprint Schedule
 
-### Block 1: Foundation & Schema (Hours 0–3)
-- [ ] Initialize monorepo (`apps/web` Next.js + Tailwind, `apps/api` FastAPI via `uv`).
-- [ ] Provision Supabase project (or Postgres DB) and execute `docs/SCHEMA.sql`.
-- [ ] Create private Supabase Storage bucket `familiar-media` (for recordings & optional avatars).
-- [ ] Implement FastAPI config, DB connection pool, `/health` endpoint, and structured logging.
-- [ ] Implement Caregiver signup/login + PIN setup + `patient_sessions` token issuance.
-- [ ] Implement RBAC dependency guards (`require_caregiver`, `require_patient_or_caregiver`) and verify patient tokens get `403` on caregiver routes.
+### Block 1: Foundation & Schema (Hours 0–3) — COMPLETE
+- [x] Initialize monorepo (`apps/web` Next.js + Tailwind, `apps/api` FastAPI via `uv`).
+- [x] Provision Supabase project (Postgres + Private Storage) and execute `docs/SCHEMA.sql` (14 tables).
+- [x] Create private Supabase Storage bucket `familiar-media` (for recordings & optional avatars).
+- [x] Implement FastAPI config, DB connection pool, `/health` endpoint, and structured logging.
+- [x] Implement Caregiver signup/login + PIN setup + `patient_sessions` token issuance.
+- [x] Implement RBAC dependency guards (`require_caregiver`, `require_patient_or_caregiver`) and verify patient tokens get `403` on caregiver routes.
 
 **Milestone 1:** Caregiver can sign in, create a patient session, and protected endpoints block patient tokens.
 
