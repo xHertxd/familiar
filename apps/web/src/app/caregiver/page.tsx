@@ -2,25 +2,99 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
-import { apiFetch, clearAllSessions, enterPatientSession, getCaregiverToken } from "@/lib/api";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { AuditPanel } from "@/components/caregiver/AuditPanel";
+import { PeoplePanel } from "@/components/caregiver/PeoplePanel";
+import {
+  ContactsPanel,
+  RemindersPanel,
+} from "@/components/caregiver/RemindersAndContactsPanel";
+import { VoicesPanel } from "@/components/caregiver/VoicesPanel";
+import {
+  apiFetch,
+  clearAllSessions,
+  enterPatientSession,
+  getCaregiverToken,
+  getPairedPatientId,
+} from "@/lib/api";
+import type {
+  AuditEventRow,
+  CaregiverPerson,
+  CaregiverReminder,
+  PatientRow,
+  RecordingItem,
+  ReminderEventRow,
+  TrustedContact,
+} from "@/lib/types";
 
-type PatientRow = {
-  id: string;
-  display_name: string;
-  timezone: string;
-  preferred_language: string;
-  role: string;
-  has_pin: boolean;
-};
+type TabId = "people" | "voices" | "reminders" | "contacts" | "audit";
 
 export default function CaregiverPage() {
   const router = useRouter();
   const [patients, setPatients] = useState<PatientRow[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
+  const [tab, setTab] = useState<TabId>("people");
+
+  // Add patient modal/inline form
+  const [showAddPatient, setShowAddPatient] = useState(false);
+  const [newPatientName, setNewPatientName] = useState("");
+  const [newPatientLang, setNewPatientLang] = useState<"en" | "hi">("en");
+
+  // Quick-unlock PIN
   const [pin, setPin] = useState("");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Patient-scoped data
+  const [people, setPeople] = useState<CaregiverPerson[]>([]);
+  const [recordings, setRecordings] = useState<RecordingItem[]>([]);
+  const [reminders, setReminders] = useState<CaregiverReminder[]>([]);
+  const [recentEvents, setRecentEvents] = useState<ReminderEventRow[]>([]);
+  const [contacts, setContacts] = useState<TrustedContact[]>([]);
+  const [auditEvents, setAuditEvents] = useState<AuditEventRow[]>([]);
+  const [telemetry, setTelemetry] = useState<{
+    total_attempts: number;
+    by_state: Record<string, number>;
+    avg_latency_ms: number;
+  } | null>(null);
+
+  const loadPatientData = useCallback(async (pid: string) => {
+    if (!pid) return;
+    try {
+      const [pplRes, recRes, remRes, conRes, audRes, telRes] = await Promise.all([
+        apiFetch<{ people: CaregiverPerson[] }>(`/caregiver/patients/${pid}/people`, {
+          authMode: "caregiver",
+        }),
+        apiFetch<{ recordings: RecordingItem[] }>(`/caregiver/patients/${pid}/recordings`, {
+          authMode: "caregiver",
+        }),
+        apiFetch<{ reminders: CaregiverReminder[]; recent_events: ReminderEventRow[] }>(
+          `/caregiver/patients/${pid}/reminders`,
+          { authMode: "caregiver" }
+        ),
+        apiFetch<{ contacts: TrustedContact[] }>(`/caregiver/patients/${pid}/contacts`, {
+          authMode: "caregiver",
+        }),
+        apiFetch<{ events: AuditEventRow[] }>(`/caregiver/patients/${pid}/audit`, {
+          authMode: "caregiver",
+        }),
+        apiFetch<{
+          total_attempts: number;
+          by_state: Record<string, number>;
+          avg_latency_ms: number;
+        }>(`/caregiver/patients/${pid}/telemetry/recognition`, { authMode: "caregiver" }),
+      ]);
+      setPeople(pplRes.people);
+      setRecordings(recRes.recordings);
+      setReminders(remRes.reminders);
+      setRecentEvents(remRes.recent_events);
+      setContacts(conRes.contacts);
+      setAuditEvents(audRes.events);
+      setTelemetry(telRes);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load patient records.");
+    }
+  }, []);
 
   useEffect(() => {
     if (!getCaregiverToken()) {
@@ -30,10 +104,42 @@ export default function CaregiverPage() {
     apiFetch<{ patients: PatientRow[] }>("/caregiver/patients", { authMode: "caregiver" })
       .then((res) => {
         setPatients(res.patients);
-        if (res.patients[0]) setSelectedId(res.patients[0].id);
+        const preferred = getPairedPatientId();
+        const found = res.patients.find((p) => p.id === preferred) || res.patients[0];
+        if (found) setSelectedId(found.id);
       })
       .catch((err: Error) => setError(err.message));
   }, [router]);
+
+  useEffect(() => {
+    if (selectedId) {
+      void loadPatientData(selectedId);
+    }
+  }, [selectedId, loadPatientData]);
+
+  async function handleAddPatient(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setStatusMsg(null);
+    try {
+      const res = await apiFetch<{ patient: PatientRow }>("/caregiver/patients", {
+        method: "POST",
+        authMode: "caregiver",
+        body: JSON.stringify({
+          display_name: newPatientName,
+          preferred_language: newPatientLang,
+        }),
+      });
+      const created = { ...res.patient, has_pin: false };
+      setPatients((prev) => [...prev, created]);
+      setSelectedId(created.id);
+      setNewPatientName("");
+      setShowAddPatient(false);
+      setStatusMsg(`Added patient profile "${created.display_name}".`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add patient.");
+    }
+  }
 
   async function handleSavePin(e: FormEvent) {
     e.preventDefault();
@@ -47,8 +153,12 @@ export default function CaregiverPage() {
         body: JSON.stringify({ patient_id: selectedId, pin }),
       });
       setPin("");
-      setStatusMsg("Quick-unlock PIN saved! You can now switch to Patient Mode and unlock with this PIN.");
-      setPatients((prev) => prev.map((p) => (p.id === selectedId ? { ...p, has_pin: true } : p)));
+      setStatusMsg(
+        "Quick-unlock PIN saved! You can now switch to Patient Mode and unlock with this PIN."
+      );
+      setPatients((prev) =>
+        prev.map((p) => (p.id === selectedId ? { ...p, has_pin: true } : p))
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save PIN.");
     }
@@ -80,8 +190,16 @@ export default function CaregiverPage() {
 
   const activePatient = patients.find((p) => p.id === selectedId);
 
+  const tabs: Array<{ id: TabId; label: string }> = [
+    { id: "people", label: `Trusted People (${people.length})` },
+    { id: "voices", label: `Familiar Voices (${recordings.length})` },
+    { id: "reminders", label: `Reminders (${reminders.length})` },
+    { id: "contacts", label: `Trusted Contacts (${contacts.length})` },
+    { id: "audit", label: "Audit Log" },
+  ];
+
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-6 py-8">
+    <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-6 py-8">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
@@ -91,7 +209,13 @@ export default function CaregiverPage() {
             {activePatient ? `Managing ${activePatient.display_name}` : "Caregiver Dashboard"}
           </h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/how-to-use"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
+          >
+            How to Use
+          </Link>
           <button
             type="button"
             onClick={handleSwitchToPatientMode}
@@ -111,44 +235,160 @@ export default function CaregiverPage() {
       </header>
 
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {statusMsg && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{statusMsg}</p>}
+      {statusMsg && (
+        <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{statusMsg}</p>
+      )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-        <h2 className="text-lg font-semibold text-slate-900">Quick-Unlock PIN (4–6 digits)</h2>
-        <p className="text-sm text-slate-600">
-          Set a PIN so you can unlock Caregiver Mode from Patient Mode without re-typing your email and password.
-          {activePatient?.has_pin ? " (PIN is currently configured.)" : " (Not configured yet.)"}
-        </p>
-        <form onSubmit={handleSavePin} className="flex flex-wrap items-center gap-3">
-          <input
-            type="password"
-            inputMode="numeric"
-            pattern="\d{4,6}"
-            required
-            placeholder="4-6 digit PIN"
-            value={pin}
-            onChange={(e) => setPin(e.target.value)}
-            className="w-44 rounded-lg border border-slate-300 px-3 py-2 text-base"
-          />
-          <button
-            type="submit"
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            Save PIN
-          </button>
-        </form>
+      {/* Patient selector + Add Patient + Quick-Unlock PIN */}
+      <section className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-slate-900">Patient Profiles</h2>
+            <button
+              type="button"
+              onClick={() => setShowAddPatient((v) => !v)}
+              className="rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+            >
+              {showAddPatient ? "Cancel" : "+ Add Patient"}
+            </button>
+          </div>
+
+          {patients.length > 0 ? (
+            <select
+              value={selectedId}
+              onChange={(e) => setSelectedId(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium"
+            >
+              {patients.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.display_name} ({p.preferred_language.toUpperCase()})
+                </option>
+              ))}
+            </select>
+          ) : (
+            <p className="text-sm text-slate-500">No patients yet. Click &ldquo;+ Add Patient&rdquo;.</p>
+          )}
+
+          {showAddPatient && (
+            <form onSubmit={handleAddPatient} className="space-y-3 border-t border-slate-100 pt-3">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  required
+                  placeholder="Patient display name"
+                  value={newPatientName}
+                  onChange={(e) => setNewPatientName(e.target.value)}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+                <select
+                  value={newPatientLang}
+                  onChange={(e) => setNewPatientLang(e.target.value as "en" | "hi")}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                >
+                  <option value="en">English</option>
+                  <option value="hi">Hindi</option>
+                </select>
+              </div>
+              <button
+                type="submit"
+                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              >
+                Create Patient Profile
+              </button>
+            </form>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+          <h2 className="text-base font-semibold text-slate-900">Quick-Unlock PIN (4–6 digits)</h2>
+          <p className="text-xs text-slate-600">
+            Unlock Caregiver Mode from the patient&apos;s device without re-typing email & password.
+            {activePatient?.has_pin ? " (Configured)" : " (Not configured yet)"}
+          </p>
+          <form onSubmit={handleSavePin} className="flex flex-wrap items-center gap-3">
+            <input
+              type="password"
+              inputMode="numeric"
+              pattern="\d{4,6}"
+              required
+              placeholder="4-6 digit PIN"
+              value={pin}
+              onChange={(e) => setPin(e.target.value)}
+              className="w-40 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+            <button
+              type="submit"
+              disabled={!selectedId}
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            >
+              Save PIN
+            </button>
+          </form>
+        </div>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h3 className="font-semibold text-slate-900">Trusted People & Face Enrolment</h3>
-          <p className="mt-1 text-sm text-slate-600">Coming in Block 2 & 3.</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h3 className="font-semibold text-slate-900">Familiar Voices & Reminders</h3>
-          <p className="mt-1 text-sm text-slate-600">Coming in Block 2.</p>
-        </div>
-      </section>
+      {/* Tabs */}
+      {selectedId && (
+        <>
+          <nav className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                  tab === t.id
+                    ? "bg-teal-600 text-white"
+                    : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </nav>
+
+          {tab === "people" && (
+            <PeoplePanel
+              patientId={selectedId}
+              people={people}
+              onRefresh={() => loadPatientData(selectedId)}
+              onError={(msg) => setError(msg || null)}
+              onNotice={(msg) => setStatusMsg(msg || null)}
+            />
+          )}
+          {tab === "voices" && (
+            <VoicesPanel
+              patientId={selectedId}
+              people={people}
+              recordings={recordings}
+              onRefresh={() => loadPatientData(selectedId)}
+              onError={(msg) => setError(msg || null)}
+              onNotice={(msg) => setStatusMsg(msg || null)}
+            />
+          )}
+          {tab === "reminders" && (
+            <RemindersPanel
+              patientId={selectedId}
+              patientTimezone={activePatient?.timezone || "Asia/Kolkata"}
+              reminders={reminders}
+              recentEvents={recentEvents}
+              onRefresh={() => loadPatientData(selectedId)}
+              onError={(msg) => setError(msg || null)}
+              onNotice={(msg) => setStatusMsg(msg || null)}
+            />
+          )}
+          {tab === "contacts" && (
+            <ContactsPanel
+              patientId={selectedId}
+              contacts={contacts}
+              onRefresh={() => loadPatientData(selectedId)}
+              onError={(msg) => setError(msg || null)}
+              onNotice={(msg) => setStatusMsg(msg || null)}
+            />
+          )}
+          {tab === "audit" && <AuditPanel events={auditEvents} telemetry={telemetry} />}
+        </>
+      )}
 
       <footer className="text-sm text-slate-500">
         <Link href="/" className="hover:underline">

@@ -1,38 +1,230 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { WhoIsThisScanner } from "@/components/patient/WhoIsThisScanner";
 import {
   apiFetch,
   getPairedPatientId,
   getPatientToken,
   setCaregiverSession,
 } from "@/lib/api";
+import {
+  getReminderOutbox,
+  loadPatientSnapshot,
+  queueReminderOutbox,
+  removeOutboxItem,
+  savePatientSnapshot,
+} from "@/lib/offline";
+import type {
+  PatientPerson,
+  PatientReminderOccurrence,
+  RecordingItem,
+  TrustedContact,
+  VoiceCommandResponse,
+} from "@/lib/types";
 
 type PatientProfileResponse = {
   patient: { id: string; display_name: string; preferred_language: string };
-  primary_contact: { name: string; relationship: string; phone_number: string } | null;
+  primary_contact: TrustedContact | null;
   mode: string;
 };
 
+type PatientSection = "home" | "people" | "voices" | "reminders";
+
+function makeUuid(): string {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 export default function PatientHomePage() {
   const router = useRouter();
+  const [section, setSection] = useState<PatientSection>("home");
+  const [isOnline, setIsOnline] = useState(true);
+
   const [profile, setProfile] = useState<PatientProfileResponse | null>(null);
+  const [people, setPeople] = useState<PatientPerson[]>([]);
+  const [recordings, setRecordings] = useState<RecordingItem[]>([]);
+  const [reminders, setReminders] = useState<PatientReminderOccurrence[]>([]);
+  const [nextDue, setNextDue] = useState<PatientReminderOccurrence | null>(null);
+
+  // Caregiver PIN unlock modal
   const [showUnlock, setShowUnlock] = useState(false);
   const [pin, setPin] = useState("");
   const [unlockError, setUnlockError] = useState<string | null>(null);
 
+  // Audio playback
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [playingTitle, setPlayingTitle] = useState<string | null>(null);
+  const [volume, setVolume] = useState(0.9);
+
+  // Browser TTS
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  // Voice assistant
+  const [voiceInput, setVoiceInput] = useState("");
+  const [voiceReply, setVoiceReply] = useState<string | null>(null);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const voiceRecorderRef = useRef<MediaRecorder | null>(null);
+  const voiceChunksRef = useRef<BlobPart[]>([]);
+
+  // Help confirmation modal
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpConfirmedContact, setHelpConfirmedContact] = useState<TrustedContact | null>(null);
+  const [helpStatusMsg, setHelpStatusMsg] = useState<string | null>(null);
+
+  const speakText = useCallback(
+    (text: string) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window) || !text.trim()) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.92;
+      utter.lang = profile?.patient.preferred_language === "hi" ? "hi-IN" : "en-US";
+      utter.onstart = () => setIsSpeaking(true);
+      utter.onend = () => setIsSpeaking(false);
+      utter.onerror = () => setIsSpeaking(false);
+      window.speechSynthesis.speak(utter);
+    },
+    [profile?.patient.preferred_language]
+  );
+
+  function stopSpeaking() {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+  }
+
+  function playRecording(recId: string, title: string, url: string | null) {
+    if (!url) return;
+    stopSpeaking();
+    if (!audioRef.current) {
+      audioRef.current = new Audio();
+      audioRef.current.onended = () => {
+        setPlayingId(null);
+        setPlayingTitle(null);
+      };
+    }
+    audioRef.current.pause();
+    audioRef.current.src = url;
+    audioRef.current.volume = volume;
+    void audioRef.current.play();
+    setPlayingId(recId);
+    setPlayingTitle(title);
+  }
+
+  function stopRecordingAudio() {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    setPlayingId(null);
+    setPlayingTitle(null);
+  }
+
+  const flushOfflineOutbox = useCallback(async () => {
+    const outbox = await getReminderOutbox();
+    for (const item of outbox) {
+      try {
+        await apiFetch(`/patient/reminders/${item.reminderId}/events`, {
+          method: "POST",
+          authMode: "patient",
+          body: JSON.stringify({
+            scheduled_for: item.scheduledFor,
+            event_type: item.eventType,
+            client_event_id: item.clientEventId,
+          }),
+        });
+        await removeOutboxItem(item.clientEventId);
+      } catch {
+        break;
+      }
+    }
+  }, []);
+
+  const refreshPatientData = useCallback(async () => {
+    const pairedId = getPairedPatientId();
+    try {
+      await flushOfflineOutbox();
+      const [profRes, pplRes, recRes, remRes] = await Promise.all([
+        apiFetch<PatientProfileResponse>("/patient/profile", { authMode: "patient" }),
+        apiFetch<{ people: PatientPerson[] }>("/patient/people", { authMode: "patient" }),
+        apiFetch<{ recordings: RecordingItem[] }>("/patient/recordings", { authMode: "patient" }),
+        apiFetch<{ today: PatientReminderOccurrence[]; next_due: PatientReminderOccurrence | null }>(
+          "/patient/reminders",
+          { authMode: "patient" }
+        ),
+      ]);
+      setProfile(profRes);
+      setPeople(pplRes.people);
+      setRecordings(recRes.recordings);
+      setReminders(remRes.today);
+      setNextDue(remRes.next_due);
+
+      await savePatientSnapshot({
+        patientId: profRes.patient.id,
+        patientName: profRes.patient.display_name,
+        preferredLanguage: profRes.patient.preferred_language,
+        primaryContact: profRes.primary_contact,
+        people: pplRes.people,
+        recordings: recRes.recordings,
+        reminders: remRes.today,
+        nextDue: remRes.next_due,
+        updatedAt: new Date().toISOString(),
+      });
+    } catch {
+      if (pairedId) {
+        const cached = await loadPatientSnapshot(pairedId);
+        if (cached) {
+          setProfile({
+            patient: {
+              id: cached.patientId,
+              display_name: cached.patientName,
+              preferred_language: cached.preferredLanguage,
+            },
+            primary_contact: cached.primaryContact,
+            mode: "patient",
+          });
+          setPeople(cached.people);
+          setRecordings(cached.recordings);
+          setReminders(cached.reminders);
+          setNextDue(cached.nextDue);
+        }
+      }
+    }
+  }, [flushOfflineOutbox]);
+
   useEffect(() => {
     if (!getPatientToken()) {
-      router.replace("/");
+      router.replace("/login?mode=patient");
       return;
     }
-    apiFetch<PatientProfileResponse>("/patient/profile", { authMode: "patient" })
-      .then(setProfile)
-      .catch(() => {
-        // Offline or expired session fallback
-      });
-  }, [router]);
+    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+    const onOnline = () => {
+      setIsOnline(true);
+      void refreshPatientData();
+    };
+    const onOffline = () => setIsOnline(false);
+
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    void refreshPatientData();
+
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      stopSpeaking();
+    };
+  }, [router, refreshPatientData]);
 
   async function handleUnlock(e: FormEvent) {
     e.preventDefault();
@@ -54,23 +246,221 @@ export default function PatientHomePage() {
     }
   }
 
+  async function handleReminderAction(
+    rem: PatientReminderOccurrence,
+    eventType: "acknowledged" | "dismissed"
+  ) {
+    const clientEventId = makeUuid();
+    setReminders((prev) =>
+      prev.map((item) =>
+        item.reminder_id === rem.reminder_id && item.scheduled_for === rem.scheduled_for
+          ? { ...item, status: eventType, is_due: false }
+          : item
+      )
+    );
+    if (nextDue?.reminder_id === rem.reminder_id) {
+      setNextDue(null);
+    }
+
+    try {
+      await apiFetch(`/patient/reminders/${rem.reminder_id}/events`, {
+        method: "POST",
+        authMode: "patient",
+        body: JSON.stringify({
+          scheduled_for: rem.scheduled_for,
+          event_type: eventType,
+          client_event_id: clientEventId,
+        }),
+      });
+      await refreshPatientData();
+    } catch {
+      await queueReminderOutbox({
+        clientEventId,
+        reminderId: rem.reminder_id,
+        scheduledFor: rem.scheduled_for,
+        eventType,
+        queuedAt: new Date().toISOString(),
+      });
+    }
+  }
+
+  async function openHelpFlow(trigger: "button" | "voice") {
+    setHelpOpen(true);
+    setHelpConfirmedContact(null);
+    setHelpStatusMsg(null);
+    try {
+      await apiFetch("/patient/help-request", {
+        method: "POST",
+        authMode: "patient",
+        body: JSON.stringify({
+          trigger_source: trigger,
+          status: "initiated",
+          client_event_id: makeUuid(),
+        }),
+      });
+    } catch {
+      // Offline fallback still shows cached primary contact
+    }
+  }
+
+  async function confirmHelpFlow() {
+    try {
+      const res = await apiFetch<{ primary_contact: TrustedContact | null }>(
+        "/patient/help-request",
+        {
+          method: "POST",
+          authMode: "patient",
+          body: JSON.stringify({
+            trigger_source: "button",
+            status: "confirmed",
+            client_event_id: makeUuid(),
+          }),
+        }
+      );
+      setHelpConfirmedContact(res.primary_contact || profile?.primary_contact || null);
+      setHelpStatusMsg("Confirmed. Tap the phone button below to call.");
+    } catch {
+      setHelpConfirmedContact(profile?.primary_contact || null);
+      setHelpStatusMsg("Offline — using saved contact details.");
+    }
+  }
+
+  async function cancelHelpFlow() {
+    setHelpOpen(false);
+    try {
+      await apiFetch("/patient/help-request", {
+        method: "POST",
+        authMode: "patient",
+        body: JSON.stringify({
+          trigger_source: "button",
+          status: "cancelled",
+          client_event_id: makeUuid(),
+        }),
+      });
+    } catch {
+      // ignore
+    }
+  }
+
+  async function runVoiceCommand(formData: FormData) {
+    setVoiceBusy(true);
+    setVoiceReply(null);
+    try {
+      const res = await apiFetch<VoiceCommandResponse>("/patient/voice", {
+        method: "POST",
+        authMode: "patient",
+        body: formData,
+      });
+      setVoiceReply(res.speech_text);
+      speakText(res.speech_text);
+
+      if (res.intent === "PLAY_RECORDING" && res.action.playback_url) {
+        playRecording(
+          res.action.recording_id || "voice",
+          res.action.title || "Family message",
+          res.action.playback_url
+        );
+        setSection("voices");
+      } else if (res.intent === "GET_NEXT_REMINDER" || res.intent === "GET_TODAY_ROUTINE") {
+        setSection("reminders");
+      } else if (res.intent === "IDENTIFY_PERSON") {
+        setSection("people");
+      } else if (res.intent === "REQUEST_HELP") {
+        await openHelpFlow("voice");
+      }
+    } catch (err) {
+      setVoiceReply(
+        err instanceof Error ? err.message : "Voice assistant needs an internet connection."
+      );
+    } finally {
+      setVoiceBusy(false);
+    }
+  }
+
+  async function handleTextVoiceSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!voiceInput.trim()) return;
+    const form = new FormData();
+    form.append("text", voiceInput.trim());
+    form.append("input_mode", "text");
+    setVoiceInput("");
+    await runVoiceCommand(form);
+  }
+
+  async function toggleMicCommand() {
+    if (isListening) {
+      voiceRecorderRef.current?.stop();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      voiceChunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) voiceChunksRef.current.push(e.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setIsListening(false);
+        const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        const form = new FormData();
+        form.append("audio", blob, "command.webm");
+        form.append("input_mode", "voice");
+        form.append("language", profile?.patient.preferred_language || "en");
+        await runVoiceCommand(form);
+      };
+      recorder.start();
+      voiceRecorderRef.current = recorder;
+      setIsListening(true);
+      setTimeout(() => {
+        if (recorder.state === "recording") recorder.stop();
+      }, 9000);
+    } catch {
+      setVoiceReply("Microphone unavailable. You can type or tap a quick question below.");
+    }
+  }
+
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-8">
-      <header className="flex items-center justify-between">
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-teal-700">FAMILIAR</p>
           <h1 className="text-3xl font-bold text-slate-900">
             Hello{profile ? `, ${profile.patient.display_name}` : ""}
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowUnlock((v) => !v)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100"
-        >
-          Caregiver Unlock
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isSpeaking && (
+            <button
+              type="button"
+              onClick={stopSpeaking}
+              className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-rose-700"
+            >
+              Stop Speaking
+            </button>
+          )}
+          <Link
+            href="/how-to-use"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            How to Use
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowUnlock((v) => !v)}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            Caregiver Unlock
+          </button>
+        </div>
       </header>
+
+      {!isOnline && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950">
+          Offline mode — saved people, voices, and reminders still work. Reminder confirmations will
+          sync automatically when internet returns.
+        </div>
+      )}
 
       {showUnlock && (
         <form
@@ -78,7 +468,7 @@ export default function PatientHomePage() {
           className="rounded-xl border border-slate-300 bg-white p-4 shadow-sm space-y-3"
         >
           <p className="text-sm font-semibold text-slate-800">Enter Caregiver PIN</p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <input
               type="password"
               inputMode="numeric"
@@ -107,37 +497,435 @@ export default function PatientHomePage() {
         </form>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border-2 border-teal-600 bg-teal-600 p-6 text-white">
-          <h2 className="text-2xl font-bold">Who is this?</h2>
-          <p className="mt-2 text-base text-teal-50">
-            Point the camera to see a familiar name and relationship. (Block 3 & 4)
-          </p>
+      {/* Next due reminder banner */}
+      {nextDue && (
+        <section className="rounded-2xl border-2 border-teal-500 bg-teal-50 p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-teal-800">
+              {nextDue.is_due ? "Reminder Due Now" : `Next Reminder • ${nextDue.time_of_day}`}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                speakText(
+                  `${nextDue.title} at ${nextDue.time_of_day}. ${nextDue.instruction || ""}`
+                )
+              }
+              className="text-xs font-semibold text-teal-800 underline"
+            >
+              Read Aloud
+            </button>
+          </div>
+          <h2 className="text-2xl font-bold text-slate-900">
+            {nextDue.title} ({nextDue.time_of_day})
+          </h2>
+          {nextDue.instruction && <p className="text-base text-slate-700">{nextDue.instruction}</p>}
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => handleReminderAction(nextDue, "acknowledged")}
+              className="rounded-xl bg-teal-600 px-5 py-2.5 text-base font-bold text-white hover:bg-teal-700"
+            >
+              Got it
+            </button>
+            <button
+              type="button"
+              onClick={() => handleReminderAction(nextDue, "dismissed")}
+              className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-base font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Dismiss
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Voice / Text Assistant */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={!isOnline || voiceBusy}
+            onClick={toggleMicCommand}
+            className={`rounded-xl px-4 py-2.5 text-sm font-bold text-white transition disabled:opacity-50 ${
+              isListening ? "bg-rose-600" : "bg-teal-600 hover:bg-teal-700"
+            }`}
+          >
+            {isListening ? "Stop Listening" : "Speak (Voice Help)"}
+          </button>
+          <form onSubmit={handleTextVoiceSubmit} className="flex flex-1 gap-2 min-w-[200px]">
+            <input
+              type="text"
+              placeholder="Ask e.g. 'What is my next reminder?'"
+              value={voiceInput}
+              onChange={(e) => setVoiceInput(e.target.value)}
+              className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-base"
+            />
+            <button
+              type="submit"
+              disabled={!isOnline || voiceBusy}
+              className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              Ask
+            </button>
+          </form>
         </div>
 
-        <div className="rounded-2xl border-2 border-slate-200 bg-white p-6">
-          <h2 className="text-2xl font-bold text-slate-900">Familiar Voices</h2>
-          <p className="mt-2 text-base text-slate-600">
-            Listen to recorded messages from family. (Block 4)
-          </p>
+        <div className="flex flex-wrap gap-2">
+          {[
+            "What is my next reminder?",
+            "Play a family message",
+            "Show today's routine",
+          ].map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              disabled={!isOnline || voiceBusy}
+              onClick={() => {
+                const f = new FormData();
+                f.append("text", chip);
+                f.append("input_mode", "quick_tap");
+                void runVoiceCommand(f);
+              }}
+              className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+            >
+              {chip}
+            </button>
+          ))}
         </div>
 
-        <div className="rounded-2xl border-2 border-slate-200 bg-white p-6">
-          <h2 className="text-2xl font-bold text-slate-900">My Reminders</h2>
-          <p className="mt-2 text-base text-slate-600">
-            See today&apos;s gentle routine reminders. (Block 4)
-          </p>
-        </div>
-
-        <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-6">
-          <h2 className="text-2xl font-bold text-amber-950">I Need Help</h2>
-          <p className="mt-2 text-base text-amber-900">
-            {profile?.primary_contact
-              ? `Contact ${profile.primary_contact.name} (${profile.primary_contact.relationship})`
-              : "Contact your caregiver (configured in Caregiver Portal)."}
-          </p>
-        </div>
+        {voiceReply && (
+          <div className="rounded-xl bg-teal-50 p-3 text-base font-medium text-teal-950">
+            {voiceReply}
+          </div>
+        )}
       </section>
+
+      {/* Active audio bar */}
+      {playingId && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-300 bg-white p-4 shadow-sm">
+          <div>
+            <p className="text-xs font-bold uppercase text-teal-700">Recorded voice message</p>
+            <p className="font-semibold text-slate-900">{playingTitle}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <input
+              type="range"
+              min="0.2"
+              max="1"
+              step="0.1"
+              value={volume}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setVolume(v);
+                if (audioRef.current) audioRef.current.volume = v;
+              }}
+              aria-label="Volume"
+            />
+            <button
+              type="button"
+              onClick={stopRecordingAudio}
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold text-white"
+            >
+              Stop Audio
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Navigation between Patient Home and detail views */}
+      {section !== "home" && (
+        <div>
+          <button
+            type="button"
+            onClick={() => setSection("home")}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100"
+          >
+            ← Back to Patient Home
+          </button>
+        </div>
+      )}
+
+      {section === "home" && (
+        <section className="grid gap-4 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setSection("people")}
+            className="rounded-2xl border-2 border-teal-600 bg-teal-600 p-6 text-left text-white shadow-sm hover:bg-teal-700"
+          >
+            <h2 className="text-2xl font-bold">Who is this?</h2>
+            <p className="mt-2 text-base text-teal-50">
+              Scan a face or browse Trusted People ({people.length} saved).
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSection("voices")}
+            className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-left hover:border-teal-400"
+          >
+            <h2 className="text-2xl font-bold text-slate-900">Familiar Voices</h2>
+            <p className="mt-2 text-base text-slate-600">
+              Listen to recorded messages from family ({recordings.length} saved).
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSection("reminders")}
+            className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-left hover:border-teal-400"
+          >
+            <h2 className="text-2xl font-bold text-slate-900">My Reminders</h2>
+            <p className="mt-2 text-base text-slate-600">
+              See today&apos;s gentle routine ({reminders.length} today).
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void openHelpFlow("button")}
+            className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-6 text-left hover:bg-amber-100"
+          >
+            <h2 className="text-2xl font-bold text-amber-950">I Need Help</h2>
+            <p className="mt-2 text-base text-amber-900">
+              {profile?.primary_contact
+                ? `Reach ${profile.primary_contact.name} (${profile.primary_contact.relationship})`
+                : "Reach your trusted caregiver contact."}
+            </p>
+          </button>
+        </section>
+      )}
+
+      {section === "people" && (
+        <div className="space-y-6">
+          <WhoIsThisScanner
+            isOnline={isOnline}
+            onSpeak={speakText}
+            onPlayRecording={playRecording}
+          />
+          <section className="space-y-4">
+            <h2 className="text-2xl font-bold text-slate-900">Trusted People</h2>
+          {people.length === 0 ? (
+            <p className="rounded-2xl border border-slate-200 bg-white p-6 text-base text-slate-600">
+              No trusted people have been added by your caregiver yet.
+            </p>
+          ) : (
+            <div className="grid gap-4">
+              {people.map((p) => {
+                const summary = `This is ${p.display_name}, your ${p.relationship.toLowerCase()}. ${
+                  p.introduction || ""
+                } ${p.conversation_prompt || ""}`;
+                return (
+                  <div
+                    key={p.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <h3 className="text-2xl font-bold text-slate-900">{p.display_name}</h3>
+                        <p className="text-base font-medium text-teal-700">{p.relationship}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => speakText(summary)}
+                        className="rounded-xl border border-teal-300 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-100"
+                      >
+                        Read Aloud
+                      </button>
+                    </div>
+                    {p.introduction && <p className="text-lg text-slate-800">{p.introduction}</p>}
+                    {p.conversation_prompt && (
+                      <p className="text-base text-slate-600">{p.conversation_prompt}</p>
+                    )}
+                    {p.recordings.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {p.recordings.map((rec) => (
+                          <button
+                            key={rec.id}
+                            type="button"
+                            onClick={() => playRecording(rec.id, rec.title, rec.playback_url)}
+                            className="rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+                          >
+                            Play Recorded Message: {rec.title}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+        </div>
+      )}
+
+      {section === "voices" && (
+        <section className="space-y-4">
+          <h2 className="text-2xl font-bold text-slate-900">Familiar Voices</h2>
+          {recordings.length === 0 ? (
+            <p className="rounded-2xl border border-slate-200 bg-white p-6 text-base text-slate-600">
+              No family voice recordings are saved yet.
+            </p>
+          ) : (
+            <div className="grid gap-4">
+              {recordings.map((rec) => {
+                const active = playingId === rec.id;
+                return (
+                  <div
+                    key={rec.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-5 flex flex-wrap items-center justify-between gap-4"
+                  >
+                    <div>
+                      <span className="inline-block rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-800">
+                        {rec.label || "Recorded voice message"}
+                      </span>
+                      <h3 className="mt-1 text-xl font-bold text-slate-900">{rec.title}</h3>
+                      {rec.person_name && (
+                        <p className="text-sm text-slate-600">
+                          From {rec.person_name}
+                          {rec.person_relationship ? ` (${rec.person_relationship})` : ""}
+                        </p>
+                      )}
+                    </div>
+                    {active ? (
+                      <button
+                        type="button"
+                        onClick={stopRecordingAudio}
+                        className="rounded-xl bg-slate-900 px-5 py-3 text-base font-bold text-white"
+                      >
+                        Stop
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => playRecording(rec.id, rec.title, rec.playback_url)}
+                        className="rounded-xl bg-teal-600 px-5 py-3 text-base font-bold text-white hover:bg-teal-700"
+                      >
+                        Play Message
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {section === "reminders" && (
+        <section className="space-y-4">
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">Today&apos;s Reminders</h2>
+            <p className="text-xs text-slate-500">
+              Tapping &ldquo;Got it&rdquo; confirms you saw the reminder—it does not verify
+              medication intake.
+            </p>
+          </div>
+          {reminders.length === 0 ? (
+            <p className="rounded-2xl border border-slate-200 bg-white p-6 text-base text-slate-600">
+              No reminders scheduled for today.
+            </p>
+          ) : (
+            <div className="grid gap-4">
+              {reminders.map((r) => (
+                <div
+                  key={`${r.reminder_id}-${r.scheduled_for}`}
+                  className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xl font-bold text-slate-900">
+                      {r.time_of_day} — {r.title}
+                    </h3>
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                      {r.status}
+                    </span>
+                  </div>
+                  {r.instruction && <p className="text-base text-slate-700">{r.instruction}</p>}
+                  {(r.status === "scheduled" || r.status === "sent") && (
+                    <div className="flex flex-wrap gap-3">
+                      <button
+                        type="button"
+                        onClick={() => handleReminderAction(r, "acknowledged")}
+                        className="rounded-xl bg-teal-600 px-5 py-2.5 text-base font-bold text-white hover:bg-teal-700"
+                      >
+                        Got it
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleReminderAction(r, "dismissed")}
+                        className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-base font-semibold text-slate-700 hover:bg-slate-100"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Explicit Help Confirmation Modal */}
+      {helpOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
+            <h2 className="text-2xl font-bold text-slate-900">Need to Reach Someone?</h2>
+            <p className="text-base text-slate-700">
+              {profile?.primary_contact
+                ? `Would you like to contact ${profile.primary_contact.name} (${profile.primary_contact.relationship})?`
+                : "No trusted contact has been configured by your caregiver yet."}
+            </p>
+            <p className="text-xs text-slate-500">
+              FAMILIAR is not an emergency service. For urgent medical emergencies, use local
+              emergency services.
+            </p>
+
+            {helpStatusMsg && (
+              <p className="rounded-lg bg-teal-50 p-3 text-sm font-medium text-teal-900">
+                {helpStatusMsg}
+              </p>
+            )}
+
+            {helpConfirmedContact ? (
+              <div className="space-y-3">
+                <a
+                  href={`tel:${helpConfirmedContact.phone_number}`}
+                  className="block w-full rounded-xl bg-teal-600 px-4 py-3 text-center text-lg font-bold text-white hover:bg-teal-700"
+                >
+                  Call {helpConfirmedContact.name}: {helpConfirmedContact.phone_number}
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setHelpOpen(false)}
+                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-base font-semibold text-slate-700"
+                >
+                  Close
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-3">
+                {profile?.primary_contact && (
+                  <button
+                    type="button"
+                    onClick={confirmHelpFlow}
+                    className="flex-1 rounded-xl bg-amber-600 px-4 py-3 text-base font-bold text-white hover:bg-amber-700"
+                  >
+                    Yes, Show Phone Number
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={cancelHelpFlow}
+                  className="flex-1 rounded-xl border border-slate-300 px-4 py-3 text-base font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }
