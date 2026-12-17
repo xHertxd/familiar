@@ -1,0 +1,93 @@
+# FAMILIAR — 24-Hour Hackathon Build Plan
+
+**Goal:** Deliver a reliable, end-to-end functioning responsive web app matching every item in `PRD.md` §15 (Definition of Done) and §16 (Demo Script) within 24 hours.
+
+**Environment Note:** Windows host with `node`, `npm`, `python 3.13`, `uv` (use `uv venv --python 3.11` for FastAPI/InsightFace compatibility), and no Docker. Recommended setup: **Supabase Free Tier** (Postgres + Private Storage) + **local FastAPI & Next.js** during build.
+
+---
+
+## Hour-by-Hour Sprint Schedule
+
+### Block 1: Foundation & Schema (Hours 0–3)
+- [ ] Initialize monorepo (`apps/web` Next.js + Tailwind, `apps/api` FastAPI via `uv`).
+- [ ] Provision Supabase project (or Postgres DB) and execute `docs/SCHEMA.sql`.
+- [ ] Create private Supabase Storage bucket `familiar-media` (for recordings & optional avatars).
+- [ ] Implement FastAPI config, DB connection pool, `/health` endpoint, and structured logging.
+- [ ] Implement Caregiver signup/login + PIN setup + `patient_sessions` token issuance.
+- [ ] Implement RBAC dependency guards (`require_caregiver`, `require_patient_or_caregiver`) and verify patient tokens get `403` on caregiver routes.
+
+**Milestone 1:** Caregiver can sign in, create a patient session, and protected endpoints block patient tokens.
+
+---
+
+### Block 2: Caregiver Core CRUD & Storage (Hours 3–7)
+- [ ] Build Caregiver APIs:
+  - `person_profiles` CRUD (including `private_notes` & `phonetic_aliases`).
+  - `recordings` upload (stream to private storage) + signed URL playback + delete.
+  - `reminders` CRUD + timezone/recurrence handling.
+  - `trusted_contacts` CRUD.
+  - `audit_events` automatic logging on every caregiver mutation.
+- [ ] Build Caregiver Portal UI (`/caregiver/*`):
+  - Sign-in + Quick PIN / WebAuthn setup.
+  - People list + Add/Edit/Deactivate form + "Patient View Preview".
+  - Voice recorder/uploader widget in browser.
+  - Reminders manager + Trusted Contacts manager + Audit log viewer.
+
+**Milestone 2:** Caregiver can configure Rahul, upload a recording, create a reminder, and see audit logs.
+
+---
+
+### Block 3: Face Recognition Pipeline (Hours 7–11)
+- [ ] Install `insightface` + `onnxruntime` + `opencv-python-headless` + `numpy` in `apps/api`.
+- [ ] Implement `face_service`:
+  - Quality checks (face count, box size, brightness, blur).
+  - Embedding extraction (`buffalo_sc` or `buffalo_l`).
+  - 3-state cosine matcher (`MATCH` / `UNKNOWN` / `UNCERTAIN`) + `NO_FACE` / `POOR_QUALITY`.
+  - Telemetry logging to `recognition_attempts`.
+- [ ] Wire `POST /caregiver/people/{id}/enrolment` and `POST /patient/recognition`.
+- [ ] Wire Caregiver Enrolment UI (upload photos or snap from webcam) + live threshold test with consenting team members (known, unknown, poor light).
+
+**Milestone 3:** Enrolled demo volunteer matches reliably; unknown volunteers consistently return `UNKNOWN`/`UNCERTAIN`.
+
+---
+
+### Block 4: Patient Experience & Quick Unlock (Hours 11–16)
+- [ ] Build Patient Mode UI (`/patient/*`) with large, calm, high-contrast touch targets:
+  - Patient Home (4 clear cards + Help button).
+  - **Who is this?** camera screen (single-frame capture, never continuous upload; clear result card or neutral "Not sure" card + optional Play Recording button).
+  - **Familiar Voices** player (explicitly labelled *"Recorded message"*, instant Play/Pause/Stop/Volume).
+  - **My Reminders** screen + due-reminder banner with **"Got it"** (`acknowledged`) and **"Dismiss"** (`dismissed`).
+  - **I Need Help** flow with explicit confirmation modal before calling/showing contact.
+- [ ] Build **"Switch to Patient Mode"** & **"Caregiver Unlock"** (PIN + WebAuthn biometrics) flow.
+
+**Milestone 4:** Complete Demo Script (PRD §16) works end-to-end visually without developer shortcuts.
+
+---
+
+### Block 5: Voice Assistant & Offline PWA Layer (Hours 16–20)
+- [ ] Implement `POST /patient/voice` using Groq Whisper STT (with text/tap fallback).
+- [ ] Implement 6-intent deterministic + fuzzy matcher (`phonetic_aliases` for Hindi/English names) + `voice_interactions` logging.
+- [ ] Add browser `window.speechSynthesis` TTS with always-visible **Stop Speaking** button.
+- [ ] Add PWA manifest, Service Worker caching for approved profiles & voice audio, and IndexedDB outbox for offline reminder acknowledgements + Offline status banner.
+
+**Milestone 5:** Voice commands work in English/Hindi; turning off Wi-Fi still allows viewing saved people, playing cached voices, and acknowledging reminders.
+
+---
+
+### Block 6: Hardening, Tests & Demo Rehearsal (Hours 20–24)
+- [ ] Write & run pytest integration suite:
+  - Patient token blocked (`403`) on all `/caregiver/*` endpoints.
+  - Deactivated profile never matches or appears in `/patient/people`.
+  - `private_notes` absent from all `/patient/*` payloads.
+  - Reminder `acknowledged` event does not imply medication taken & handles duplicate `client_event_id`.
+- [ ] Tune `T_MATCH` / `T_MARGIN` using logged `recognition_attempts` on demo lighting.
+- [ ] Verify clean-account walkthrough matching PRD §16 step-by-step.
+- [ ] Freeze features; prepare deployment (Vercel + Hugging Face Spaces / tunnel) for live demo.
+
+---
+
+## Non-Negotiable Cut Line (If Behind Schedule at Hour 18)
+If running tight on time:
+1. Keep **PIN unlock** rock-solid; treat **WebAuthn biometrics** as a bonus if not already finished.
+2. Keep **PWA IndexedDB cache + offline banner** working for profiles & reminders; skip background audio pre-fetching if buggy.
+3. Keep **Tap-based UI + Text command box + 6-intent backend** rock-solid; never let flaky STT break the demo.
