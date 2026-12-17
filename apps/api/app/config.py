@@ -28,7 +28,7 @@ class Settings(BaseSettings):
 
     groq_api_key: str = ""
     groq_stt_model: str = "whisper-large-v3-turbo"
-    groq_llm_model: str = "llama-3.1-8b-instant"
+    groq_llm_model: str = "openai/gpt-oss-20b"
 
     face_model_name: str = "buffalo_sc"
     face_match_threshold: float = 0.45

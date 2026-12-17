@@ -124,7 +124,7 @@ Given active embeddings for `patient_id` matching current `model_version`:
 
 - **Speech AI (STT):** Push-to-talk audio clip (max 10s WebM/WAV) → Groq `whisper-large-v3-turbo` (supports English, Hindi, and Hinglish), with typed/tap fallback.
 - **Language AI (Grounded LLM + Rule Fallback):**
-  - A fast constrained LLM (Groq `llama-3.1-8b-instant` / `llama-3.3-70b-versatile`) performs two strictly bounded tasks:
+  - A fast constrained LLM (Groq `openai/gpt-oss-20b`) performs two strictly bounded tasks:
     1. **Intent & entity extraction** into the 6 PRD intents (`IDENTIFY_PERSON`, `PLAY_RECORDING`, `GET_NEXT_REMINDER`, `GET_TODAY_ROUTINE`, `REQUEST_HELP`, `UNKNOWN_INTENT`).
     2. **Fact-grounded response phrasing** using *only* records returned by FastAPI (never inventing memories, relationships, or medical instructions).
   - **Deterministic fallback:** If offline, unconfigured, or LLM fails, FastAPI falls back automatically to keyword/fuzzy matching (`phonetic_aliases`) and plain safe templates.
