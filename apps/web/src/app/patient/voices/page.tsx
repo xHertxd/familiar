@@ -1,5 +1,12 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 export default function PatientVoicesAlias() {
-  redirect("/patient?section=voices");
+  const router = useRouter();
+  useEffect(() => {
+    router.replace("/patient?section=voices");
+  }, [router]);
+  return null;
 }
