@@ -1,6 +1,9 @@
 {
   "name": "familiar",
   "compatibility_date": "2026-12-17",
+  "build": {
+    "command": "npm --prefix apps/web install --no-audit --no-fund && npm --prefix apps/web run build"
+  },
   "observability": {
     "enabled": true,
     "traces": {
