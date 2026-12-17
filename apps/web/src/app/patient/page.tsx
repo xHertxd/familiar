@@ -6,11 +6,14 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { RemindersSidebar } from "@/components/patient/RemindersSidebar";
 import { WhoIsThisScanner } from "@/components/patient/WhoIsThisScanner";
 import {
+  API_BASE_URL,
   apiFetch,
+  getCaregiverToken,
   getPairedPatientId,
   getPatientToken,
   setCaregiverSession,
 } from "@/lib/api";
+import { getPatientCopy } from "@/lib/i18n";
 import {
   getReminderOutbox,
   loadCachedAudioUrl,
@@ -21,6 +24,7 @@ import {
   savePatientSnapshot,
 } from "@/lib/offline";
 import type {
+  CarePreferences,
   PatientPerson,
   PatientReminderOccurrence,
   RecordingItem,
@@ -31,7 +35,12 @@ import type {
 import { getPasskeyAssertion, isWebAuthnSupported } from "@/lib/webauthn";
 
 type PatientProfileResponse = {
-  patient: { id: string; display_name: string; preferred_language: string };
+  patient: {
+    id: string;
+    display_name: string;
+    preferred_language: string;
+    care_preferences?: CarePreferences;
+  };
   primary_contact: TrustedContact | null;
   mode: string;
 };
@@ -115,19 +124,31 @@ export default function PatientHomePage() {
   const [helpConfirmedContact, setHelpConfirmedContact] = useState<TrustedContact | null>(null);
   const [helpStatusMsg, setHelpStatusMsg] = useState<string | null>(null);
 
+  const lang: "en" | "hi" = profile?.patient.preferred_language === "hi" ? "hi" : "en";
+  const copy = getPatientCopy(lang);
+  const prefs = profile?.patient.care_preferences || {};
+  const fontScale: "normal" | "large" | "xlarge" =
+    prefs.font_scale === "normal" || prefs.font_scale === "xlarge" ? prefs.font_scale : "large";
+  const ttsRate = typeof prefs.tts_rate === "number" ? prefs.tts_rate : 0.92;
+  const autoReadMatch = prefs.auto_read_match !== false;
+  const headingScaleCls =
+    fontScale === "xlarge" ? "text-4xl" : fontScale === "normal" ? "text-2xl" : "text-3xl";
+  const bodyScaleCls =
+    fontScale === "xlarge" ? "text-xl" : fontScale === "normal" ? "text-sm" : "text-base";
+
   const speakText = useCallback(
     (text: string) => {
       if (typeof window === "undefined" || !("speechSynthesis" in window) || !text.trim()) return;
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = 0.92;
-      utter.lang = profile?.patient.preferred_language === "hi" ? "hi-IN" : "en-US";
+      utter.rate = ttsRate;
+      utter.lang = lang === "hi" ? "hi-IN" : "en-US";
       utter.onstart = () => setIsSpeaking(true);
       utter.onend = () => setIsSpeaking(false);
       utter.onerror = () => setIsSpeaking(false);
       window.speechSynthesis.speak(utter);
     },
-    [profile?.patient.preferred_language]
+    [lang, ttsRate]
   );
 
   function stopSpeaking() {
@@ -293,14 +314,60 @@ export default function PatientHomePage() {
     window.addEventListener("offline", onOffline);
     void refreshPatientData();
 
-    // Live 5s polling so remote caregiver reminders & voice drop-ins appear immediately
+    // Live SSE stream for instant remote caregiver reminders & voice drop-ins
+    const streamController = new AbortController();
+    let reconnectTimer: number | null = null;
+
+    async function connectPatientStream() {
+      const token = getPatientToken() || getCaregiverToken();
+      if (!token || streamController.signal.aborted) return;
+      const pairedId = getPairedPatientId();
+      const qs = !getPatientToken() && pairedId ? `?patient_id=${encodeURIComponent(pairedId)}` : "";
+      try {
+        const res = await fetch(`${API_BASE_URL}/patient/stream${qs}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: streamController.signal,
+        });
+        if (!res.ok || !res.body) {
+          throw new Error("SSE stream unavailable");
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (!streamController.signal.aborted) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split("\n\n");
+          buffer = frames.pop() || "";
+          for (const frame of frames) {
+            if (frame.includes("event: dropin") || frame.includes("event: sync")) {
+              void refreshPatientData();
+            }
+          }
+        }
+      } catch {
+        // Fallback polling continues seamlessly if SSE reconnects or is interrupted
+      }
+      if (!streamController.signal.aborted) {
+        reconnectTimer = window.setTimeout(() => {
+          void connectPatientStream();
+        }, 5000);
+      }
+    }
+
+    void connectPatientStream();
+
+    // 15s polling safety net in addition to instant SSE push
     const pollId = setInterval(() => {
       if (typeof navigator === "undefined" || navigator.onLine) {
         void refreshPatientData();
       }
-    }, 5000);
+    }, 15000);
 
     return () => {
+      streamController.abort();
+      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
       clearInterval(pollId);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
@@ -540,9 +607,11 @@ export default function PatientHomePage() {
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-5 py-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-teal-700">FAMILIAR</p>
-          <h1 className="text-3xl font-bold text-slate-900">
-            Hello{profile ? `, ${profile.patient.display_name}` : ""}
+          <p className="text-sm font-semibold text-teal-700">
+            FAMILIAR · {copy.modeTag} · {isOnline ? copy.syncLive : copy.syncOffline}
+          </p>
+          <h1 className={`${headingScaleCls} font-bold text-slate-900`}>
+            {profile ? copy.greetingTitle(profile.patient.display_name) : "Hello"}
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -552,7 +621,7 @@ export default function PatientHomePage() {
               onClick={stopSpeaking}
               className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-rose-700"
             >
-              Stop Speaking
+              {copy.stopAudioBtn}
             </button>
           )}
           <Link
@@ -566,7 +635,7 @@ export default function PatientHomePage() {
             onClick={() => setShowUnlock((v) => !v)}
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
-            Caregiver Unlock
+            {copy.caregiverUnlock}
           </button>
         </div>
       </header>
@@ -583,14 +652,15 @@ export default function PatientHomePage() {
           onSubmit={handleUnlock}
           className="rounded-xl border border-slate-300 bg-white p-4 shadow-sm space-y-3"
         >
-          <p className="text-sm font-semibold text-slate-800">Enter Caregiver PIN</p>
+          <p className="text-sm font-semibold text-slate-800">{copy.unlockModalTitle}</p>
+          <p className="text-xs text-slate-500">{copy.unlockModalBody}</p>
           <div className="flex flex-wrap gap-2">
             <input
               type="password"
               inputMode="numeric"
               pattern="\d{4,6}"
               required
-              placeholder="PIN"
+              placeholder={copy.pinPlaceholder}
               value={pin}
               onChange={(e) => setPin(e.target.value)}
               className="w-36 rounded-lg border border-slate-300 px-3 py-2 text-base"
@@ -599,7 +669,7 @@ export default function PatientHomePage() {
               type="submit"
               className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
             >
-              Unlock
+              {copy.unlockBtn}
             </button>
             {webauthnSupported && isOnline && (
               <button
@@ -607,7 +677,7 @@ export default function PatientHomePage() {
                 onClick={() => void handleBiometricUnlock()}
                 className="rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-900 hover:bg-teal-100"
               >
-                Use Biometrics
+                {copy.usePasskeyBtn}
               </button>
             )}
             <button
@@ -636,12 +706,16 @@ export default function PatientHomePage() {
                   isListening ? "bg-rose-600" : "bg-teal-600 hover:bg-teal-700"
                 }`}
               >
-                {isListening ? "Stop Listening" : "Speak (Voice Help)"}
+                {isListening
+                  ? copy.listeningText
+                  : voiceBusy
+                  ? copy.transcribingText
+                  : copy.holdOrTapMic}
               </button>
               <form onSubmit={handleTextVoiceSubmit} className="flex flex-1 gap-2 min-w-[200px]">
                 <input
                   type="text"
-                  placeholder="Ask e.g. 'What is my next reminder?'"
+                  placeholder={copy.askPlaceholder}
                   value={voiceInput}
                   onChange={(e) => setVoiceInput(e.target.value)}
                   className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-base"
@@ -651,36 +725,37 @@ export default function PatientHomePage() {
                   disabled={!isOnline || voiceBusy}
                   className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                 >
-                  Ask
+                  {copy.askBtn}
                 </button>
               </form>
             </div>
 
             <div className="flex flex-wrap gap-2">
               {[
-                "What is my next reminder?",
-                "Play a family message",
-                "Show today's routine",
+                { label: copy.quickTapNext, prompt: copy.quickTapNextPrompt },
+                { label: copy.quickTapWho, prompt: copy.quickTapWhoPrompt },
+                { label: copy.quickTapHelp, prompt: copy.quickTapHelpPrompt },
               ].map((chip) => (
                 <button
-                  key={chip}
+                  key={chip.label}
                   type="button"
                   disabled={!isOnline || voiceBusy}
                   onClick={() => {
                     const f = new FormData();
-                    f.append("text", chip);
+                    f.append("text", chip.prompt);
                     f.append("input_mode", "quick_tap");
+                    f.append("language", lang);
                     void runVoiceCommand(f);
                   }}
                   className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
                 >
-                  {chip}
+                  {chip.label}
                 </button>
               ))}
             </div>
 
             {voiceReply && (
-              <div className="rounded-xl bg-teal-50 p-3 text-base font-medium text-teal-950">
+              <div className={`rounded-xl bg-teal-50 p-3 font-medium text-teal-950 ${bodyScaleCls}`}>
                 {voiceReply}
               </div>
             )}
@@ -755,9 +830,11 @@ export default function PatientHomePage() {
                 onClick={() => setSection("people")}
                 className="rounded-2xl border-2 border-teal-600 bg-teal-600 p-6 text-left text-white shadow-sm hover:bg-teal-700 sm:col-span-2"
               >
-                <h2 className="text-2xl font-bold">Who is this?</h2>
-                <p className="mt-2 text-base text-teal-50">
-                  Scan a face with the camera or browse Trusted People ({people.length} saved).
+                <h2 className="text-2xl font-bold">{copy.whoIsThisTab}</h2>
+                <p className={`mt-2 text-teal-50 ${bodyScaleCls}`}>
+                  {lang === "hi"
+                    ? `कैमरे से चेहरा स्कैन करें या विश्वसनीय लोग देखें (${people.length})।`
+                    : `Scan a face with the camera or browse Trusted People (${people.length} saved).`}
                 </p>
               </button>
 
@@ -766,9 +843,11 @@ export default function PatientHomePage() {
                 onClick={() => setSection("voices")}
                 className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-left hover:border-teal-400"
               >
-                <h2 className="text-2xl font-bold text-slate-900">Familiar Voices</h2>
-                <p className="mt-2 text-base text-slate-600">
-                  Listen to recorded messages from family ({recordings.length} saved).
+                <h2 className="text-2xl font-bold text-slate-900">{copy.familiarVoicesTab}</h2>
+                <p className={`mt-2 text-slate-600 ${bodyScaleCls}`}>
+                  {lang === "hi"
+                    ? `परिवार के रिकॉर्ड किए संदेश सुनें (${recordings.length})।`
+                    : `Listen to recorded messages from family (${recordings.length} saved).`}
                 </p>
               </button>
 
@@ -777,11 +856,11 @@ export default function PatientHomePage() {
                 onClick={() => void openHelpFlow("button")}
                 className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-6 text-left hover:bg-amber-100"
               >
-                <h2 className="text-2xl font-bold text-amber-950">I Need Help</h2>
-                <p className="mt-2 text-base text-amber-900">
+                <h2 className="text-2xl font-bold text-amber-950">{copy.needHelp}</h2>
+                <p className={`mt-2 text-amber-900 ${bodyScaleCls}`}>
                   {profile?.primary_contact
-                    ? `Reach ${profile.primary_contact.name} (${profile.primary_contact.relationship})`
-                    : "Reach your trusted caregiver contact."}
+                    ? `${profile.primary_contact.name} (${profile.primary_contact.relationship})`
+                    : copy.noContactSaved}
                 </p>
               </button>
             </section>
@@ -791,14 +870,16 @@ export default function PatientHomePage() {
             <div className="space-y-6">
               <WhoIsThisScanner
                 isOnline={isOnline}
+                lang={lang}
+                autoReadMatch={autoReadMatch}
                 onSpeak={speakText}
                 onPlayRecording={playRecording}
               />
               <section className="space-y-4">
-                <h2 className="text-2xl font-bold text-slate-900">Trusted People</h2>
+                <h2 className="text-2xl font-bold text-slate-900">{copy.trustedPeopleTab}</h2>
                 {people.length === 0 ? (
                   <p className="rounded-2xl border border-slate-200 bg-white p-6 text-base text-slate-600">
-                    No trusted people have been added by your caregiver yet.
+                    {copy.noPeopleYet}
                   </p>
                 ) : (
                   <div className="grid gap-4">
@@ -811,22 +892,45 @@ export default function PatientHomePage() {
                           key={p.id}
                           className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3"
                         >
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div>
-                              <h3 className="text-2xl font-bold text-slate-900">{p.display_name}</h3>
-                              <p className="text-base font-medium text-teal-700">{p.relationship}</p>
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                              {p.avatar_url ? (
+                                <img
+                                  src={p.avatar_url}
+                                  alt={p.display_name}
+                                  className="h-14 w-14 rounded-full object-cover border border-slate-200 shrink-0"
+                                />
+                              ) : (
+                                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-teal-100 text-lg font-bold text-teal-800">
+                                  {p.display_name.slice(0, 2).toUpperCase()}
+                                </div>
+                              )}
+                              <div>
+                                <h3 className="text-2xl font-bold text-slate-900">
+                                  {p.display_name}
+                                </h3>
+                                <p className="text-base font-medium text-teal-700">
+                                  {p.relationship}
+                                </p>
+                              </div>
                             </div>
                             <button
                               type="button"
                               onClick={() => speakText(summary)}
                               className="rounded-xl border border-teal-300 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-100"
                             >
-                              Read Aloud
+                              {copy.readAloudBtn}
                             </button>
                           </div>
-                          {p.introduction && <p className="text-lg text-slate-800">{p.introduction}</p>}
+                          {p.introduction && (
+                            <p className={`text-slate-800 ${fontScale === "xlarge" ? "text-xl" : "text-lg"}`}>
+                              {p.introduction}
+                            </p>
+                          )}
                           {p.conversation_prompt && (
-                            <p className="text-base text-slate-600">{p.conversation_prompt}</p>
+                            <p className={`text-slate-600 ${bodyScaleCls}`}>
+                              {p.conversation_prompt}
+                            </p>
                           )}
                           {p.recordings.length > 0 && (
                             <div className="flex flex-wrap gap-2 pt-1">
@@ -931,6 +1035,8 @@ export default function PatientHomePage() {
           reminders={reminders}
           onAction={handleReminderAction}
           onSpeak={speakText}
+          lang={lang}
+          fontScale={fontScale}
         />
       </div>
 
@@ -939,10 +1045,10 @@ export default function PatientHomePage() {
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-teal-950/95 p-6 text-center text-white">
           <div className="w-full max-w-lg space-y-6">
             <span className="inline-block rounded-full bg-teal-800 px-4 py-1 text-xs font-bold uppercase tracking-wider text-teal-100">
-              {activeDropIn.label || "Recorded voice message"}
+              {activeDropIn.label || copy.voiceDropInBadge}
             </span>
             <h2 className="text-4xl font-extrabold leading-tight">
-              Voice message from {activeDropIn.sender_name}
+              {copy.voiceMessageFrom(activeDropIn.sender_name)}
             </h2>
             <p className="text-lg text-teal-100">{activeDropIn.title}</p>
 
@@ -986,7 +1092,7 @@ export default function PatientHomePage() {
                   }
                   className="w-full max-w-xs rounded-3xl bg-white px-10 py-6 text-3xl font-extrabold text-teal-950 shadow-2xl transition hover:scale-[1.02] hover:bg-teal-50"
                 >
-                  ▶ Play
+                  ▶ {copy.playVoiceBtn}
                 </button>
               )}
 
@@ -995,7 +1101,7 @@ export default function PatientHomePage() {
                 onClick={handleDismissDropIn}
                 className="pt-2 text-xs text-teal-200/80 underline hover:text-white"
               >
-                ignore
+                {copy.ignoreBtn}
               </button>
             </div>
           </div>
@@ -1006,11 +1112,11 @@ export default function PatientHomePage() {
       {helpOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
-            <h2 className="text-2xl font-bold text-slate-900">Need to Reach Someone?</h2>
-            <p className="text-base text-slate-700">
+            <h2 className="text-2xl font-bold text-slate-900">{copy.helpModalTitle}</h2>
+            <p className={`text-slate-700 ${bodyScaleCls}`}>
               {profile?.primary_contact
-                ? `Would you like to contact ${profile.primary_contact.name} (${profile.primary_contact.relationship})?`
-                : "No trusted contact has been configured by your caregiver yet."}
+                ? `${copy.helpModalBody} (${profile.primary_contact.name} · ${profile.primary_contact.relationship})`
+                : copy.noContactSaved}
             </p>
             <p className="text-xs text-slate-500">
               FAMILIAR is not an emergency service. For urgent medical emergencies, use local
@@ -1029,7 +1135,7 @@ export default function PatientHomePage() {
                   href={`tel:${helpConfirmedContact.phone_number}`}
                   className="block w-full rounded-xl bg-teal-600 px-4 py-3 text-center text-lg font-bold text-white hover:bg-teal-700"
                 >
-                  Call {helpConfirmedContact.name}: {helpConfirmedContact.phone_number}
+                  {copy.callNowBtn} · {helpConfirmedContact.name}: {helpConfirmedContact.phone_number}
                 </a>
                 <button
                   type="button"
@@ -1047,7 +1153,7 @@ export default function PatientHomePage() {
                     onClick={confirmHelpFlow}
                     className="flex-1 rounded-xl bg-amber-600 px-4 py-3 text-base font-bold text-white hover:bg-amber-700"
                   >
-                    Yes, Show Phone Number
+                    {copy.confirmHelpBtn}
                   </button>
                 )}
                 <button
@@ -1055,7 +1161,7 @@ export default function PatientHomePage() {
                   onClick={cancelHelpFlow}
                   className="flex-1 rounded-xl border border-slate-300 px-4 py-3 text-base font-semibold text-slate-700 hover:bg-slate-100"
                 >
-                  Cancel
+                  {copy.cancelBtn}
                 </button>
               </div>
             )}

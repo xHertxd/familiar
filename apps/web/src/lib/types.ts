@@ -1,12 +1,24 @@
+export type CarePreferences = {
+  font_scale?: "normal" | "large" | "xlarge";
+  tts_rate?: number;
+  auto_read_match?: boolean;
+};
+
 export type PatientRow = {
   id: string;
   display_name: string;
   timezone: string;
   preferred_language: "en" | "hi";
-  care_preferences?: Record<string, unknown>;
+  care_preferences?: CarePreferences;
   role?: string;
   has_pin?: boolean;
   passkey_count?: number;
+};
+
+export type FaceEnrolmentSample = {
+  id: string;
+  detector_score: number | null;
+  created_at: string;
 };
 
 export type CaregiverPerson = {
@@ -21,6 +33,7 @@ export type CaregiverPerson = {
   avatar_url: string | null;
   is_active: boolean;
   enrolment_count: number;
+  enrolments?: FaceEnrolmentSample[];
   created_at: string;
   updated_at: string;
 };
@@ -140,4 +153,45 @@ export type VoiceCommandResponse = {
     primary_contact?: TrustedContact | null;
   };
   requires_confirmation: boolean;
+};
+
+export type CaregiverSessionRow = {
+  id: string;
+  patient_id: string;
+  device_label: string;
+  expires_at: string;
+  created_at: string;
+};
+
+export type CaregiverDigestResponse = {
+  patient: {
+    id: string;
+    display_name: string;
+    timezone: string;
+    preferred_language: "en" | "hi";
+  };
+  reminders_summary: {
+    total_today: number;
+    acknowledged_count: number;
+    pending_count: number;
+    overdue_count: number;
+    occurrences: PatientReminderOccurrence[];
+  };
+  recent_help_requests: Array<{
+    id: string;
+    trigger_source: string;
+    status: string;
+    created_at: string;
+  }>;
+  recent_voice_interactions: Array<{
+    id: string;
+    input_mode: string;
+    language: string | null;
+    transcript_text: string | null;
+    mapped_intent: string | null;
+    confidence: number | null;
+    was_resolved: boolean;
+    latency_ms: number | null;
+    created_at: string;
+  }>;
 };

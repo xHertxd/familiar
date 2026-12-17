@@ -20,8 +20,10 @@ import {
 import { createPasskeyCredential, isWebAuthnSupported } from "@/lib/webauthn";
 import type {
   AuditEventRow,
+  CaregiverDigestResponse,
   CaregiverPerson,
   CaregiverReminder,
+  CaregiverSessionRow,
   PatientRow,
   RecordingItem,
   ReminderEventRow,
@@ -45,6 +47,9 @@ export default function CaregiverPage() {
   const [editPatientName, setEditPatientName] = useState("");
   const [editPatientLang, setEditPatientLang] = useState<"en" | "hi">("en");
   const [editPatientTz, setEditPatientTz] = useState("Asia/Kolkata");
+  const [editFontScale, setEditFontScale] = useState<"normal" | "large" | "xlarge">("large");
+  const [editTtsRate, setEditTtsRate] = useState<number>(0.95);
+  const [editAutoReadMatch, setEditAutoReadMatch] = useState<boolean>(true);
 
   // Quick-unlock PIN + WebAuthn
   const [pin, setPin] = useState("");
@@ -60,6 +65,9 @@ export default function CaregiverPage() {
   const [recentEvents, setRecentEvents] = useState<ReminderEventRow[]>([]);
   const [contacts, setContacts] = useState<TrustedContact[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditEventRow[]>([]);
+  const [sessions, setSessions] = useState<CaregiverSessionRow[]>([]);
+  const [digest, setDigest] = useState<CaregiverDigestResponse | null>(null);
+  const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
   const [telemetry, setTelemetry] = useState<{
     total_attempts: number;
     by_state: Record<string, number>;
@@ -69,7 +77,7 @@ export default function CaregiverPage() {
   const loadPatientData = useCallback(async (pid: string) => {
     if (!pid) return;
     try {
-      const [pplRes, recRes, remRes, conRes, audRes, telRes] = await Promise.all([
+      const [pplRes, recRes, remRes, conRes, audRes, telRes, sessRes, digRes] = await Promise.all([
         apiFetch<{ people: CaregiverPerson[] }>(`/caregiver/patients/${pid}/people`, {
           authMode: "caregiver",
         }),
@@ -91,6 +99,13 @@ export default function CaregiverPage() {
           by_state: Record<string, number>;
           avg_latency_ms: number;
         }>(`/caregiver/patients/${pid}/telemetry/recognition`, { authMode: "caregiver" }),
+        apiFetch<{ sessions: CaregiverSessionRow[] }>(
+          `/caregiver/patients/${pid}/patient-sessions`,
+          { authMode: "caregiver" }
+        ).catch(() => ({ sessions: [] })),
+        apiFetch<CaregiverDigestResponse>(`/caregiver/patients/${pid}/digest`, {
+          authMode: "caregiver",
+        }).catch(() => null),
       ]);
       setPeople(pplRes.people);
       setRecordings(recRes.recordings);
@@ -99,6 +114,8 @@ export default function CaregiverPage() {
       setContacts(conRes.contacts);
       setAuditEvents(audRes.events);
       setTelemetry(telRes);
+      setSessions(sessRes.sessions);
+      setDigest(digRes);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load patient records.");
     }
@@ -172,6 +189,11 @@ export default function CaregiverPage() {
     setEditPatientName(activePatient.display_name);
     setEditPatientLang(activePatient.preferred_language);
     setEditPatientTz(activePatient.timezone || "Asia/Kolkata");
+    const prefs = activePatient.care_preferences || {};
+    const fs = prefs.font_scale;
+    setEditFontScale(fs === "normal" || fs === "xlarge" ? fs : "large");
+    setEditTtsRate(typeof prefs.tts_rate === "number" ? prefs.tts_rate : 0.95);
+    setEditAutoReadMatch(prefs.auto_read_match !== false);
     setShowEditPatient((v) => !v);
     setShowAddPatient(false);
   }
@@ -189,6 +211,11 @@ export default function CaregiverPage() {
           display_name: editPatientName,
           preferred_language: editPatientLang,
           timezone: editPatientTz,
+          care_preferences: {
+            font_scale: editFontScale,
+            tts_rate: editTtsRate,
+            auto_read_match: editAutoReadMatch,
+          },
         }),
       });
       setPatients((prev) =>
@@ -198,6 +225,23 @@ export default function CaregiverPage() {
       setStatusMsg(`Updated settings for "${res.patient.display_name}".`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update patient.");
+    }
+  }
+
+  async function handleRevokeSession(sessionId: string) {
+    setRevokingSessionId(sessionId);
+    setError(null);
+    try {
+      await apiFetch(`/caregiver/patient-sessions/${sessionId}`, {
+        method: "DELETE",
+        authMode: "caregiver",
+      });
+      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+      setStatusMsg("Revoked paired patient device session.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not revoke device session.");
+    } finally {
+      setRevokingSessionId(null);
     }
   }
 
@@ -432,7 +476,7 @@ export default function CaregiverPage() {
                   className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                 >
                   <option value="en">English</option>
-                  <option value="hi">Hindi</option>
+                  <option value="hi">Hindi (हिन्दी)</option>
                 </select>
                 <input
                   type="text"
@@ -441,6 +485,43 @@ export default function CaregiverPage() {
                   onChange={(e) => setEditPatientTz(e.target.value)}
                   className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
+              </div>
+              <div className="grid gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-3">
+                <label className="space-y-1 text-xs font-medium text-slate-700">
+                  <span>Patient Text Size</span>
+                  <select
+                    value={editFontScale}
+                    onChange={(e) =>
+                      setEditFontScale(e.target.value as "normal" | "large" | "xlarge")
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                  >
+                    <option value="normal">Normal</option>
+                    <option value="large">Large (Recommended)</option>
+                    <option value="xlarge">Extra Large</option>
+                  </select>
+                </label>
+                <label className="space-y-1 text-xs font-medium text-slate-700">
+                  <span>Voice Readout Speed ({editTtsRate.toFixed(2)}x)</span>
+                  <input
+                    type="range"
+                    min="0.7"
+                    max="1.2"
+                    step="0.05"
+                    value={editTtsRate}
+                    onChange={(e) => setEditTtsRate(parseFloat(e.target.value))}
+                    className="w-full accent-teal-600"
+                  />
+                </label>
+                <label className="flex items-center gap-2 pt-4 text-xs font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={editAutoReadMatch}
+                    onChange={(e) => setEditAutoReadMatch(e.target.checked)}
+                    className="h-4 w-4 rounded accent-teal-600"
+                  />
+                  <span>Auto-read face matches aloud</span>
+                </label>
               </div>
               <button
                 type="submit"
@@ -491,6 +572,116 @@ export default function CaregiverPage() {
           </form>
         </div>
       </section>
+
+      {selectedId && (
+        <section className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-slate-900">Daily Digest (Last 24h)</h2>
+              {digest && (
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                  {digest.reminders_summary.acknowledged_count}/{digest.reminders_summary.total_today} reminders done
+                </span>
+              )}
+            </div>
+            {digest ? (
+              <div className="space-y-3 text-xs">
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-lg bg-emerald-50 p-2.5 text-emerald-900">
+                    <p className="text-lg font-bold">{digest.reminders_summary.acknowledged_count}</p>
+                    <p>Acknowledged</p>
+                  </div>
+                  <div className="rounded-lg bg-amber-50 p-2.5 text-amber-900">
+                    <p className="text-lg font-bold">{digest.reminders_summary.pending_count}</p>
+                    <p>Remaining</p>
+                  </div>
+                  <div className="rounded-lg bg-red-50 p-2.5 text-red-900">
+                    <p className="text-lg font-bold">{digest.reminders_summary.overdue_count}</p>
+                    <p>Urgent Due</p>
+                  </div>
+                </div>
+                {digest.recent_help_requests.length > 0 && (
+                  <div className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-red-900">
+                    <p className="font-semibold">
+                      Recent Help Requests ({digest.recent_help_requests.length})
+                    </p>
+                    <ul className="mt-1 space-y-0.5">
+                      {digest.recent_help_requests.slice(0, 3).map((hr) => (
+                        <li key={hr.id}>
+                          • {hr.status} ({hr.trigger_source}) —{" "}
+                          {new Date(hr.created_at).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <div>
+                  <p className="font-semibold text-slate-700">
+                    Recent Assistant Questions ({digest.recent_voice_interactions.length})
+                  </p>
+                  {digest.recent_voice_interactions.length === 0 ? (
+                    <p className="text-slate-500">No assistant queries in the last 24 hours.</p>
+                  ) : (
+                    <ul className="mt-1 space-y-1 text-slate-600">
+                      {digest.recent_voice_interactions.slice(0, 3).map((vi) => (
+                        <li key={vi.id} className="truncate">
+                          • [{vi.mapped_intent || "QUERY"}] &ldquo;
+                          {vi.transcript_text || vi.input_mode}&rdquo;
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">Loading digest...</p>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-slate-900">Paired Patient Devices</h2>
+              <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
+                {sessions.length} active
+              </span>
+            </div>
+            {sessions.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                No active Patient Mode device sessions right now. Open Patient Mode on a tablet or
+                phone to pair it.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {sessions.map((s) => (
+                  <li
+                    key={s.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold text-slate-800">{s.device_label}</p>
+                      <p className="text-slate-500">
+                        Paired {new Date(s.created_at).toLocaleDateString()} · Expires{" "}
+                        {new Date(s.expires_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={revokingSessionId === s.id}
+                      onClick={() => void handleRevokeSession(s.id)}
+                      className="rounded-lg border border-red-200 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      {revokingSessionId === s.id ? "Revoking..." : "Revoke"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Tabs */}
       {selectedId && (

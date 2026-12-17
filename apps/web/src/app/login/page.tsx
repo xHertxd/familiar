@@ -8,6 +8,7 @@ import type { PatientRow } from "@/lib/types";
 
 type AuthResponse = {
   access_token: string | null;
+  refresh_token?: string | null;
   patient_id?: string | null;
   patients?: PatientRow[];
   email_confirmation_required?: boolean;
@@ -78,7 +79,7 @@ export default function LoginPage() {
           setCaregiverAction("login");
           return;
         }
-        setCaregiverSession(res.access_token, res.patient_id ?? null);
+        setCaregiverSession(res.access_token, res.patient_id ?? null, res.refresh_token ?? null);
         router.push("/caregiver");
         return;
       }
@@ -92,7 +93,7 @@ export default function LoginPage() {
 
       const patients = res.patients ?? [];
       if (roleTab === "caregiver") {
-        setCaregiverSession(res.access_token, patients[0]?.id ?? null);
+        setCaregiverSession(res.access_token, patients[0]?.id ?? null, res.refresh_token ?? null);
         router.push("/caregiver");
         return;
       }

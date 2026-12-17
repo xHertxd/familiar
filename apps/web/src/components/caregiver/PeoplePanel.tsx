@@ -233,6 +233,25 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
     }
   }
 
+  async function handleRevokeSample(enrolmentId: string) {
+    setLocalErr(null);
+    setLocalMsg(null);
+    onError("");
+    try {
+      await apiFetch(`/caregiver/enrolments/${enrolmentId}`, {
+        method: "DELETE",
+        authMode: "caregiver",
+      });
+      setLocalMsg("Removed face sample.");
+      onNotice("Removed face sample.");
+      await onRefresh();
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : "Failed to remove face sample.";
+      setLocalErr(errMsg);
+      onError(errMsg);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <form
@@ -419,35 +438,71 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
                   p.is_active ? "border-slate-200" : "border-slate-200 opacity-60"
                 }`}
               >
-                <div className="space-y-1 max-w-xl">
-                  <div className="flex items-center gap-2">
-                    <span className="text-base font-bold text-slate-900">{p.display_name}</span>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                      {p.relationship}
-                    </span>
-                    <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
-                      {p.enrolment_count} face sample(s)
-                    </span>
-                    {!p.is_active && (
-                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-                        Inactive
+                <div className="flex items-start gap-3 max-w-xl">
+                  {p.avatar_url ? (
+                    <img
+                      src={p.avatar_url}
+                      alt={p.display_name}
+                      className="h-12 w-12 rounded-full object-cover border border-slate-200 shrink-0"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-100 text-sm font-bold text-teal-800">
+                      {p.display_name.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-base font-bold text-slate-900">{p.display_name}</span>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                        {p.relationship}
                       </span>
+                      <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
+                        {p.enrolment_count} face sample(s)
+                      </span>
+                      {!p.is_active && (
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                          Inactive
+                        </span>
+                      )}
+                    </div>
+                    {p.introduction && <p className="text-sm text-slate-700">{p.introduction}</p>}
+                    {p.conversation_prompt && (
+                      <p className="text-xs text-teal-700">Prompt: {p.conversation_prompt}</p>
+                    )}
+                    {p.private_notes && (
+                      <p className="text-xs text-amber-800 bg-amber-50 px-2 py-1 rounded">
+                        Private note (hidden from patient): {p.private_notes}
+                      </p>
+                    )}
+                    {p.phonetic_aliases?.length > 0 && (
+                      <p className="text-xs text-slate-500">
+                        Aliases: {p.phonetic_aliases.join(", ")}
+                      </p>
+                    )}
+                    {p.enrolments && p.enrolments.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {p.enrolments.map((sample, idx) => (
+                          <span
+                            key={sample.id}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] text-slate-700"
+                          >
+                            Sample #{idx + 1}
+                            {typeof sample.detector_score === "number"
+                              ? ` (${Math.round(sample.detector_score * 100)}%)`
+                              : ""}
+                            <button
+                              type="button"
+                              onClick={() => void handleRevokeSample(sample.id)}
+                              className="font-bold text-red-600 hover:text-red-800"
+                              title="Remove this face sample"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
-                  {p.introduction && <p className="text-sm text-slate-700">{p.introduction}</p>}
-                  {p.conversation_prompt && (
-                    <p className="text-xs text-teal-700">Prompt: {p.conversation_prompt}</p>
-                  )}
-                  {p.private_notes && (
-                    <p className="text-xs text-amber-800 bg-amber-50 px-2 py-1 rounded">
-                      Private note (hidden from patient): {p.private_notes}
-                    </p>
-                  )}
-                  {p.phonetic_aliases?.length > 0 && (
-                    <p className="text-xs text-slate-500">
-                      Aliases: {p.phonetic_aliases.join(", ")}
-                    </p>
-                  )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <label className="cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100">

@@ -6,6 +6,7 @@ export const API_BASE_URL =
     : "https://familiar-tdsr.onrender.com/api/v1");
 
 const CAREGIVER_TOKEN_KEY = "familiar_caregiver_token";
+const CAREGIVER_REFRESH_TOKEN_KEY = "familiar_caregiver_refresh_token";
 const PATIENT_TOKEN_KEY = "familiar_patient_token";
 const PAIRED_PATIENT_ID_KEY = "familiar_paired_patient_id";
 
@@ -14,13 +15,31 @@ export type ApiErrorShape = {
   detail?: string;
 };
 
+let refreshInFlight: Promise<string | null> | null = null;
+
 export function getCaregiverToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem(CAREGIVER_TOKEN_KEY);
 }
 
-export function setCaregiverSession(token: string, patientId?: string | null): void {
+export function getCaregiverRefreshToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(CAREGIVER_REFRESH_TOKEN_KEY);
+}
+
+export function setCaregiverSession(
+  token: string,
+  patientId?: string | null,
+  refreshToken?: string | null
+): void {
   localStorage.setItem(CAREGIVER_TOKEN_KEY, token);
+  if (refreshToken !== undefined) {
+    if (refreshToken) {
+      localStorage.setItem(CAREGIVER_REFRESH_TOKEN_KEY, refreshToken);
+    } else {
+      localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
+    }
+  }
   localStorage.removeItem(PATIENT_TOKEN_KEY);
   if (patientId) {
     localStorage.setItem(PAIRED_PATIENT_ID_KEY, patientId);
@@ -38,15 +57,50 @@ export function getPairedPatientId(): string | null {
 }
 
 export function enterPatientSession(patientToken: string, patientId: string): void {
-  // Security boundary: remove caregiver JWT before entering Patient Mode
+  // Security boundary: remove caregiver JWT and refresh token before entering Patient Mode
   localStorage.removeItem(CAREGIVER_TOKEN_KEY);
+  localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
   localStorage.setItem(PATIENT_TOKEN_KEY, patientToken);
   localStorage.setItem(PAIRED_PATIENT_ID_KEY, patientId);
 }
 
 export function clearAllSessions(): void {
   localStorage.removeItem(CAREGIVER_TOKEN_KEY);
+  localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
   localStorage.removeItem(PATIENT_TOKEN_KEY);
+}
+
+async function tryRefreshCaregiverToken(): Promise<string | null> {
+  if (refreshInFlight) return refreshInFlight;
+  const refreshToken = getCaregiverRefreshToken();
+  if (!refreshToken) return null;
+
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/caregiver/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+      if (!res.ok) {
+        if (res.status === 401) {
+          localStorage.removeItem(CAREGIVER_TOKEN_KEY);
+          localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
+        }
+        return null;
+      }
+      const data = (await res.json()) as { access_token?: string; refresh_token?: string };
+      if (!data.access_token) return null;
+      setCaregiverSession(data.access_token, undefined, data.refresh_token ?? refreshToken);
+      return data.access_token;
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  return refreshInFlight;
 }
 
 export async function apiFetch<T>(
@@ -54,24 +108,37 @@ export async function apiFetch<T>(
   options: RequestInit & { authMode?: "caregiver" | "patient" | "none" } = {}
 ): Promise<T> {
   const { authMode = "none", headers, ...rest } = options;
-  const mergedHeaders = new Headers(headers);
+  const buildHeaders = (overrideToken?: string) => {
+    const mergedHeaders = new Headers(headers);
+    if (!mergedHeaders.has("Content-Type") && !(rest.body instanceof FormData)) {
+      mergedHeaders.set("Content-Type", "application/json");
+    }
+    if (overrideToken) {
+      mergedHeaders.set("Authorization", `Bearer ${overrideToken}`);
+    } else if (authMode === "caregiver") {
+      const token = getCaregiverToken();
+      if (token) mergedHeaders.set("Authorization", `Bearer ${token}`);
+    } else if (authMode === "patient") {
+      const token = getPatientToken() || getCaregiverToken();
+      if (token) mergedHeaders.set("Authorization", `Bearer ${token}`);
+    }
+    return mergedHeaders;
+  };
 
-  if (!mergedHeaders.has("Content-Type") && !(rest.body instanceof FormData)) {
-    mergedHeaders.set("Content-Type", "application/json");
-  }
-
-  if (authMode === "caregiver") {
-    const token = getCaregiverToken();
-    if (token) mergedHeaders.set("Authorization", `Bearer ${token}`);
-  } else if (authMode === "patient") {
-    const token = getPatientToken() || getCaregiverToken();
-    if (token) mergedHeaders.set("Authorization", `Bearer ${token}`);
-  }
-
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  let res = await fetch(`${API_BASE_URL}${path}`, {
     ...rest,
-    headers: mergedHeaders,
+    headers: buildHeaders(),
   });
+
+  if (res.status === 401 && authMode === "caregiver") {
+    const refreshed = await tryRefreshCaregiverToken();
+    if (refreshed) {
+      res = await fetch(`${API_BASE_URL}${path}`, {
+        ...rest,
+        headers: buildHeaders(refreshed),
+      });
+    }
+  }
 
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
