@@ -27,13 +27,14 @@ FAMILIAR serves two very different users inside one responsive web app (PWA):
 
 | Route | Role | Purpose |
 |---|---|---|
-| `/` | Public / Entry | Welcoming entry screen, system health badge, quick entry into Patient Mode or Caregiver Portal, link to `/how-to-use`. |
-| `/login` | Caregiver / Pairing | Caregiver Sign-In, Caregiver Sign-Up (with consent checkbox), Forgot Password, and **Patient Device Login** (login-only device pairing). |
-| `/how-to-use` | Public / Guide | Step-by-step plain-language guide for Caregiver Setup, Pairing a Patient Device, and Daily Patient Use. |
-| `/patient` | Patient Mode | Main patient workspace (Voice/Text Bar, 3-state Face Scanner, Trusted People, Familiar Voices, permanent `RemindersSidebar`, Voice Drop-In overlay, Help modal, Caregiver Unlock modal). |
+| `/` | Public / Entry | Welcoming entry screen (`public/welcome-hero.png`), system health badge, feature overview, quick entry into Onboarding / Login / paired modes, and link to `/how-to-use`. |
+| `/onboarding` | Public / Setup | 4-step Stitch guided onboarding survey (who is this for, preferred name + quick chips, English/Hindi language, primary focus + live preview) forwarding selections to `/login?signup=1`. |
+| `/login` | Caregiver / Pairing | Caregiver Sign-In, Caregiver Sign-Up (with consent checkbox), Forgot Password confirmation, and **Patient Device Login** with multi-patient picker. |
+| `/how-to-use` | Public / Guide | Step-by-step plain-language guide for Caregiver Setup, Pairing a Patient Device, Daily Patient Use, and safety commitments. |
+| `/patient` | Patient Mode | Main patient workspace (Day Clock banner, top-sliding alert banner, Offline safe mode, Home grid + Calm Reassurance card, `WhoIsThisScanner`, Trusted People offline cards, Memory Moments cards, Familiar Voices + sticky audio bar, Voice Assistant dock, permanent `RemindersSidebar`, full-screen Voice Drop-In overlay, 2-step Help modal, Caregiver Unlock modal). |
 | `/patient/voices` | Alias | Redirects cleanly to `/patient?section=voices`. |
 | `/patient/reminders` | Alias | Redirects cleanly to `/patient`. |
-| `/caregiver` | Caregiver Portal | Full caregiver management hub with patient switcher, PIN/Biometrics, Daily Digest, Paired Devices, Co-Caregivers, Privacy/Delete Patient, and 5 workspace tabs. |
+| `/caregiver` | Caregiver Portal | Full caregiver workspace with patient switcher, Daily Digest summary strip, and 7 tabs (`People`, `Voices`, `Moments`, `Reminders`, `Contacts`, `Audit`, `Settings & Digest`). |
 | `/caregiver/people` | Alias | Redirects cleanly to `/caregiver?tab=people`. |
 
 ---

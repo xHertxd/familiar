@@ -83,7 +83,8 @@
   - Auth token refresh, password recovery (`/auth/caregiver/recover`), rate limiting (`429`), paired device listing, Daily Digest, face enrolment sample listing/revocation, co-caregiver invite/revoke (`primary_caregiver` enforced), and full patient data deletion (`DELETE /caregiver/patients/{id}`).
 - [x] Add real-time SSE push (`/patient/stream`), PNG PWA icons, Hindi UI (`i18n.ts`), caregiver accessibility preferences (`font_scale`, `tts_rate`, `auto_read_match`), reminder chime/snooze, opt-in browser `Notification` alerts, and signup consent acknowledgement.
 - [x] Add research-backed clinical enhancements: **Day Clock** orientation header (`en`/`hi`), **Memory Moments** (Digital Life Story cards per Cochrane 2018 *Woods et al.*), **1-Tap Calm Reassurance Message** (`is_reassurance`), and **Caregiver Portrait on Reminders** (`reminders.person_profile_id`).
-- [x] Verify frontend `npm run lint` (0 errors) and `npm run build` (14/14 static pages) + production deployment configs (`wrangler.jsonc`, Render Docker).
+- [x] Integrate Google Stitch Pantone-matched UI & responsive desktop layouts (`globals.css`, `layout.tsx`, `/onboarding` 4-step survey, `public/welcome-hero.png`, top-sliding reminder alert banner, 2-step help check, responsive multi-column grids across Patient Mode & Caregiver Portal).
+- [x] Verify frontend `npm run lint` (0 errors, 0 warnings) and `npm run build` (15/15 static pages) + production deployment configs (`wrangler.jsonc`, Render Docker).
 
 ---
 

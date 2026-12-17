@@ -63,5 +63,5 @@ FAMILIAR is **not** a medical diagnostic tool, does **not** claim to restore mem
 
 ## Verification Status
 - **Backend tests (`apps/api`):** `pytest -v` → **23 passed** (`tests/test_foundation.py` + `tests/test_caregiver_and_patient.py` + `tests/test_improvements.py`).
-- **Frontend checks (`apps/web`):** `npm run lint` (**0 errors**) and `npm run build` (**14 static routes** compiled cleanly).
+- **Frontend checks (`apps/web`):** `npm run lint` (**0 errors, 0 warnings**) and `npm run build` (**15 static routes**, including `/onboarding`, compiled cleanly in Stitch Pantone-matched responsive theme).
 - **Workspace Rules:** `.agents/rules/collab_rules.md` active alongside `AGENTS.md` and `COLLAB_RULES.md`.
