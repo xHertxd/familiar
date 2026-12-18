@@ -623,6 +623,7 @@ export function PatientNavigationView({
 
               {isOnline ? (
                 <SafePlaceMap
+                  key={`overview-${activeDest?.id || "none"}`}
                   center={mapCenter}
                   zoom={16}
                   pins={mapPins}
@@ -652,54 +653,86 @@ export function PatientNavigationView({
             </div>
           </main>
         ) : (
-          /* VIEW 2: LIVE AUTO-UPDATING TURNING COMPASS (NO NEXT/PREV BUTTONS) */
-          <main className="flex-1 flex flex-col items-center justify-center text-center gap-6 py-2">
-            <div className="w-60 h-60 md:w-72 md:h-72 rounded-full bg-surface-elevated/15 border border-on-primary/25 flex items-center justify-center relative shadow-2xl">
-              {/* Rotating Directional Dial & Top Bearing Arc — revolves smoothly with live movement */}
-              <div
-                className="absolute inset-0 rounded-full border-4 border-transparent border-t-on-primary compass-revolve flex items-center justify-center"
-                style={{ transform: `rotate(${dialAngle}deg)` }}
-              >
-                <AppIcon
-                  name={arrived ? "check_circle" : "arrow_upward"}
-                  className="text-[136px] md:text-[168px] text-on-primary arrow-float leading-none"
-                />
+          /* VIEW 2: LIVE AUTO-UPDATING TURNING COMPASS + EMBEDDED MINI-MAP */
+          <main className="flex-1 grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] items-center gap-6 py-2">
+            {/* Left / Top: Revolving Compass & Live Walking Cue */}
+            <div className="flex flex-col items-center justify-center text-center gap-5">
+              <div className="w-52 h-52 sm:w-60 sm:h-60 md:w-72 md:h-72 rounded-full bg-surface-elevated/15 border border-on-primary/25 flex items-center justify-center relative shadow-2xl">
+                {/* Rotating Directional Dial & Top Bearing Arc — revolves smoothly with live movement */}
+                <div
+                  className="absolute inset-0 rounded-full border-4 border-transparent border-t-on-primary compass-revolve flex items-center justify-center"
+                  style={{ transform: `rotate(${dialAngle}deg)` }}
+                >
+                  <AppIcon
+                    name={arrived ? "check_circle" : "arrow_upward"}
+                    className="text-[124px] sm:text-[144px] md:text-[168px] text-on-primary arrow-float leading-none"
+                  />
+                </div>
+              </div>
+
+              <div className="max-w-xl flex flex-col items-center gap-2">
+                <h1 className={`font-headline ${titleScaleCls} leading-tight text-on-primary text-balance break-words`}>
+                  {primaryInstruction}
+                </h1>
+                <p className="font-body text-body-lg text-on-primary/85 text-pretty break-words">
+                  {secondaryHint}
+                </p>
+                <span className="mt-1 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-surface-elevated/15 font-label text-label-sm text-on-primary/90">
+                  <span className="w-2 h-2 rounded-full bg-on-primary animate-pulse shrink-0" />
+                  <span>
+                    {lang === "hi"
+                      ? "चलने के साथ दिशा अपने आप बदलेगी"
+                      : "Live GPS · Auto-updating as you move"}
+                  </span>
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (primaryInstruction) onSpeak(primaryInstruction);
+                  }}
+                  className="inline-flex items-center gap-2 min-h-[44px] px-5 bg-surface-elevated/15 hover:bg-surface-elevated/25 border border-on-primary/25 rounded-full font-label text-label-md text-on-primary transition-colors"
+                >
+                  <AppIcon name="volume_up" className="text-[18px]" />
+                  <span>{lang === "hi" ? "दोबारा सुनें" : "Repeat Voice"}</span>
+                </button>
               </div>
             </div>
 
-            <div className="max-w-2xl flex flex-col items-center gap-2">
-              <h1 className={`font-headline ${titleScaleCls} leading-tight text-on-primary`}>
-                {primaryInstruction}
-              </h1>
-              <p className="font-body text-body-lg text-on-primary/85">{secondaryHint}</p>
-              <span className="mt-1 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-surface-elevated/15 font-label text-label-sm text-on-primary/90">
-                <span className="w-2 h-2 rounded-full bg-on-primary animate-pulse" />
-                {lang === "hi"
-                  ? "चलने के साथ दिशा अपने आप बदलेगी"
-                  : "Live GPS · Directions update automatically as you move"}
-              </span>
-            </div>
+            {/* Right / Bottom: Small Live Route Mini-Map Inside Navigation */}
+            <div className="w-full max-w-md mx-auto bg-surface-elevated text-on-surface rounded-2xl p-3 shadow-2xl border border-on-primary/20 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-primary">
+                  <AppIcon name="map" className="text-[16px]" />
+                  <span>{activeDest?.label || (lang === "hi" ? "लाइव नक्शा" : "Live Route Map")}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("map")}
+                  className="px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm hover:opacity-90 transition-opacity"
+                >
+                  {lang === "hi" ? "बड़ा नक्शा" : "Full Map"}
+                </button>
+              </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setViewMode("map")}
-                className="inline-flex items-center gap-2 min-h-[44px] px-5 bg-surface-elevated/15 hover:bg-surface-elevated/25 border border-on-primary/25 rounded-full font-label text-label-md text-on-primary transition-colors"
-              >
-                <AppIcon name="map" className="text-[18px]" />
-                <span>{lang === "hi" ? "नक्शा देखें" : "See Map"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (primaryInstruction) onSpeak(primaryInstruction);
-                }}
-                className="inline-flex items-center gap-2 min-h-[44px] px-5 bg-surface-elevated/15 hover:bg-surface-elevated/25 border border-on-primary/25 rounded-full font-label text-label-md text-on-primary transition-colors"
-              >
-                <AppIcon name="volume_up" className="text-[18px]" />
-                <span>{lang === "hi" ? "दोबारा सुनें" : "Repeat Voice"}</span>
-              </button>
+              {isOnline ? (
+                <SafePlaceMap
+                  key={`mini-${activeDest?.id || "none"}`}
+                  center={mapCenter}
+                  zoom={16}
+                  pins={mapPins}
+                  routeCoords={routeCoords}
+                  heightClassName="h-44 sm:h-52 lg:h-64"
+                />
+              ) : (
+                <div className="h-40 flex items-center justify-center rounded-xl bg-surface border border-outline-variant px-4 text-center">
+                  <p className="font-body text-body-sm text-on-surface-muted">
+                    {lang === "hi" ? "ऑफ़लाइन" : "Offline"} — {secondaryHint}
+                  </p>
+                </div>
+              )}
             </div>
           </main>
         )}
