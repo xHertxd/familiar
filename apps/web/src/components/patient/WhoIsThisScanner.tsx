@@ -36,6 +36,16 @@ export function WhoIsThisScanner({
   const [result, setResult] = useState<RecognitionResult | null>(null);
 
   useEffect(() => {
+    if (cameraReady && videoRef.current && streamRef.current) {
+      const video = videoRef.current;
+      video.srcObject = streamRef.current;
+      void video.play().catch(() => {
+        setCameraError("Camera started, but video playback was blocked. Tap the video or try again.");
+      });
+    }
+  }, [cameraReady]);
+
+  useEffect(() => {
     return () => {
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
@@ -44,24 +54,40 @@ export function WhoIsThisScanner({
   async function startCamera() {
     setCameraError(null);
     setResult(null);
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError(
+        "Camera API is unavailable here. Make sure you are on HTTPS or localhost and allow camera access."
+      );
+      return;
+    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false,
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
       }
+      streamRef.current = stream;
       setCameraReady(true);
-    } catch {
-      setCameraError(copy.cameraPermissionHint);
+    } catch (err) {
+      const msg =
+        err instanceof DOMException && err.name === "NotFoundError"
+          ? "No camera was found on this device. You can choose a photo instead."
+          : copy.cameraPermissionHint;
+      setCameraError(msg);
     }
   }
 
   function stopCamera() {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
     setCameraReady(false);
   }
 
@@ -169,6 +195,7 @@ export function WhoIsThisScanner({
         ) : (
           <video
             ref={videoRef}
+            autoPlay
             playsInline
             muted
             className="w-full max-h-80 rounded-md bg-charcoal object-cover"

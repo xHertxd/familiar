@@ -52,10 +52,21 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
 
   async function openWebcamEnrol(p: CaregiverPerson) {
     onError("");
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      onError("Camera API is unavailable here. Use HTTPS or localhost, or upload photos instead.");
+      return;
+    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
-      });
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false,
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
       streamRef.current = stream;
       setWebcamPerson(p);
     } catch {
@@ -382,6 +393,7 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
             </div>
             <video
               ref={videoRef}
+              autoPlay
               playsInline
               muted
               className="w-full max-w-md rounded-sm bg-charcoal"
