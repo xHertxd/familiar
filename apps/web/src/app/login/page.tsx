@@ -1,9 +1,11 @@
 "use client";
 
 import { AppIcon } from "@/components/AppIcon";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import gsap from "gsap";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   apiFetch,
   ensureCrossDomainSession,
@@ -39,6 +41,24 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const loginRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const root = loginRef.current;
+    if (!root) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        "[data-login-stagger]",
+        { y: 14, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.5, stagger: 0.08, ease: "power2.out" }
+      );
+    }, root);
+    return () => ctx.revert();
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -178,8 +198,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex flex-col">
-      <div className="w-full max-w-5xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-md sm:py-gutter-lg flex-1 flex flex-col justify-between gap-gutter-lg">
+    <div ref={loginRef} className="relative min-h-screen overflow-hidden bg-surface text-on-surface flex flex-col">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(23,76,69,0.12),transparent_45%),radial-gradient(circle_at_80%_75%,rgba(197,141,80,0.12),transparent_42%)]"
+      />
+      <div className="relative z-10 w-full max-w-5xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-md sm:py-gutter-lg flex-1 flex flex-col justify-between gap-gutter-lg">
         {/* Top Navigation Header */}
         <header className="flex items-center justify-between gap-gutter-sm">
           <Link
@@ -189,18 +213,21 @@ export default function LoginPage() {
             <AppIcon name="arrow_back" className="text-[20px]" />
             <span>MemoCare</span>
           </Link>
-          <Link
-            href="/how-to-use"
-            className="inline-flex items-center min-h-[40px] font-label text-label-md text-on-surface-muted hover:text-on-surface"
-          >
-            How to Use
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/how-to-use"
+              className="inline-flex items-center min-h-[40px] px-2 font-label text-label-md text-on-surface-muted hover:text-on-surface"
+            >
+              How to Use
+            </Link>
+            <ThemeToggle compact />
+          </div>
         </header>
 
         {/* Responsive Grid: single column Stitch layout on mobile, balanced 2-column layout on desktop */}
         <main className="flex-1 grid grid-cols-1 md:grid-cols-[0.9fr_1.1fr] gap-gutter-lg lg:gap-gutter-xl items-center my-auto">
           {/* Left Context Column (condensed header on mobile, rich overview on desktop) */}
-          <section className="flex flex-col gap-gutter-md text-center md:text-left">
+          <section data-login-stagger className="flex flex-col gap-gutter-md text-center md:text-left">
             <div className="flex flex-col gap-gutter-xs">
               <div className="flex items-center justify-center md:justify-start gap-gutter-sm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

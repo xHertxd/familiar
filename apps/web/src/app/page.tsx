@@ -2,10 +2,13 @@
 
 import { AppIcon } from "@/components/AppIcon";
 import { LoadingSplash } from "@/components/LoadingSplash";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ensureCrossDomainSession,
   getCaregiverToken,
@@ -19,6 +22,7 @@ export default function HomePage() {
   const hasCaregiverSession = useClientSnapshot(() => Boolean(getCaregiverToken()), false);
   const [restoredSession, setRestoredSession] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const landingRef = useRef<HTMLDivElement | null>(null);
 
   const isLoggedIn = hasPatientSession || hasCaregiverSession || restoredSession;
 
@@ -41,13 +45,62 @@ export default function HomePage() {
     };
   }, [isLoggedIn, router]);
 
+  useEffect(() => {
+    if (isLoggedIn) return;
+    const root = landingRef.current;
+    if (!root) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        "[data-hero-stagger]",
+        { y: 18, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.65, stagger: 0.08, ease: "power3.out" }
+      );
+      gsap.utils.toArray<HTMLElement>("[data-scroll-group]").forEach((group) => {
+        const items = group.querySelectorAll("[data-scroll-item]");
+        if (items.length === 0) return;
+        gsap.fromTo(
+          items,
+          { y: 20, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.55,
+            stagger: 0.07,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: group,
+              start: "top 86%",
+              once: true,
+            },
+          }
+        );
+      });
+    }, root);
+
+    return () => ctx.revert();
+  }, [isLoggedIn]);
+
   if (isLoggedIn) {
     return <LoadingSplash statusText="Opening Patient Sanctuary..." />;
   }
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex flex-col">
-      <div className="w-full max-w-md md:max-w-3xl lg:max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl py-gutter-lg lg:py-gutter-xl flex flex-col gap-gutter-xl lg:gap-section">
+    <div
+      ref={landingRef}
+      className="relative min-h-screen overflow-hidden bg-surface text-on-surface flex flex-col"
+    >
+      {/* Subtle Ambient Sanctuary Glows (No Hover Parallax) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_12%,rgba(23,76,69,0.12),transparent_42%),radial-gradient(circle_at_85%_18%,rgba(197,141,80,0.14),transparent_38%)]"
+      />
+      <div className="relative z-10 w-full max-w-md md:max-w-3xl lg:max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl py-gutter-lg lg:py-gutter-xl flex flex-col gap-gutter-xl lg:gap-section">
         {/* Top Header */}
         <header className="flex items-center justify-between gap-gutter-sm">
           <Link href="/" className="flex items-center gap-gutter-sm min-w-0">
@@ -96,14 +149,16 @@ export default function HomePage() {
             </Link>
             <Link
               href="/onboarding"
-              className="min-h-[44px] px-gutter-lg rounded-full bg-primary text-on-primary inline-flex items-center font-label text-label-md hover:opacity-95 transition-opacity whitespace-nowrap"
+              className="min-h-[44px] px-gutter-lg rounded-full bg-primary text-on-primary inline-flex items-center font-label text-label-md hover:opacity-95 glow-teal transition-opacity whitespace-nowrap"
             >
               Get Started
             </Link>
+            <ThemeToggle compact />
           </nav>
 
           {/* Mobile Hamburger Menu Button + Sign In Pill */}
           <div className="flex md:hidden items-center gap-2 shrink-0">
+            <ThemeToggle compact />
             <Link
               href="/login"
               className="min-h-[42px] px-4 rounded-full bg-primary text-on-primary inline-flex items-center font-label text-label-sm whitespace-nowrap"
@@ -171,28 +226,40 @@ export default function HomePage() {
         )}
 
         {/* Main Full-Length Landing Content */}
-        <main className="flex flex-col gap-gutter-xl lg:gap-section surface-enter">
+        <main className="flex flex-col gap-gutter-xl lg:gap-section">
           {/* 1. Hero Section */}
           <section className="grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] gap-gutter-lg lg:gap-gutter-xl items-center">
             <div className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
-              <div className="inline-flex items-center gap-gutter-xs self-start px-gutter-md py-gutter-xs rounded-full bg-tertiary-container text-primary">
+              <div
+                data-hero-stagger
+                className="inline-flex items-center gap-gutter-xs self-start px-gutter-md py-gutter-xs rounded-full bg-tertiary-container text-primary glow-amber"
+              >
                 <AppIcon name="shield_with_heart" className="text-[16px]" />
                 <span className="font-label text-label-sm">
                   Alzheimer&apos;s &amp; Family Companion
                 </span>
               </div>
 
-              <h1 className="font-headline text-editorial-display lg:text-[44px] lg:leading-[1.15] text-on-surface text-balance">
+              <h1
+                data-hero-stagger
+                className="font-headline text-editorial-display lg:text-[44px] lg:leading-[1.15] text-on-surface text-balance"
+              >
                 A calm memory companion for the people you love.
               </h1>
 
-              <p className="font-body text-body-lg text-on-surface-muted text-pretty max-w-xl">
+              <p
+                data-hero-stagger
+                className="font-body text-body-lg text-on-surface-muted text-pretty max-w-xl"
+              >
                 Help a loved one recognize family faces, hear familiar voices, follow daily
                 routines, and find their way home—on one quiet, glare-free screen.
               </p>
 
               {/* Hero Image on Mobile (stacked naturally before CTA just like mobile stitch mock) */}
-              <div className="lg:hidden bg-surface-elevated rounded-xl border border-outline-variant overflow-hidden sanctuary-shadow">
+              <div
+                data-hero-stagger
+                className="lg:hidden bg-surface-elevated rounded-xl border border-outline-variant overflow-hidden glow-teal"
+              >
                 <Image
                   src="/welcome-hero.png"
                   alt="Warm family illustration showing calm recognition and support"
@@ -203,10 +270,13 @@ export default function HomePage() {
                 />
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-gutter-sm lg:pt-gutter-xs">
+              <div
+                data-hero-stagger
+                className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-gutter-sm lg:pt-gutter-xs"
+              >
                 <a
                   href="#features"
-                  className="w-full sm:w-auto min-h-[52px] px-gutter-xl bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs hover:opacity-95 transition-opacity"
+                  className="w-full sm:w-auto min-h-[52px] px-gutter-xl bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs hover:opacity-95 glow-teal transition-opacity"
                 >
                   <span>Explore what MemoCare does</span>
                   <AppIcon name="arrow_downward" className="text-[20px]" />
@@ -231,7 +301,10 @@ export default function HomePage() {
             </div>
 
             {/* Hero Image on Desktop */}
-            <div className="hidden lg:block bg-surface-elevated rounded-2xl border border-outline-variant overflow-hidden sanctuary-shadow">
+            <div
+              data-hero-stagger
+              className="hidden lg:block bg-surface-elevated rounded-2xl border border-outline-variant overflow-hidden glow-teal"
+            >
               <Image
                 src="/welcome-hero.png"
                 alt="Warm family illustration showing calm recognition and support"
@@ -255,8 +328,8 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md lg:gap-gutter-lg">
-              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm sanctuary-shadow">
+            <div data-scroll-group className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md lg:gap-gutter-lg">
+              <div data-scroll-item className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm sanctuary-shadow card-interactive">
                 <div className="w-11 h-11 rounded-full bg-tertiary-container text-primary flex items-center justify-center shrink-0">
                   <AppIcon name="psychology_alt" className="text-[22px]" />
                 </div>
@@ -269,7 +342,7 @@ export default function HomePage() {
                 </p>
               </div>
 
-              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm sanctuary-shadow">
+              <div data-scroll-item className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm sanctuary-shadow card-interactive">
                 <div className="w-11 h-11 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
                   <AppIcon name="visibility" className="text-[22px]" />
                 </div>
@@ -282,7 +355,7 @@ export default function HomePage() {
                 </p>
               </div>
 
-              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm sanctuary-shadow">
+              <div data-scroll-item className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm sanctuary-shadow card-interactive">
                 <div className="w-11 h-11 rounded-full bg-tertiary-container text-primary flex items-center justify-center shrink-0">
                   <AppIcon name="lock" className="text-[22px]" />
                 </div>
@@ -308,8 +381,8 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md lg:gap-gutter-lg items-stretch">
-              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
+            <div data-scroll-group className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md lg:gap-gutter-lg items-stretch">
+              <div data-scroll-item className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
                 <div className="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center shrink-0">
                   <AppIcon name="photo_camera" className="text-[24px]" />
                 </div>
@@ -460,10 +533,11 @@ export default function HomePage() {
               Built for two people
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md lg:gap-gutter-lg items-stretch">
+            <div data-scroll-group className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md lg:gap-gutter-lg items-stretch">
               <Link
+                data-scroll-item
                 href={hasPatientSession ? "/patient" : "/login?mode=patient"}
-                className="bg-tertiary-container rounded-xl p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col justify-between gap-gutter-md transition-transform hover:-translate-y-0.5"
+                className="bg-tertiary-container rounded-xl p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col justify-between gap-gutter-md card-interactive border border-tertiary/40"
               >
                 <div className="flex flex-col gap-gutter-xs">
                   <span className="font-label text-label-sm text-primary">For your loved one</span>
@@ -485,8 +559,9 @@ export default function HomePage() {
               </Link>
 
               <Link
+                data-scroll-item
                 href={hasCaregiverSession ? "/caregiver" : "/login?mode=caregiver"}
-                className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col justify-between gap-gutter-md transition-transform hover:-translate-y-0.5"
+                className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col justify-between gap-gutter-md card-interactive"
               >
                 <div className="flex flex-col gap-gutter-xs">
                   <span className="font-label text-label-sm text-on-surface-muted">

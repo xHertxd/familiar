@@ -1,6 +1,7 @@
 "use client";
 
 import { AppIcon } from "@/components/AppIcon";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { ERROR_CATALOG, formatFriendlyError } from "@/lib/errors";
 import Image from "next/image";
 import Link from "next/link";
@@ -93,14 +94,17 @@ export function SanctuaryErrorView({ variant, error, onReset }: Props) {
             </span>
           </Link>
 
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-tertiary-container text-on-tertiary-container border border-tertiary/40 font-mono text-mono-sm">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                variant === "404" ? "bg-secondary" : "bg-danger"
-              }`}
-            />
-            <span>{info.code}</span>
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-tertiary-container text-on-tertiary-container border border-tertiary/40 font-mono text-mono-sm">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  variant === "404" ? "bg-secondary" : "bg-urgent"
+                }`}
+              />
+              <span>{info.code}</span>
+            </span>
+            <ThemeToggle compact />
+          </div>
         </div>
 
         {/* Visual Emblem & Main Headline */}

@@ -1,9 +1,11 @@
 "use client";
 
 import { AppIcon } from "@/components/AppIcon";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import gsap from "gsap";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { AuditPanel } from "@/components/caregiver/AuditPanel";
 import { MomentsPanel } from "@/components/caregiver/MomentsPanel";
 import { PeoplePanel } from "@/components/caregiver/PeoplePanel";
@@ -55,6 +57,7 @@ export default function CaregiverPage() {
   const [tab, setTab] = useState<TabId>("people");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [menuSwitchOpen, setMenuSwitchOpen] = useState(false);
+  const portalRef = useRef<HTMLDivElement | null>(null);
   const isOnline = useIsOnline();
 
   // Add / Edit patient forms
@@ -211,6 +214,25 @@ export default function CaregiverPage() {
       cancelled = true;
     };
   }, [selectedId, loadPatientData]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    const root = portalRef.current;
+    if (!root) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        "[data-gsap-cg]",
+        { y: 12, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.4, stagger: 0.05, ease: "power2.out" }
+      );
+    }, root);
+    return () => ctx.revert();
+  }, [selectedId, tab]);
 
   const activePatient = patients.find((p) => p.id === selectedId);
 
@@ -483,7 +505,7 @@ export default function CaregiverPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex flex-col">
+    <div ref={portalRef} className="min-h-screen bg-surface text-on-surface flex flex-col">
       {/* MOBILE HEADER (md:hidden — Stitch MobileBasicCaregiver.html) */}
       <header className="md:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur px-gutter-md pt-gutter-md pb-gutter-sm flex items-center justify-between gap-2 border-b border-outline-variant/60">
         {patients.length > 0 ? (
@@ -504,6 +526,7 @@ export default function CaregiverPage() {
         )}
 
         <div className="flex items-center gap-gutter-xs shrink-0">
+          <ThemeToggle compact />
           <button
             type="button"
             onClick={handleSwitchToPatientMode}
@@ -795,6 +818,7 @@ export default function CaregiverPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-gutter-sm">
+              <ThemeToggle compact />
               <Link
                 href="/how-to-use"
                 className="font-label text-label-md text-on-surface-muted hover:text-on-surface px-gutter-xs"
@@ -902,20 +926,21 @@ export default function CaregiverPage() {
         {/* Compact Daily Digest Summary Strip */}
         {selectedId && digest && tab !== "settings" && (
           <section className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
-            <div className="bg-tertiary-container rounded-xl border border-tertiary p-gutter-sm text-center">
+            <div data-gsap-cg className="bg-tertiary-container rounded-xl border border-tertiary p-gutter-sm text-center card-interactive">
               <div className="font-headline text-headline-sm tabular-nums text-on-tertiary-container">
                 {digest.reminders_summary.acknowledged_count}
               </div>
               <div className="font-label text-label-sm text-on-tertiary-container">Done today</div>
             </div>
-            <div className="bg-surface-elevated border border-outline-variant rounded-xl p-gutter-sm text-center">
+            <div data-gsap-cg className="bg-surface-elevated border border-outline-variant rounded-xl p-gutter-sm text-center card-interactive">
               <div className="font-headline text-headline-sm tabular-nums text-on-surface">
                 {digest.reminders_summary.pending_count}
               </div>
               <div className="font-label text-label-sm text-on-surface-muted">Remaining</div>
             </div>
             <div
-              className={`rounded-xl border p-gutter-sm text-center ${
+              data-gsap-cg
+              className={`rounded-xl border p-gutter-sm text-center card-interactive ${
                 digest.reminders_summary.overdue_count > 0
                   ? "bg-urgent-container border-urgent text-on-urgent-container"
                   : "bg-surface-elevated border-outline-variant text-on-surface"
@@ -926,7 +951,7 @@ export default function CaregiverPage() {
               </div>
               <div className="font-label text-label-sm">Overdue</div>
             </div>
-            <div className="bg-secondary-container border border-secondary/40 rounded-xl p-gutter-sm text-center">
+            <div data-gsap-cg className="bg-secondary-container border border-secondary/40 rounded-xl p-gutter-sm text-center card-interactive glow-amber">
               <div className="font-headline text-headline-sm tabular-nums text-on-secondary-container">
                 {digest.recent_help_requests.length}
               </div>

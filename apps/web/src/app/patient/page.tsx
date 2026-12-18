@@ -2,6 +2,8 @@
 
 import { AppIcon } from "@/components/AppIcon";
 import { LoadingSplash } from "@/components/LoadingSplash";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import gsap from "gsap";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -133,6 +135,7 @@ export default function PatientHomePage() {
 
   const [profile, setProfile] = useState<PatientProfileResponse | null>(null);
   const [initialLoaded, setInitialLoaded] = useState(false);
+  const sanctuaryRef = useRef<HTMLDivElement | null>(null);
   const [people, setPeople] = useState<PatientPerson[]>([]);
   const [recordings, setRecordings] = useState<RecordingItem[]>([]);
   const [reassuranceRec, setReassuranceRec] = useState<RecordingItem | null>(null);
@@ -474,6 +477,25 @@ export default function PatientHomePage() {
     };
   }, [router, refreshPatientData]);
 
+  useEffect(() => {
+    if (!initialLoaded && !profile) return;
+    const root = sanctuaryRef.current;
+    if (!root) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        "[data-gsap-card]",
+        { y: 14, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.45, stagger: 0.055, ease: "power2.out" }
+      );
+    }, root);
+    return () => ctx.revert();
+  }, [initialLoaded, profile, section]);
+
   async function handleUnlock(e: FormEvent) {
     e.preventDefault();
     const patientId = profile?.patient.id || getPairedPatientId();
@@ -727,7 +749,7 @@ export default function PatientHomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex flex-col">
+    <div ref={sanctuaryRef} className="min-h-screen bg-surface text-on-surface flex flex-col">
       {/* Top-Sliding Notification Banner (Stitch mobile_basic_notifications) */}
       {urgentReminderForBanner && (
         <div className="sticky top-0 z-40 w-full max-w-6xl mx-auto px-gutter-md sm:px-gutter-lg pt-gutter-sm banner-slide-down">
@@ -813,6 +835,7 @@ export default function PatientHomePage() {
             </div>
 
             <div className="flex items-center gap-gutter-xs shrink-0">
+              <ThemeToggle compact />
               <Link
                 href="/how-to-use"
                 className="hidden lg:inline-flex items-center min-h-[44px] px-gutter-md bg-surface-elevated border border-outline-variant rounded-full font-label text-label-sm text-on-surface-muted hover:text-on-surface whitespace-nowrap"
@@ -839,7 +862,10 @@ export default function PatientHomePage() {
           </div>
 
           {/* Clinical Day Clock Orientation Pill */}
-          <div className="bg-surface-elevated border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-xs">
+          <div
+            data-gsap-card
+            className="bg-surface-elevated border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-xs glow-amber"
+          >
             <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm lg:text-label-md text-on-surface">
               <AppIcon name="today" className="text-[18px] text-primary" />
               <span>{getDayClockBanner(lang, clockNow)}</span>
@@ -911,9 +937,10 @@ export default function PatientHomePage() {
               <section className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md surface-enter">
                 {/* Block 1: Hero Deep Teal Sanctuary Card — Who is this? */}
                 <button
+                  data-gsap-card
                   type="button"
                   onClick={() => setSection("people")}
-                  className="sm:col-span-2 bg-primary text-on-primary rounded-2xl p-gutter-lg sm:p-gutter-xl sanctuary-shadow flex flex-wrap items-center justify-between gap-gutter-md min-h-[120px] text-left hover:opacity-95 card-interactive"
+                  className="sm:col-span-2 bg-primary text-on-primary rounded-2xl p-gutter-lg sm:p-gutter-xl glow-teal flex flex-wrap items-center justify-between gap-gutter-md min-h-[120px] text-left hover:opacity-95 card-interactive"
                 >
                   <div className="flex items-center gap-gutter-md min-w-0 flex-1">
                     <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-surface-elevated/15 flex items-center justify-center shrink-0">

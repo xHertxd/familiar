@@ -23,6 +23,8 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("memocare_theme");if(t==="dark"||(!t&&window.matchMedia&&window.matchMedia("(prefers-color-scheme:dark)").matches)){document.documentElement.classList.add("dark");}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -31,8 +33,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-full bg-surface text-on-surface font-body flex flex-col">
         <PwaRegistrar />
         <SessionBridge />
