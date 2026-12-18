@@ -9,10 +9,12 @@ import { WhoIsThisScanner } from "@/components/patient/WhoIsThisScanner";
 import {
   API_BASE_URL,
   apiFetch,
+  ensureFreshCaregiverToken,
   getCaregiverToken,
   getPairedPatientId,
   getPatientToken,
   setCaregiverSession,
+  setPairedPatientId,
 } from "@/lib/api";
 import { useClientSnapshot, useIsOnline } from "@/lib/clientHooks";
 import { getPatientCopy } from "@/lib/i18n";
@@ -353,7 +355,7 @@ export default function PatientHomePage() {
   }, [flushOfflineOutbox]);
 
   useEffect(() => {
-    if (!getPatientToken()) {
+    if (!getPatientToken() && !getCaregiverToken()) {
       router.replace("/login?mode=patient");
       return;
     }
@@ -370,14 +372,31 @@ export default function PatientHomePage() {
     };
     window.addEventListener("online", onOnline);
     queueMicrotask(() => {
-      void refreshPatientData();
+      if (!getPatientToken() && getCaregiverToken() && !getPairedPatientId()) {
+        void apiFetch<{ patients: Array<{ id: string }> }>("/caregiver/patients", {
+          authMode: "caregiver",
+        })
+          .then((res) => {
+            if (res.patients?.[0]?.id) {
+              setPairedPatientId(res.patients[0].id);
+            }
+          })
+          .catch(() => {
+            // Fall through to refreshPatientData / offline snapshot
+          })
+          .finally(() => {
+            void refreshPatientData();
+          });
+      } else {
+        void refreshPatientData();
+      }
     });
 
     const streamController = new AbortController();
     let reconnectTimer: number | null = null;
 
     async function connectPatientStream() {
-      const token = getPatientToken() || getCaregiverToken();
+      const token = getPatientToken() || (await ensureFreshCaregiverToken());
       if (!token || streamController.signal.aborted) return;
       const pairedId = getPairedPatientId();
       const qs = !getPatientToken() && pairedId ? `?patient_id=${encodeURIComponent(pairedId)}` : "";
@@ -774,6 +793,10 @@ export default function PatientHomePage() {
               <button
                 type="button"
                 onClick={() => {
+                  if (getCaregiverToken() && !getPatientToken()) {
+                    router.push("/caregiver");
+                    return;
+                  }
                   setUnlockError(null);
                   setShowUnlock(true);
                 }}

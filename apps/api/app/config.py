@@ -35,8 +35,8 @@ class Settings(BaseSettings):
     face_margin_threshold: float = 0.08
     face_warmup_on_start: bool = True
 
-    caregiver_unlock_ttl_minutes: int = 30
-    patient_session_ttl_hours: int = 24 * 7
+    caregiver_unlock_ttl_minutes: int = 60 * 24 * 365
+    patient_session_ttl_hours: int = 24 * 365 * 10
 
     @property
     def cors_origin_list(self) -> list[str]:

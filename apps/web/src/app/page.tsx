@@ -2,6 +2,7 @@
 
 import { AppIcon } from "@/components/AppIcon";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiFetch, getCaregiverToken, getPatientToken } from "@/lib/api";
 import { useClientSnapshot } from "@/lib/clientHooks";
@@ -13,16 +14,35 @@ type HealthResponse = {
 };
 
 export default function HomePage() {
+  const router = useRouter();
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
   const hasPatientSession = useClientSnapshot(() => Boolean(getPatientToken()), false);
   const hasCaregiverSession = useClientSnapshot(() => Boolean(getCaregiverToken()), false);
+  const isLoggedIn = hasPatientSession || hasCaregiverSession;
 
   useEffect(() => {
+    if (isLoggedIn) {
+      router.replace("/patient");
+      return;
+    }
     apiFetch<HealthResponse>("/health")
       .then(setHealth)
       .catch((err: Error) => setHealthError(err.message));
-  }, []);
+  }, [isLoggedIn, router]);
+
+  if (isLoggedIn) {
+    return (
+      <main className="min-h-screen bg-surface-canvas flex flex-col items-center justify-center p-gutter-lg text-center">
+        <div className="bg-surface-elevated border border-outline-variant rounded-xl px-gutter-xl py-gutter-lg shadow-sm max-w-sm w-full space-y-2">
+          <p className="font-display text-title-md font-bold text-on-surface">Opening Patient Sanctuary...</p>
+          <p className="font-body text-body-sm text-on-surface-muted">
+            Taking you directly to your active session.
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col justify-between">

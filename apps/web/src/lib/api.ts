@@ -56,6 +56,11 @@ export function getPairedPatientId(): string | null {
   return localStorage.getItem(PAIRED_PATIENT_ID_KEY);
 }
 
+export function setPairedPatientId(patientId: string): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(PAIRED_PATIENT_ID_KEY, patientId);
+}
+
 export function enterPatientSession(patientToken: string, patientId: string): void {
   // Security boundary: remove caregiver JWT and refresh token before entering Patient Mode
   localStorage.removeItem(CAREGIVER_TOKEN_KEY);
@@ -68,6 +73,20 @@ export function clearAllSessions(): void {
   localStorage.removeItem(CAREGIVER_TOKEN_KEY);
   localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
   localStorage.removeItem(PATIENT_TOKEN_KEY);
+  localStorage.removeItem(PAIRED_PATIENT_ID_KEY);
+}
+
+function getJwtExpiryEpochSeconds(token: string): number | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2) return null;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof payload.exp === "number" && Number.isFinite(payload.exp) ? payload.exp : null;
+  } catch {
+    return null;
+  }
 }
 
 async function tryRefreshCaregiverToken(): Promise<string | null> {
@@ -83,10 +102,7 @@ async function tryRefreshCaregiverToken(): Promise<string | null> {
         body: JSON.stringify({ refresh_token: refreshToken }),
       });
       if (!res.ok) {
-        if (res.status === 401) {
-          localStorage.removeItem(CAREGIVER_TOKEN_KEY);
-          localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
-        }
+        // Keep stored credentials until the user explicitly signs out
         return null;
       }
       const data = (await res.json()) as { access_token?: string; refresh_token?: string };
@@ -103,11 +119,38 @@ async function tryRefreshCaregiverToken(): Promise<string | null> {
   return refreshInFlight;
 }
 
+export async function ensureFreshCaregiverToken(): Promise<string | null> {
+  const token = getCaregiverToken();
+  if (!token) return null;
+  const exp = getJwtExpiryEpochSeconds(token);
+  if (exp !== null && Date.now() / 1000 >= exp - 120 && getCaregiverRefreshToken()) {
+    const refreshed = await tryRefreshCaregiverToken();
+    if (refreshed) return refreshed;
+  }
+  return token;
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit & { authMode?: "caregiver" | "patient" | "none" } = {}
 ): Promise<T> {
   const { authMode = "none", headers, ...rest } = options;
+
+  let effectivePath = path;
+  const usingCaregiverForPatient =
+    authMode === "patient" && !getPatientToken() && Boolean(getCaregiverToken());
+
+  if (usingCaregiverForPatient) {
+    const pairedId = getPairedPatientId();
+    if (pairedId && !/[?&]patient_id=/.test(effectivePath)) {
+      effectivePath += `${effectivePath.includes("?") ? "&" : "?"}patient_id=${encodeURIComponent(pairedId)}`;
+    }
+  }
+
+  if (authMode === "caregiver" || usingCaregiverForPatient) {
+    await ensureFreshCaregiverToken();
+  }
+
   const buildHeaders = (overrideToken?: string) => {
     const mergedHeaders = new Headers(headers);
     if (!mergedHeaders.has("Content-Type") && !(rest.body instanceof FormData)) {
@@ -125,15 +168,15 @@ export async function apiFetch<T>(
     return mergedHeaders;
   };
 
-  let res = await fetch(`${API_BASE_URL}${path}`, {
+  let res = await fetch(`${API_BASE_URL}${effectivePath}`, {
     ...rest,
     headers: buildHeaders(),
   });
 
-  if (res.status === 401 && authMode === "caregiver") {
+  if (res.status === 401 && (authMode === "caregiver" || usingCaregiverForPatient)) {
     const refreshed = await tryRefreshCaregiverToken();
     if (refreshed) {
-      res = await fetch(`${API_BASE_URL}${path}`, {
+      res = await fetch(`${API_BASE_URL}${effectivePath}`, {
         ...rest,
         headers: buildHeaders(refreshed),
       });
