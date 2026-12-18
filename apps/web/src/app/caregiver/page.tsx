@@ -513,7 +513,108 @@ export default function CaregiverPage() {
   }
 
   return (
-    <div ref={portalRef} className="min-h-screen bg-surface text-on-surface flex flex-col">
+    <div
+      ref={portalRef}
+      className="min-h-screen bg-surface text-on-surface flex flex-col lg:flex-row lg:max-w-7xl lg:mx-auto"
+    >
+      {/* SHARED DESKTOP CAREGIVER SIDEBAR (hidden lg:flex — Stitch DesktopCaregiver*.html) */}
+      <aside className="hidden lg:flex lg:w-64 shrink-0 bg-surface-elevated border-r border-outline-variant p-gutter-lg flex-col justify-between gap-gutter-lg sticky top-0 h-screen overflow-y-auto">
+        <div className="flex flex-col gap-gutter-lg">
+          <Link href="/" className="flex items-center gap-gutter-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.png"
+              alt="MemoCare logo"
+              className="w-10 h-10 rounded-full object-cover shrink-0"
+            />
+            <div className="flex flex-col">
+              <span className="font-headline text-headline-sm text-primary">MemoCare</span>
+              <span className="font-label text-label-sm text-on-surface-muted">
+                Caregiver Portal
+              </span>
+            </div>
+          </Link>
+
+          <div className="flex flex-col gap-gutter-xs">
+            {patients.length > 0 && (
+              <select
+                aria-label="Active patient"
+                value={selectedId}
+                onChange={(e) => setSelectedId(e.target.value)}
+                className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-xl font-label text-label-md text-on-surface"
+              >
+                {patients.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.display_name} · {p.preferred_language.toUpperCase()}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowAddPatient((v) => !v)}
+              className="min-h-[40px] px-gutter-md bg-surface border border-outline-variant rounded-xl font-label text-label-sm text-on-surface hover:bg-surface-cream inline-flex items-center justify-center"
+            >
+              {showAddPatient ? "Cancel New Patient" : "+ Add Patient"}
+            </button>
+          </div>
+
+          {selectedId && (
+            <nav className="flex flex-col gap-gutter-xs" aria-label="Caregiver desktop navigation">
+              {tabs.map((item) => {
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setTab(item.id)}
+                    className={`min-h-[48px] px-gutter-md rounded-xl inline-flex items-center gap-gutter-sm font-label text-label-md text-left transition-colors ${
+                      active
+                        ? "bg-primary text-on-primary"
+                        : "text-on-surface-muted hover:bg-surface hover:text-on-surface"
+                    }`}
+                  >
+                    <AppIcon name={item.icon} className="text-[20px] shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-gutter-xs pt-gutter-md border-t border-outline-variant">
+          <div className="flex items-center justify-between px-gutter-xs pb-gutter-xs">
+            <span className="font-label text-label-sm text-on-surface-muted">Appearance</span>
+            <ThemeToggle compact />
+          </div>
+          <button
+            type="button"
+            onClick={handleSwitchToPatientMode}
+            disabled={!selectedId}
+            className="min-h-[44px] px-gutter-md rounded-xl bg-tertiary-container text-primary inline-flex items-center gap-gutter-sm font-label text-label-md disabled:opacity-50"
+          >
+            <AppIcon name="visibility" className="text-[18px]" />
+            <span>Patient Preview</span>
+          </button>
+          <Link
+            href="/how-to-use"
+            className="min-h-[44px] px-gutter-md rounded-xl text-on-surface-muted hover:bg-surface inline-flex items-center gap-gutter-sm font-label text-label-md"
+          >
+            <AppIcon name="help_outline" className="text-[18px]" />
+            <span>How to Use</span>
+          </Link>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="min-h-[44px] px-gutter-md rounded-xl text-urgent hover:bg-urgent-container inline-flex items-center gap-gutter-sm font-label text-label-md"
+          >
+            <AppIcon name="logout" className="text-[18px]" />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
       {/* MOBILE HEADER (md:hidden — Stitch MobileBasicCaregiver.html) */}
       <header className="md:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur px-gutter-md pt-gutter-md pb-gutter-sm flex items-center justify-between gap-2 border-b border-outline-variant/60">
         {patients.length > 0 ? (
@@ -785,9 +886,9 @@ export default function CaregiverPage() {
         </div>
       )}
 
-      <div className="w-full max-w-md md:max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-gutter-md md:py-gutter-lg flex-1 flex flex-col gap-gutter-md">
-        {/* DESKTOP HEADER (hidden md:flex — Stitch CaregiverPortal.html) */}
-        <header className="hidden md:flex flex-col gap-gutter-sm">
+      <div className="w-full max-w-md md:max-w-7xl lg:flex-1 lg:min-w-0 mx-auto px-gutter-md md:px-gutter-xl py-gutter-md md:py-gutter-xl flex-1 flex flex-col gap-gutter-lg">
+        {/* TABLET HEADER (hidden md:flex lg:hidden — tablet intermediate bar) */}
+        <header className="hidden md:flex lg:hidden flex-col gap-gutter-sm">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm flex-wrap">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -904,11 +1005,11 @@ export default function CaregiverPage() {
           </p>
         )}
 
-        {/* DESKTOP PILL TAB BAR (fixed above overview strip so tabs never shift) */}
+        {/* TABLET PILL TAB BAR (hidden md:flex lg:hidden) */}
         {selectedId && (
           <nav
-            aria-label="Caregiver desktop sections"
-            className="hidden md:flex flex-wrap gap-gutter-sm border-b border-outline pb-gutter-md"
+            aria-label="Caregiver tablet sections"
+            className="hidden md:flex lg:hidden flex-wrap gap-gutter-sm border-b border-outline pb-gutter-md"
           >
             {tabs.map((item) => {
               const active = tab === item.id;
@@ -996,6 +1097,7 @@ export default function CaregiverPage() {
             {tab === "people" && (
               <PeoplePanel
                 patientId={selectedId}
+                patientName={activePatient?.display_name}
                 people={people}
                 onRefresh={() => loadPatientData(selectedId)}
                 onError={(msg) => setError(msg || null)}
@@ -1005,6 +1107,7 @@ export default function CaregiverPage() {
             {tab === "voices" && (
               <VoicesPanel
                 patientId={selectedId}
+                patientName={activePatient?.display_name}
                 people={people}
                 recordings={recordings}
                 onRefresh={() => loadPatientData(selectedId)}
@@ -1059,11 +1162,32 @@ export default function CaregiverPage() {
                 onNotice={(msg) => setStatusMsg(msg || null)}
               />
             )}
-            {tab === "audit" && <AuditPanel events={auditEvents} telemetry={telemetry} />}
+            {tab === "audit" && (
+              <AuditPanel
+                events={auditEvents}
+                telemetry={telemetry}
+                patientName={activePatient?.display_name}
+                homePlaceLabel={
+                  activeSafePlaces[0]
+                    ? activeSafePlaces[0].address || activeSafePlaces[0].label
+                    : null
+                }
+                onOpenSafePlaces={() => setTab("places")}
+              />
+            )}
 
-            {/* SETTINGS & DIGEST TAB (Stitch mobile_basic_caregiver_settings_digest scaled to desktop grid) */}
+            {/* SETTINGS & DIGEST TAB (Stitch DesktopCaregiverSettings.html + MobileBasicCaregiverSettings.html) */}
             {tab === "settings" && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
+              <div className="flex flex-col gap-gutter-lg">
+                <header className="hidden md:flex flex-col gap-gutter-xs">
+                  <h1 className="font-headline text-headline-lg text-on-surface">
+                    Caregiver Settings &amp; Pairing
+                  </h1>
+                  <p className="font-body text-body-md text-on-surface-muted">
+                    Configure Patient Mode accessibility, PIN &amp; passkey unlock, and paired devices.
+                  </p>
+                </header>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
                 {/* Left Column: Patient Accessibility + Quick PIN & Passkey */}
                 <div className="flex flex-col gap-gutter-md">
                   <form
@@ -1473,6 +1597,7 @@ export default function CaregiverPage() {
                     </form>
                   )}
                 </div>
+              </div>
               </div>
             )}
           </main>

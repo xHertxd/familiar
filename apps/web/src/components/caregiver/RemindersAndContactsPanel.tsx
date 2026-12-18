@@ -146,11 +146,24 @@ export function RemindersPanel({
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
-      {/* Create Reminder Form (Stitch mobile_basic_create_reminder) */}
+    <div className="flex flex-col gap-gutter-lg">
+      {/* Desktop Header (Stitch DesktopCaregiverReminders.html) */}
+      <header className="hidden md:flex flex-wrap items-center justify-between gap-gutter-md">
+        <div className="flex flex-col gap-gutter-xs">
+          <h1 className="font-headline text-headline-lg text-on-surface">
+            Daily Reminders &amp; Alerts
+          </h1>
+          <p className="font-body text-body-md text-on-surface-muted">
+            Schedule calm daily routines. Confirming a reminder shows it was seen, not that medication was taken.
+          </p>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
+      {/* Create Reminder Form (Stitch mobile_basic_create_reminder + desktop_caregiver_create_reminder) */}
       <form
         onSubmit={handleSubmit}
-        className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
+        className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
       >
         <div className="flex items-center justify-between">
           <h2 className="font-headline text-headline-sm text-on-surface">
@@ -362,6 +375,7 @@ export function RemindersPanel({
           </section>
         )}
       </div>
+    </div>
     </div>
   );
 }

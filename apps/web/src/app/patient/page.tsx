@@ -1586,28 +1586,28 @@ export default function PatientHomePage() {
                 : "Speaking to you"}
             </span>
 
-            <div className="flex flex-col items-center gap-gutter-lg max-w-md w-full my-auto">
+            <div className="flex flex-col items-center gap-gutter-lg max-w-md md:max-w-4xl w-full my-auto">
               {/* Live Voice Sound Wave */}
               <div
-                className="h-28 flex items-center justify-center gap-gutter-sm px-gutter-md"
+                className="h-28 md:h-32 flex items-center justify-center gap-gutter-sm px-gutter-md md:px-gutter-lg"
                 aria-hidden="true"
               >
                 {[
-                  { cls: "h-8", delay: "0.00s" },
-                  { cls: "h-14", delay: "0.12s" },
-                  { cls: "h-20", delay: "0.24s" },
-                  { cls: "h-16", delay: "0.36s" },
-                  { cls: "h-24", delay: "0.18s" },
-                  { cls: "h-28", delay: "0.06s" },
-                  { cls: "h-24", delay: "0.28s" },
-                  { cls: "h-16", delay: "0.42s" },
-                  { cls: "h-20", delay: "0.16s" },
-                  { cls: "h-14", delay: "0.32s" },
-                  { cls: "h-8", delay: "0.08s" },
+                  { cls: "h-8 md:h-10", delay: "0.00s" },
+                  { cls: "h-14 md:h-16", delay: "0.12s" },
+                  { cls: "h-20 md:h-24", delay: "0.24s" },
+                  { cls: "h-16 md:h-20", delay: "0.36s" },
+                  { cls: "h-24 md:h-28", delay: "0.18s" },
+                  { cls: "h-28 md:h-32", delay: "0.06s" },
+                  { cls: "h-24 md:h-28", delay: "0.28s" },
+                  { cls: "h-16 md:h-20", delay: "0.42s" },
+                  { cls: "h-20 md:h-24", delay: "0.16s" },
+                  { cls: "h-14 md:h-16", delay: "0.32s" },
+                  { cls: "h-8 md:h-10", delay: "0.08s" },
                 ].map((bar, idx) => (
                   <span
                     key={idx}
-                    className={`wave-bar w-1.5 ${bar.cls} rounded-full bg-surface`}
+                    className={`wave-bar w-1.5 md:w-2 ${bar.cls} rounded-full bg-surface`}
                     style={{ animationDelay: bar.delay }}
                   />
                 ))}

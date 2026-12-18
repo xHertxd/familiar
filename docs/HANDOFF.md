@@ -1,7 +1,7 @@
 # MemoCare — Live Session Handoff
 
 **Last Updated:** 2026-12-18  
-**Current Phase:** MemoCare Cross-Domain Session Sync & Mobile Text Wrapping, Branded 404/Exceptions, Passkey PIN Prompt & Live Walk Home GPS Complete (`26/26` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
+**Current Phase:** Stitch 12-Screen Desktop UI Integration (Caregiver Desktop Sidebar, Summary Metrics, Live Patient Card Preview, Drop-In Composer, GPS Audit Banner & Scaled Speaking Wave) Complete (`27/27` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
 
 ---
 
@@ -36,7 +36,9 @@
   - Cropped the clean M-Heart emblem cleanly into `logo.png`, `icon-192.png`, `icon-512.png`, `apple-icon.png`, `icon.png`, and `favicon.ico`, and aligned `/` with `DesktopLanding.html` (section anchor navigation `Why MemoCare` / `Features` / `How It Works` / `Guide` + balanced 6-card Desktop Caregiver Portal feature grid + interactive hover lift).
 - [x] **GSAP Motion, Bespoke M-Heart Crest Loader, Architectural Glows & Light-Default Dark Theme (`apps/web/src/components/LoadingSplash.tsx`, `apps/web/src/app/caregiver/loading.tsx`, `apps/web/src/components/ThemeToggle.tsx`, `apps/web/src/app/globals.css`, `apps/web/src/app/layout.tsx`, `apps/web/src/app/page.tsx`, `apps/web/src/app/patient/page.tsx`, `apps/web/src/app/caregiver/page.tsx`, `apps/web/src/app/login/page.tsx`):**
   - Replaced generic bar loader with bespoke **GSAP architectural SVG path-drawing M-Heart crest** scoped exclusively to Caregiver Portal (`caregiver/loading.tsx` & `caregiver/page.tsx` boot); wired GSAP `ScrollTrigger` & mount staggers (strictly zero hover parallax), added warm Teal/Amber `.glow-teal` / `.glow-amber` glows, and implemented **Light-by-default** theme with optional Dark Theme toggle (`html.dark` CSS variables + `<ThemeToggle />`).
-- [x] `apps/api` tests passing (`26/26` in `tests/test_foundation.py`, `tests/test_caregiver_and_patient.py`, `tests/test_improvements.py`)
+- [x] **12-Screen Stitch Desktop Integration (`screens/desktop-*`, `apps/web/src/app/caregiver/page.tsx`, `PeoplePanel.tsx`, `VoicesPanel.tsx`, `RemindersAndContactsPanel.tsx`, `AuditPanel.tsx`, `apps/web/src/app/patient/page.tsx`):**
+  - Integrated the Shared Desktop Caregiver Sidebar (`lg:w-64` with M-Heart emblem, patient selector, vertical section navigation, Patient Preview & Sign Out), `PeoplePanel` desktop header + 3 summary metric tiles + **Live Patient Mode Preview** card while editing, `VoicesPanel` Deep Teal Drop-In Composer hero & safety subtitle, `RemindersPanel` desktop header, `AuditPanel` desktop GPS Anchor status banner & CTA, and desktop-scaled Listening/Speaking wave (`md:h-32 md:w-2`), while preserving Mobile Basic (`<md`) mobile UI separation.
+- [x] `apps/api` tests passing (`27/27` in `tests/test_foundation.py`, `tests/test_caregiver_and_patient.py`, `tests/test_improvements.py`)
 - [x] Live end-to-end API & Playwright browser UI verification complete (`0` console errors, `0` uncaught errors, `0` 5xx errors across Desktop `1280×800` & Mobile `390×844`), including fixing `voice_interactions_mapped_intent_check` in `docs/SCHEMA.sql` and live Postgres to permit `'NAVIGATE_HOME'`.
 - [x] `apps/web` lint (`npm run lint`, 0 errors / 0 warnings) & production build (`npm run build`, 15 static pages including `/onboarding`) passing
 - [x] Docs & summary updated in `docs/` (`UI_UX_HANDOFF.md` for design handoff) and `Familiar.md`

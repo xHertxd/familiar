@@ -7,13 +7,21 @@ import type { CaregiverPerson } from "@/lib/types";
 
 type Props = {
   patientId: string;
+  patientName?: string;
   people: CaregiverPerson[];
   onRefresh: () => Promise<void>;
   onError: (msg: string) => void;
   onNotice: (msg: string) => void;
 };
 
-export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }: Props) {
+export function PeoplePanel({
+  patientId,
+  patientName = "your loved one",
+  people,
+  onRefresh,
+  onError,
+  onNotice,
+}: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [previewPerson, setPreviewPerson] = useState<CaregiverPerson | null>(null);
 
@@ -266,12 +274,57 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
     }
   }
 
+  const activePeople = people.filter((p) => p.is_active);
+  const enrolledCount = activePeople.filter((p) => p.enrolment_count > 0).length;
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
-      {/* Add / Edit Person Form (Stitch mobile_basic_add_edit_person) */}
+    <div className="flex flex-col gap-gutter-lg">
+      {/* Desktop Stitch Header & Summary Metrics (hidden md:flex) */}
+      <div className="hidden md:flex flex-col gap-gutter-md">
+        <header className="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs">
+            <h1 className="font-headline text-headline-lg text-on-surface">Trusted People</h1>
+            <p className="font-body text-body-md text-on-surface-muted">
+              Faces and gentle relationship notes shown in {patientName}&apos;s Patient Mode.
+            </p>
+          </div>
+          <a
+            href="#add-person-form"
+            className="min-h-[48px] px-gutter-lg rounded-full bg-primary text-on-primary inline-flex items-center gap-gutter-xs font-label text-label-md hover:opacity-95"
+          >
+            <AppIcon name="person_add" className="text-[20px]" />
+            <span>Add Trusted Person</span>
+          </a>
+        </header>
+
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+          <div className="bg-surface-elevated border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-xs h-full card-interactive">
+            <span className="font-label text-label-sm text-on-surface-muted">Circle Members</span>
+            <span className="font-headline text-headline-lg text-on-surface tabular-nums">
+              {activePeople.length} {activePeople.length === 1 ? "person" : "people"}
+            </span>
+          </div>
+          <div className="bg-surface-elevated border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-xs h-full card-interactive">
+            <span className="font-label text-label-sm text-on-surface-muted">Offline Face Cards</span>
+            <span className="font-headline text-headline-lg text-primary">
+              {enrolledCount > 0 ? "Synced" : "Pending Photo"}
+            </span>
+          </div>
+          <div className="bg-surface-elevated border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-xs h-full card-interactive">
+            <span className="font-label text-label-sm text-on-surface-muted">Enrolled Faces</span>
+            <span className="font-headline text-headline-lg text-on-surface tabular-nums">
+              {enrolledCount} / {activePeople.length}
+            </span>
+          </div>
+        </section>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
+      {/* Add / Edit Person Form (Stitch mobile_basic_add_edit_person + desktop_caregiver_add_person) */}
       <form
+        id="add-person-form"
         onSubmit={handleSubmit}
-        className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
+        className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
       >
         <div className="flex items-center justify-between gap-gutter-sm">
           <h2 className="font-headline text-headline-sm text-on-surface">
@@ -406,6 +459,29 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
             >
               {enrollingId === webcamPerson.id ? "Enrolling..." : "Capture & Enrol Photo"}
             </button>
+          </section>
+        )}
+
+        {(displayName.trim() || relationship.trim() || introduction.trim()) && (
+          <section className="hidden md:flex bg-surface-elevated border border-outline-variant rounded-xl p-gutter-lg flex-col gap-gutter-sm">
+            <span className="font-label text-label-sm text-on-surface-muted">
+              Live Patient Mode Preview (Private notes stripped)
+            </span>
+            <div className="p-gutter-lg rounded-xl bg-tertiary-container flex flex-col gap-gutter-xs">
+              <span className="self-start px-gutter-sm py-gutter-xs rounded-full bg-surface-elevated font-label text-label-sm text-primary">
+                MATCH
+              </span>
+              <h3 className="font-headline text-headline-md text-on-tertiary-container">
+                {displayName.trim() || "Person Name"}
+              </h3>
+              <span className="font-label text-label-md text-primary">
+                {relationship.trim() || "Relationship"}
+              </span>
+              <p className="font-body text-body-md text-on-tertiary-container">
+                {introduction.trim() ||
+                  "Calm reassurance notes added here will appear cleanly to your loved one."}
+              </p>
+            </div>
           </section>
         )}
 
@@ -613,6 +689,7 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
             ))}
           </div>
         )}
+      </div>
       </div>
     </div>
   );

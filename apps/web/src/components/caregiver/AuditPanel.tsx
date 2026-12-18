@@ -10,6 +10,9 @@ type Props = {
     by_state: Record<string, number>;
     avg_latency_ms: number;
   } | null;
+  homePlaceLabel?: string | null;
+  patientName?: string;
+  onOpenSafePlaces?: () => void;
 };
 
 const IMPORTANT_ACTIONS = new Set([
@@ -189,7 +192,13 @@ function describeImportantEvent(ev: AuditEventRow): {
   }
 }
 
-export function AuditPanel({ events, telemetry }: Props) {
+export function AuditPanel({
+  events,
+  telemetry,
+  homePlaceLabel,
+  patientName = "your loved one",
+  onOpenSafePlaces,
+}: Props) {
   const importantEvents = events.filter((ev) => IMPORTANT_ACTIONS.has(ev.action));
   const matchCount = telemetry?.by_state?.MATCH ?? 0;
   const totalScans = telemetry?.total_attempts ?? 0;
@@ -197,7 +206,51 @@ export function AuditPanel({ events, telemetry }: Props) {
   const orderedStates = ["MATCH", "UNCERTAIN", "UNKNOWN", "NO_FACE", "POOR_QUALITY"];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-gutter-lg items-start">
+    <div className="flex flex-col gap-gutter-lg">
+      {/* Desktop Audit & Walk Home GPS Banner (Stitch DesktopCaregiverAudit.html) */}
+      <div className="hidden md:flex flex-col gap-gutter-md">
+        <header className="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs">
+            <h1 className="font-headline text-headline-lg text-on-surface">
+              Activity Audit &amp; Walk Home GPS
+            </h1>
+            <p className="font-body text-body-md text-on-surface-muted">
+              Calm telemetry log of face checks, voice plays, and home GPS guidance.
+            </p>
+          </div>
+          {onOpenSafePlaces && (
+            <button
+              type="button"
+              onClick={onOpenSafePlaces}
+              className="min-h-[48px] px-gutter-lg rounded-full bg-primary text-on-primary inline-flex items-center gap-gutter-xs font-label text-label-md hover:opacity-95"
+            >
+              <AppIcon name="navigation" className="text-[20px]" />
+              <span>Manage Safe Places</span>
+            </button>
+          )}
+        </header>
+
+        <section className="bg-tertiary-container rounded-xl p-gutter-xl flex items-center justify-between gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-sm text-primary">
+              Home GPS Anchor · {homePlaceLabel ? "Active" : "Not Set Yet"}
+            </span>
+            <h2 className="font-headline text-headline-md text-on-tertiary-container">
+              {homePlaceLabel || "No Home Destination Saved"}
+            </h2>
+            <p className="font-body text-body-md text-on-tertiary-container">
+              {homePlaceLabel
+                ? `1-tap "Take Me Home" compass guidance is active for ${patientName}.`
+                : `Add a Home or Safe Place coordinate so ${patientName} can walk back anytime.`}
+            </p>
+          </div>
+          <span className="px-gutter-md py-gutter-xs rounded-full bg-surface-elevated font-mono text-mono-sm text-primary tabular-nums shrink-0">
+            Privacy-Safe Log
+          </span>
+        </section>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-gutter-lg items-start">
       {/* Recognition Telemetry Summary */}
       <section className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg sanctuary-shadow flex flex-col gap-gutter-md">
         <div className="flex items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
@@ -346,6 +399,7 @@ export function AuditPanel({ events, telemetry }: Props) {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

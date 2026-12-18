@@ -7,6 +7,7 @@ import type { CaregiverPerson, RecordingItem } from "@/lib/types";
 
 type Props = {
   patientId: string;
+  patientName?: string;
   people: CaregiverPerson[];
   recordings: RecordingItem[];
   onRefresh: () => Promise<void>;
@@ -22,6 +23,7 @@ function formatClock(sec: number): string {
 
 export function VoicesPanel({
   patientId,
+  patientName = "your loved one",
   people,
   recordings,
   onRefresh,
@@ -81,6 +83,8 @@ export function VoicesPanel({
   function stopMicRecording() {
     recorderRef.current?.stop();
   }
+
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
 
   async function handleUpload(e: FormEvent) {
     e.preventDefault();
@@ -177,16 +181,69 @@ export function VoicesPanel({
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
-      {/* Record & Upload Form (Stitch mobile_basic_record_voice) */}
+    <div className="flex flex-col gap-gutter-lg">
+      {/* Desktop Header + Drop-In Composer Hero (Stitch DesktopCaregiverVoices.html) */}
+      <div className="hidden md:flex flex-col gap-gutter-md">
+        <header className="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs">
+            <h1 className="font-headline text-headline-lg text-on-surface">
+              Familiar Voices &amp; Drop-In
+            </h1>
+            <p className="font-body text-body-md text-on-surface-muted">
+              Record warm greetings and send calm voice drop-ins to {patientName}&apos;s screen.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => titleInputRef.current?.focus()}
+            className="min-h-[48px] px-gutter-lg rounded-full bg-primary text-on-primary inline-flex items-center gap-gutter-xs font-label text-label-md hover:opacity-95"
+          >
+            <AppIcon name="mic" className="text-[20px]" />
+            <span>Record Voice Note</span>
+          </button>
+        </header>
+
+        <section className="bg-primary text-on-primary rounded-xl p-gutter-xl flex items-center justify-between gap-gutter-lg glow-teal">
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-sm text-on-primary/80">
+              Recorded voice message · Not a live phone call
+            </span>
+            <h2 className="font-headline text-headline-md text-on-primary">
+              Send a calming Voice Drop-In
+            </h2>
+            <p className="font-body text-body-md text-on-primary/90">
+              Plays gently on {patientName}&apos;s screen with your photo and name.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSendAsDropin(true);
+              titleInputRef.current?.focus();
+            }}
+            className="min-h-[48px] px-gutter-xl rounded-full bg-surface text-primary inline-flex items-center gap-gutter-xs font-label text-label-md shrink-0 hover:opacity-95"
+          >
+            <AppIcon name="send" className="text-[20px]" />
+            <span>Compose Drop-In</span>
+          </button>
+        </section>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
+      {/* Record & Upload Form (Stitch mobile_basic_record_voice + desktop_caregiver_record_voice) */}
       <form
         onSubmit={handleUpload}
-        className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
+        className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
       >
-        <h2 className="font-headline text-headline-sm text-on-surface">Record Voice Note</h2>
+        <div className="flex flex-col gap-gutter-xs">
+          <h2 className="font-headline text-headline-sm text-on-surface">Record Voice Note</h2>
+          <p className="font-body text-body-sm text-on-surface-muted">
+            Saved as a calm recorded voice message—never mistaken for a live phone call.
+          </p>
+        </div>
 
         {/* Centered Mic Recorder Box */}
-        <div className="bg-surface rounded-md p-gutter-md flex flex-col items-center text-center gap-gutter-sm">
+        <div className="bg-surface md:bg-tertiary-container/50 rounded-xl p-gutter-md flex flex-col items-center text-center gap-gutter-sm">
           {!isRecording ? (
             <button
               type="button"
@@ -243,6 +300,7 @@ export function VoicesPanel({
         <label className="flex flex-col gap-gutter-xs">
           <span className="font-label text-label-sm text-on-surface">Message Title *</span>
           <input
+            ref={titleInputRef}
             type="text"
             required
             placeholder="e.g. Sunday Morning Hello"
@@ -395,6 +453,7 @@ export function VoicesPanel({
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }

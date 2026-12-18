@@ -38,6 +38,7 @@ export type AppIconName =
   | "notifications_active"
   | "passkey"
   | "pause"
+  | "person_add"
   | "phone_in_talk"
   | "photo_camera"
   | "photo_library"
@@ -47,6 +48,7 @@ export type AppIconName =
   | "record_voice_over"
   | "schedule"
   | "search"
+  | "send"
   | "settings"
   | "shield_lock"
   | "shield_with_heart"
@@ -401,6 +403,22 @@ function renderIconPaths(name: AppIconName): ReactNode {
         <>
           <rect width="4" height="14" x="6" y="5" rx="1" fill="currentColor" stroke="none" />
           <rect width="4" height="14" x="14" y="5" rx="1" fill="currentColor" stroke="none" />
+        </>
+      );
+    case "person_add":
+      return (
+        <>
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <line x1="19" x2="19" y1="8" y2="14" />
+          <line x1="22" x2="16" y1="11" y2="11" />
+        </>
+      );
+    case "send":
+      return (
+        <>
+          <path d="m22 2-7 20-4-9-9-4Z" />
+          <path d="M22 2 11 13" />
         </>
       );
     case "menu":
