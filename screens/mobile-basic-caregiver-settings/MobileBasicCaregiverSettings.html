@@ -1,0 +1,423 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAMILIAR — Caregiver Settings &amp; Digest (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc4273f5a6abe466===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#174C45',
+        'on-primary': '#F7F5EF',
+        'surface': '#F7F5EF',
+        'surface-cream': '#FAF8F3',
+        'on-surface': '#292F2D',
+        'on-surface-muted': '#57605E',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#292F2D',
+        'secondary': '#C58D50',
+        'on-secondary': '#292F2D',
+        'secondary-container': '#FFEEE0',
+        'on-secondary-container': '#292F2D',
+        'tertiary': '#A9BDAA',
+        'on-tertiary': '#292F2D',
+        'tertiary-container': '#EBF2EB',
+        'on-tertiary-container': '#292F2D',
+        'outline': '#D9C6A5',
+        'outline-variant': '#E8DEC8',
+        'charcoal': '#292F2D',
+        'on-charcoal': '#F7F5EF',
+        'urgent': '#B84A39',
+        'on-urgent': '#FFFFFF',
+        'urgent-container': '#FDF0EE',
+        'on-urgent-container': '#8B2E20',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'editorial': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'editorial-display': ['38px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'editorial-display-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col justify-between max-w-md mx-auto">
+
+    <!-- Clean Single-Row Top Navbar -->
+    <header class="sticky top-0 z-30 bg-surface/95 px-gutter-lg pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm">
+      <a href="../mobile-basic-patient-picker/MobileBasicPatientPicker.html" class="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md bg-surface-elevated rounded-full font-label text-label-md text-on-surface shrink-0">
+        <span>Dadaji</span>
+        <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">expand_more</span>
+      </a>
+
+      <div class="flex items-center gap-gutter-sm">
+        <a href="../mobile-basic-patient-home/MobileBasicPatientHome.html" class="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md bg-tertiary-container rounded-full font-label text-label-sm text-primary shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
+          <span>Patient Mode</span>
+        </a>
+        <button type="button" onclick="toggleCgMenu()" aria-label="Open menu" aria-expanded="false" id="mc-menu-btn" class="w-11 h-11 bg-surface-elevated rounded-full inline-flex items-center justify-center text-on-surface shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Full-Page Menu Overlay -->
+    <div id="mc-menu-sheet" hidden role="dialog" aria-modal="true" aria-label="Caregiver menu" class="fixed inset-0 z-50 bg-surface max-w-md mx-auto flex flex-col justify-between px-gutter-lg py-gutter-lg">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Menu</h2>
+          <button type="button" onclick="toggleCgMenu()" aria-label="Close menu" class="w-11 h-11 bg-surface-elevated rounded-full inline-flex items-center justify-center text-on-surface shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <nav aria-label="Caregiver full menu" class="flex flex-col gap-gutter-md">
+          <div class="bg-surface-elevated rounded-md divide-y divide-outline-variant overflow-hidden">
+            <a href="../mobile-basic-caregiver/MobileBasicCaregiver.html" class="min-h-[56px] px-gutter-lg flex items-center justify-between text-on-surface hover:bg-surface-cream">
+              <span class="font-body text-body-lg">Caregiver Portal</span>
+              <span class="material-symbols-outlined text-[20px] text-on-surface-muted" aria-hidden="true">dashboard</span>
+            </a>
+            <a href="../mobile-basic-patient-picker/MobileBasicPatientPicker.html" class="min-h-[56px] px-gutter-lg flex items-center justify-between text-on-surface hover:bg-surface-cream">
+              <span class="font-body text-body-lg">Switch Patient</span>
+              <span class="material-symbols-outlined text-[20px] text-on-surface-muted" aria-hidden="true">swap_horiz</span>
+            </a>
+            <a href="../mobile-basic-patient-home/MobileBasicPatientHome.html" class="min-h-[56px] px-gutter-lg flex items-center justify-between text-primary hover:bg-surface-cream">
+              <span class="font-body text-body-lg">Open Patient Mode</span>
+              <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">visibility</span>
+            </a>
+          </div>
+
+          <div class="bg-surface-elevated rounded-md divide-y divide-outline-variant overflow-hidden">
+            <a href="../mobile-basic-audit/MobileBasicAudit.html" class="min-h-[56px] px-gutter-lg flex items-center justify-between text-on-surface hover:bg-surface-cream">
+              <span class="font-body text-body-lg">Audit &amp; Telemetry</span>
+              <span class="material-symbols-outlined text-[20px] text-on-surface-muted" aria-hidden="true">monitoring</span>
+            </a>
+            <a href="../mobile-basic-caregiver-settings/MobileBasicCaregiverSettings.html" class="min-h-[56px] px-gutter-lg flex items-center justify-between text-primary bg-tertiary-container/40">
+              <span class="font-body text-body-lg">Full Settings &amp; Digest</span>
+              <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">tune</span>
+            </a>
+            <a href="../mobile-basic-how-to-use/MobileBasicHowToUse.html" class="min-h-[56px] px-gutter-lg flex items-center justify-between text-on-surface hover:bg-surface-cream">
+              <span class="font-body text-body-lg">How to Use</span>
+              <span class="material-symbols-outlined text-[20px] text-on-surface-muted" aria-hidden="true">help_outline</span>
+            </a>
+          </div>
+
+          <div class="bg-surface-elevated rounded-md overflow-hidden">
+            <a href="../mobile-basic-entry-login/MobileBasicEntryLogin.html" class="min-h-[56px] px-gutter-lg flex items-center justify-between text-urgent hover:bg-urgent-container">
+              <span class="font-body text-body-lg">Sign Out</span>
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <p class="text-center font-body text-body-sm text-on-surface-muted">FAMILIAR · Caregiver Portal</p>
+    </div>
+
+    <div class="flex-1 px-gutter-lg py-gutter-md flex flex-col gap-gutter-lg">
+
+    <!-- MAIN SETTINGS VIEW -->
+    <div id="settings-main" class="flex flex-col gap-gutter-lg">
+      <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Settings</h1>
+
+      <!-- Group 1: Overview -->
+      <section class="flex flex-col gap-gutter-xs">
+        <span class="px-gutter-sm font-label text-label-sm text-on-surface-muted">Overview</span>
+        <div class="bg-surface-elevated rounded-md divide-y divide-outline-variant overflow-hidden">
+          <button type="button" onclick="openSubpage(&#39;digest&#39;)" class="w-full min-h-[52px] px-gutter-md flex items-center justify-between gap-gutter-sm text-left hover:bg-surface-cream">
+            <span class="font-body text-body-md text-on-surface">Daily Digest</span>
+            <span class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-muted shrink-0">
+              <span>4 Done · 1 Urgent</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Group 2: Patient & Family -->
+      <section class="flex flex-col gap-gutter-xs">
+        <span class="px-gutter-sm font-label text-label-sm text-on-surface-muted">Patient &amp; Family</span>
+        <div class="bg-surface-elevated rounded-md divide-y divide-outline-variant overflow-hidden">
+          <button type="button" onclick="openSubpage(&#39;access&#39;)" class="w-full min-h-[52px] px-gutter-md flex items-center justify-between gap-gutter-sm text-left hover:bg-surface-cream">
+            <span class="font-body text-body-md text-on-surface">Patient Accessibility</span>
+            <span class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-muted shrink-0">
+              <span>English · Large</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="openSubpage(&#39;devices&#39;)" class="w-full min-h-[52px] px-gutter-md flex items-center justify-between gap-gutter-sm text-left hover:bg-surface-cream">
+            <span class="font-body text-body-md text-on-surface">Paired Devices</span>
+            <span class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-muted shrink-0">
+              <span>Living Room iPad</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="openSubpage(&#39;cocare&#39;)" class="w-full min-h-[52px] px-gutter-md flex items-center justify-between gap-gutter-sm text-left hover:bg-surface-cream">
+            <span class="font-body text-body-md text-on-surface">Co-Caregivers</span>
+            <span class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-muted shrink-0">
+              <span>1 invited</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Group 3: Privacy -->
+      <section class="flex flex-col gap-gutter-xs">
+        <div class="bg-surface-elevated rounded-md overflow-hidden">
+          <button type="button" onclick="openSubpage(&#39;danger&#39;)" class="w-full min-h-[52px] px-gutter-md flex items-center justify-between gap-gutter-sm text-left hover:bg-urgent-container">
+            <span class="font-body text-body-md text-urgent">Delete Patient Data</span>
+            <span class="material-symbols-outlined text-[18px] text-urgent shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- SUBPAGE 1: DAILY DIGEST -->
+    <div id="subpage-digest" hidden class="flex flex-col gap-gutter-md">
+      <header class="flex flex-col gap-gutter-sm">
+        <button type="button" onclick="backToSettings()" class="inline-flex items-center gap-gutter-xs self-start min-h-[40px] font-label text-label-md text-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span>Settings</span>
+        </button>
+        <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Daily Digest</h2>
+      </header>
+      <div class="grid grid-cols-3 gap-gutter-xs text-center">
+        <div class="p-gutter-md bg-tertiary-container rounded-md">
+          <div class="font-headline text-headline-md tabular-nums text-on-tertiary-container">4</div>
+          <div class="font-label text-label-sm text-on-tertiary-container">Done</div>
+        </div>
+        <div class="p-gutter-md bg-surface-elevated rounded-md">
+          <div class="font-headline text-headline-md tabular-nums text-on-surface">2</div>
+          <div class="font-label text-label-sm text-on-surface-muted">Left</div>
+        </div>
+        <div class="p-gutter-md bg-urgent-container rounded-md">
+          <div class="font-headline text-headline-md tabular-nums text-on-urgent-container">1</div>
+          <div class="font-label text-label-sm text-on-urgent-container">Urgent</div>
+        </div>
+      </div>
+      <div class="bg-surface-elevated rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-sm text-on-surface-muted">Recent Help &amp; Voice Queries</span>
+        <p class="font-body text-body-md text-on-surface">09:48 AM — Tapped “I Need Help” (Call Rahul)</p>
+        <p class="font-body text-body-md text-on-surface">09:15 AM — Asked “When is Rahul coming?”</p>
+      </div>
+    </div>
+
+    <!-- SUBPAGE 2: PATIENT ACCESSIBILITY -->
+    <div id="subpage-access" hidden class="flex flex-col gap-gutter-md">
+      <header class="flex flex-col gap-gutter-sm">
+        <button type="button" onclick="backToSettings()" class="inline-flex items-center gap-gutter-xs self-start min-h-[40px] font-label text-label-md text-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span>Settings</span>
+        </button>
+        <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Patient Accessibility</h2>
+      </header>
+      <div class="bg-surface-elevated rounded-md p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="as-lang" class="font-label text-label-sm text-on-surface">Language</label>
+          <select id="as-lang" class="min-h-[44px] px-gutter-sm bg-surface border border-outline-variant rounded-sm font-body text-body-md">
+            <option>English (en)</option>
+            <option>Hindi (hi)</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="as-font" class="font-label text-label-sm text-on-surface">Font Scale</label>
+          <select id="as-font" class="min-h-[44px] px-gutter-sm bg-surface border border-outline-variant rounded-sm font-body text-body-md">
+            <option>Large (default)</option>
+            <option>Extra Large (xlarge)</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="as-tts" class="font-label text-label-sm text-on-surface">Voice Speed (TTS)</label>
+          <select id="as-tts" class="min-h-[44px] px-gutter-sm bg-surface border border-outline-variant rounded-sm font-body text-body-md">
+            <option>Calm &amp; Slow (0.85×)</option>
+            <option>Normal (1.0×)</option>
+          </select>
+        </div>
+        <label class="flex items-center justify-between pt-gutter-xs">
+          <span class="font-body text-body-md text-on-surface">Auto-read face matches aloud</span>
+          <input type="checkbox" checked class="rounded-sm border-outline text-primary focus:ring-primary">
+        </label>
+      </div>
+    </div>
+
+    <!-- SUBPAGE 3: PAIRED DEVICES -->
+    <div id="subpage-devices" hidden class="flex flex-col gap-gutter-md">
+      <header class="flex flex-col gap-gutter-sm">
+        <button type="button" onclick="backToSettings()" class="inline-flex items-center gap-gutter-xs self-start min-h-[40px] font-label text-label-md text-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span>Settings</span>
+        </button>
+        <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Paired Devices</h2>
+      </header>
+      <div class="bg-surface-elevated rounded-md p-gutter-md flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="font-label text-label-md text-on-surface">Living Room iPad</span>
+          <span class="font-mono text-mono-sm text-on-surface-muted">Online · Paired Oct 12</span>
+        </div>
+        <button type="button" class="min-h-[40px] px-gutter-md bg-urgent-container rounded-sm font-label text-label-sm text-on-urgent-container">Revoke</button>
+      </div>
+    </div>
+
+    <!-- SUBPAGE 4: CO-CAREGIVERS -->
+    <div id="subpage-cocare" hidden class="flex flex-col gap-gutter-md">
+      <header class="flex flex-col gap-gutter-sm">
+        <button type="button" onclick="backToSettings()" class="inline-flex items-center gap-gutter-xs self-start min-h-[40px] font-label text-label-md text-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span>Settings</span>
+        </button>
+        <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Co-Caregivers</h2>
+      </header>
+      <div class="bg-surface-elevated rounded-md p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex gap-gutter-xs">
+          <input type="email" placeholder="Invite by email..." aria-label="Invite co-caregiver email" class="flex-1 min-w-0 min-h-[44px] px-gutter-sm bg-surface border border-outline-variant rounded-sm font-body text-body-md">
+          <button type="button" class="min-h-[44px] px-gutter-md bg-primary text-on-primary rounded-sm font-label text-label-sm shrink-0">Invite</button>
+        </div>
+        <div class="flex items-center justify-between pt-gutter-sm border-t border-outline-variant">
+          <span class="font-body text-body-md text-on-surface">meera@family.in</span>
+          <button type="button" class="min-h-[36px] px-gutter-sm bg-urgent-container rounded-sm font-label text-label-sm text-on-urgent-container">Revoke</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUBPAGE 5: DELETE PATIENT DATA -->
+    <div id="subpage-danger" hidden class="flex flex-col gap-gutter-md">
+      <header class="flex flex-col gap-gutter-sm">
+        <button type="button" onclick="backToSettings()" class="inline-flex items-center gap-gutter-xs self-start min-h-[40px] font-label text-label-md text-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span>Settings</span>
+        </button>
+        <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-urgent">Delete Patient Data</h2>
+      </header>
+      <div class="bg-urgent-container rounded-md p-gutter-md flex flex-col gap-gutter-md">
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-urgent-container text-pretty">
+          Permanently erases all face photos, voice notes, and reminders for Dadaji. Type <span class="font-mono">Dadaji</span> to confirm.
+        </p>
+        <input type="text" placeholder="Type Dadaji to confirm" aria-label="Type patient name to confirm deletion" class="min-h-[44px] px-gutter-sm bg-surface-elevated border border-urgent rounded-sm font-body text-body-md">
+        <button type="button" class="w-full min-h-[48px] bg-urgent text-on-urgent rounded-sm font-label text-label-md">
+          Delete Patient Data
+        </button>
+      </div>
+    </div>
+
+    </div>
+
+    <!-- Minimal Floating Pill Bottom Dock -->
+    <div class="sticky bottom-0 z-30 px-gutter-lg pb-gutter-lg pt-gutter-sm pointer-events-none">
+      <nav aria-label="Caregiver sections" class="pointer-events-auto bg-surface-elevated rounded-full p-gutter-sm gap-gutter-xs shadow-sm grid grid-cols-5 items-center">
+        <a href="../mobile-basic-caregiver/MobileBasicCaregiver.html" class="min-h-[52px] rounded-full text-on-surface-muted flex flex-col items-center justify-center gap-gutter-xs font-label text-label-sm">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+          <span>People</span>
+        </a>
+        <a href="../mobile-basic-caregiver/MobileBasicCaregiver.html?tab=voices" class="min-h-[52px] rounded-full text-on-surface-muted flex flex-col items-center justify-center gap-gutter-xs font-label text-label-sm">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">mic</span>
+          <span>Voices</span>
+        </a>
+        <a href="../mobile-basic-caregiver/MobileBasicCaregiver.html?tab=reminders" class="min-h-[52px] rounded-full text-on-surface-muted flex flex-col items-center justify-center gap-gutter-xs font-label text-label-sm">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span>Alerts</span>
+        </a>
+        <a href="../mobile-basic-caregiver/MobileBasicCaregiver.html?tab=contacts" class="min-h-[52px] rounded-full text-on-surface-muted flex flex-col items-center justify-center gap-gutter-xs font-label text-label-sm">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+          <span>Calls</span>
+        </a>
+        <a href="../mobile-basic-caregiver-settings/MobileBasicCaregiverSettings.html" class="min-h-[52px] rounded-full bg-tertiary-container text-primary flex flex-col items-center justify-center gap-gutter-xs font-label text-label-sm">
+          <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">settings</span>
+          <span>Settings</span>
+        </a>
+      </nav>
+    </div>
+
+  </div>
+
+  <script>
+    function toggleCgMenu() {
+      const sheet = document.getElementById('mc-menu-sheet');
+      const btn = document.getElementById('mc-menu-btn');
+      if (!sheet) return;
+      const opening = sheet.hidden;
+      sheet.hidden = !opening;
+      if (btn) btn.setAttribute('aria-expanded', String(opening));
+    }
+
+    function openSubpage(id) {
+      document.getElementById('settings-main').hidden = true;
+      ['digest', 'access', 'devices', 'cocare', 'danger'].forEach(s => {
+        const el = document.getElementById('subpage-' + s);
+        if (el) el.hidden = s !== id;
+      });
+    }
+    function backToSettings() {
+      ['digest', 'access', 'devices', 'cocare', 'danger'].forEach(s => {
+        const el = document.getElementById('subpage-' + s);
+        if (el) el.hidden = true;
+      });
+      document.getElementById('settings-main').hidden = false;
+    }
+  </script>
+
+
+</body></html>

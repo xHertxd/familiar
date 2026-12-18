@@ -1,0 +1,351 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAMILIAR — Onboarding Survey (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc4273f5a6abe466===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#174C45',
+        'on-primary': '#F7F5EF',
+        'surface': '#F7F5EF',
+        'surface-cream': '#FAF8F3',
+        'on-surface': '#292F2D',
+        'on-surface-muted': '#57605E',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#292F2D',
+        'secondary': '#C58D50',
+        'on-secondary': '#292F2D',
+        'secondary-container': '#FFEEE0',
+        'on-secondary-container': '#292F2D',
+        'tertiary': '#A9BDAA',
+        'on-tertiary': '#292F2D',
+        'tertiary-container': '#EBF2EB',
+        'on-tertiary-container': '#292F2D',
+        'outline': '#D9C6A5',
+        'outline-variant': '#E8DEC8',
+        'charcoal': '#292F2D',
+        'on-charcoal': '#F7F5EF',
+        'urgent': '#B84A39',
+        'on-urgent': '#FFFFFF',
+        'urgent-container': '#FDF0EE',
+        'on-urgent-container': '#8B2E20',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'editorial': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'editorial-display': ['38px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'editorial-display-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col justify-between max-w-md mx-auto px-gutter-md py-gutter-md gap-gutter-lg">
+
+    <!-- Top Progress Header -->
+    <header class="flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <a id="survey-welcome-link" href="../mobile-basic-landing/MobileBasicLanding.html" class="inline-flex items-center gap-gutter-xs min-h-[40px] font-label text-label-md text-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span>Welcome</span>
+        </a>
+        <button id="survey-back-btn" hidden type="button" onclick="prevStep()" class="inline-flex items-center gap-gutter-xs min-h-[40px] font-label text-label-md text-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span>Back</span>
+        </button>
+
+        <span id="survey-step-count" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">1 of 4</span>
+
+        <a href="../mobile-basic-signup/MobileBasicSignUp.html" class="inline-flex items-center min-h-[40px] font-label text-label-md text-on-surface-muted">
+          Skip
+        </a>
+      </div>
+
+      <!-- Slim Progress Bar -->
+      <div class="w-full h-1.5 bg-surface-elevated rounded-full overflow-hidden">
+        <div id="survey-progress-bar" class="h-full bg-primary rounded-full transition-colors duration-state-change" style="width: 25%;"></div>
+      </div>
+    </header>
+
+    <!-- One-Question-Per-Page Main Area -->
+    <main class="flex-1 flex flex-col justify-center gap-gutter-lg">
+
+      <!-- QUESTION 1: Who is this for? -->
+      <section id="step-1" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
+            Who are you setting this up for?
+          </h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">
+            We will tailor the home screen and reminders for them.
+          </p>
+        </div>
+
+        <div class="bg-surface-elevated rounded-md divide-y divide-outline-variant overflow-hidden">
+          <button type="button" onclick="selectOption(&#39;step-1&#39;, this)" class="survey-opt w-full p-gutter-md flex items-center justify-between gap-gutter-md text-left bg-tertiary-container">
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-sm text-on-surface">Parent</span>
+              <span class="font-body text-body-sm text-on-surface-muted">Mother or father</span>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-primary opt-check" aria-hidden="true">check_circle</span>
+          </button>
+
+          <button type="button" onclick="selectOption(&#39;step-1&#39;, this)" class="survey-opt w-full p-gutter-md flex items-center justify-between gap-gutter-md text-left">
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-sm text-on-surface">Grandparent</span>
+              <span class="font-body text-body-sm text-on-surface-muted">Dadaji, Dadi, Nana, or Nani</span>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-outline-variant opt-check" aria-hidden="true">radio_button_unchecked</span>
+          </button>
+
+          <button type="button" onclick="selectOption(&#39;step-1&#39;, this)" class="survey-opt w-full p-gutter-md flex items-center justify-between gap-gutter-md text-left">
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-sm text-on-surface">Spouse or Partner</span>
+              <span class="font-body text-body-sm text-on-surface-muted">Husband, wife, or life partner</span>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-outline-variant opt-check" aria-hidden="true">radio_button_unchecked</span>
+          </button>
+
+          <button type="button" onclick="selectOption(&#39;step-1&#39;, this)" class="survey-opt w-full p-gutter-md flex items-center justify-between gap-gutter-md text-left">
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-sm text-on-surface">Myself</span>
+              <span class="font-body text-body-sm text-on-surface-muted">Personal memory &amp; routine support</span>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-outline-variant opt-check" aria-hidden="true">radio_button_unchecked</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- QUESTION 2: What should we call them? -->
+      <section id="step-2" hidden class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
+            What should we call them?
+          </h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">
+            Used for warm greetings like “Hello, Dadaji”.
+          </p>
+        </div>
+
+        <div class="bg-surface-elevated rounded-md p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="survey-name" class="font-label text-label-sm text-on-surface-muted">Preferred Name</label>
+            <input id="survey-name" type="text" value="Dadaji" placeholder="e.g., Dadaji, Mom, Dadi" class="min-h-[52px] px-gutter-md bg-surface border-0 rounded-sm font-headline text-headline-sm text-on-surface">
+          </div>
+
+          <div class="flex flex-wrap gap-gutter-xs">
+            <button type="button" onclick="document.getElementById(&#39;survey-name&#39;).value=&#39;Dadaji&#39;" class="min-h-[40px] px-gutter-md bg-surface rounded-full font-label text-label-sm text-on-surface">Dadaji</button>
+            <button type="button" onclick="document.getElementById(&#39;survey-name&#39;).value=&#39;Dadi&#39;" class="min-h-[40px] px-gutter-md bg-surface rounded-full font-label text-label-sm text-on-surface">Dadi</button>
+            <button type="button" onclick="document.getElementById(&#39;survey-name&#39;).value=&#39;Mom&#39;" class="min-h-[40px] px-gutter-md bg-surface rounded-full font-label text-label-sm text-on-surface">Mom</button>
+            <button type="button" onclick="document.getElementById(&#39;survey-name&#39;).value=&#39;Papa&#39;" class="min-h-[40px] px-gutter-md bg-surface rounded-full font-label text-label-sm text-on-surface">Papa</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUESTION 3: Language Preference -->
+      <section id="step-3" hidden class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
+            Which language feels most natural?
+          </h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">
+            You can switch languages anytime in Settings.
+          </p>
+        </div>
+
+        <div class="bg-surface-elevated rounded-md divide-y divide-outline-variant overflow-hidden">
+          <button type="button" onclick="selectOption(&#39;step-3&#39;, this)" class="survey-opt w-full p-gutter-md flex items-center justify-between gap-gutter-md text-left bg-tertiary-container">
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-sm text-on-surface">English (en)</span>
+              <span class="font-body text-body-sm text-on-surface-muted">Large clear text &amp; calm voice</span>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-primary opt-check" aria-hidden="true">check_circle</span>
+          </button>
+
+          <button type="button" onclick="selectOption(&#39;step-3&#39;, this)" class="survey-opt w-full p-gutter-md flex items-center justify-between gap-gutter-md text-left">
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-sm text-on-surface">हिन्दी — Hindi (hi)</span>
+              <span class="font-body text-body-sm text-on-surface-muted">बड़े अक्षर और शांत आवाज़</span>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-outline-variant opt-check" aria-hidden="true">radio_button_unchecked</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- QUESTION 4: Primary Focus -->
+      <section id="step-4" hidden class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
+            What matters most right now?
+          </h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">
+            We will highlight this first after you sign up.
+          </p>
+        </div>
+
+        <div class="bg-surface-elevated rounded-md divide-y divide-outline-variant overflow-hidden">
+          <button type="button" onclick="selectOption(&#39;step-4&#39;, this)" class="survey-opt w-full p-gutter-md flex items-center justify-between gap-gutter-md text-left bg-tertiary-container">
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-sm text-on-surface">Recognizing family faces</span>
+              <span class="font-body text-body-sm text-on-surface-muted">Camera check &amp; trusted people cards</span>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-primary opt-check" aria-hidden="true">check_circle</span>
+          </button>
+
+          <button type="button" onclick="selectOption(&#39;step-4&#39;, this)" class="survey-opt w-full p-gutter-md flex items-center justify-between gap-gutter-md text-left">
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-sm text-on-surface">Hearing familiar voices</span>
+              <span class="font-body text-body-sm text-on-surface-muted">Recorded notes &amp; live voice drop-ins</span>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-outline-variant opt-check" aria-hidden="true">radio_button_unchecked</span>
+          </button>
+
+          <button type="button" onclick="selectOption(&#39;step-4&#39;, this)" class="survey-opt w-full p-gutter-md flex items-center justify-between gap-gutter-md text-left">
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-sm text-on-surface">Gentle daily reminders</span>
+              <span class="font-body text-body-sm text-on-surface-muted">Hydration, meals &amp; calm routine prompts</span>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-outline-variant opt-check" aria-hidden="true">radio_button_unchecked</span>
+          </button>
+
+          <button type="button" onclick="selectOption(&#39;step-4&#39;, this)" class="survey-opt w-full p-gutter-md flex items-center justify-between gap-gutter-md text-left">
+            <div class="flex flex-col">
+              <span class="font-headline text-headline-sm text-on-surface">One-tap help call</span>
+              <span class="font-body text-body-sm text-on-surface-muted">Call a family caregiver directly</span>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-outline-variant opt-check" aria-hidden="true">radio_button_unchecked</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Action -->
+    <footer class="flex flex-col gap-gutter-sm">
+      <button id="survey-next-btn" type="button" onclick="nextStep()" class="w-full min-h-[52px] bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs">
+        <span>Continue</span>
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+      </button>
+      <a id="survey-finish-link" hidden href="../mobile-basic-signup/MobileBasicSignUp.html" class="w-full min-h-[52px] bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs">
+        <span>Create Caregiver Account</span>
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+      </a>
+    </footer>
+
+  </div>
+
+  <script>
+    let currentStep = 1;
+    const totalSteps = 4;
+
+    function updateSurveyUI() {
+      for (let i = 1; i <= totalSteps; i++) {
+        const el = document.getElementById('step-' + i);
+        if (el) el.hidden = (i !== currentStep);
+      }
+      document.getElementById('survey-step-count').textContent = currentStep + ' of ' + totalSteps;
+      document.getElementById('survey-progress-bar').style.width = (currentStep * 25) + '%';
+      document.getElementById('survey-welcome-link').hidden = (currentStep !== 1);
+      document.getElementById('survey-back-btn').hidden = (currentStep === 1);
+      document.getElementById('survey-next-btn').hidden = (currentStep === totalSteps);
+      document.getElementById('survey-finish-link').hidden = (currentStep !== totalSteps);
+    }
+
+    function nextStep() {
+      if (currentStep < totalSteps) {
+        currentStep += 1;
+        updateSurveyUI();
+      }
+    }
+
+    function prevStep() {
+      if (currentStep > 1) {
+        currentStep -= 1;
+        updateSurveyUI();
+      }
+    }
+
+    function selectOption(stepId, btn) {
+      const container = document.getElementById(stepId);
+      if (!container) return;
+      container.querySelectorAll('.survey-opt').forEach((item) => {
+        item.classList.remove('bg-tertiary-container');
+        const icon = item.querySelector('.opt-check');
+        if (icon) {
+          icon.textContent = 'radio_button_unchecked';
+          icon.className = 'material-symbols-outlined text-[22px] text-outline-variant opt-check';
+        }
+      });
+      btn.classList.add('bg-tertiary-container');
+      const activeIcon = btn.querySelector('.opt-check');
+      if (activeIcon) {
+        activeIcon.textContent = 'check_circle';
+        activeIcon.className = 'material-symbols-outlined text-[22px] text-primary opt-check';
+      }
+    }
+  </script>
+
+
+</body></html>

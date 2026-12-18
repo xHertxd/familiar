@@ -1,0 +1,183 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAMILIAR — I Need Help 2-Step Confirmation (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc4273f5a6abe466===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#174C45',
+        'on-primary': '#F7F5EF',
+        'surface': '#F7F5EF',
+        'surface-cream': '#FAF8F3',
+        'on-surface': '#292F2D',
+        'on-surface-muted': '#57605E',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#292F2D',
+        'secondary': '#C58D50',
+        'on-secondary': '#292F2D',
+        'secondary-container': '#FFEEE0',
+        'on-secondary-container': '#292F2D',
+        'tertiary': '#A9BDAA',
+        'on-tertiary': '#292F2D',
+        'tertiary-container': '#EBF2EB',
+        'on-tertiary-container': '#292F2D',
+        'outline': '#D9C6A5',
+        'outline-variant': '#E8DEC8',
+        'charcoal': '#292F2D',
+        'on-charcoal': '#F7F5EF',
+        'urgent': '#B84A39',
+        'on-urgent': '#FFFFFF',
+        'urgent-container': '#FDF0EE',
+        'on-urgent-container': '#8B2E20',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'editorial': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'editorial-display': ['38px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'editorial-display-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col justify-between max-w-md mx-auto px-gutter-md py-gutter-md gap-gutter-md">
+
+    <header class="flex items-center justify-between gap-gutter-sm">
+      <a href="../mobile-basic-patient-home/MobileBasicPatientHome.html" class="inline-flex items-center gap-gutter-xs min-h-[40px] font-label text-label-md text-primary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span>Back</span>
+      </a>
+      <span class="font-label text-label-sm text-on-surface-muted">2-Step Safety Check</span>
+    </header>
+
+    <main class="flex-1 flex flex-col justify-center gap-gutter-md">
+
+      <!-- Step 1: Confirm Intent -->
+      <section id="help-step-1" class="bg-surface-elevated rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="w-12 h-12 rounded-md bg-secondary-container flex items-center justify-center text-on-secondary-container">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">call</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-muted">Step 1 of 2</span>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Call Rahul (Son)?</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+            This calls your family caregiver. Not an emergency 112 / 911 service.
+          </p>
+        </div>
+        <div class="flex flex-col gap-gutter-sm pt-gutter-xs">
+          <button type="button" onclick="goStep2()" class="w-full min-h-[52px] bg-primary text-on-primary rounded-full font-label text-label-lg">
+            Confirm Call to Rahul
+          </button>
+          <a href="../mobile-basic-patient-home/MobileBasicPatientHome.html" class="w-full min-h-[48px] bg-surface rounded-sm font-label text-label-md text-on-surface flex items-center justify-center">
+            Cancel
+          </a>
+        </div>
+      </section>
+
+      <!-- Step 2: Confirmed + Big tel: Call Now -->
+      <section id="help-step-2" hidden class="bg-surface-elevated rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="w-12 h-12 rounded-md bg-tertiary-container flex items-center justify-center text-primary">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">phone_in_talk</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-primary">Step 2 of 2 · Confirmed</span>
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Ready to call Rahul</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Tap the button below to dial directly.</p>
+          <p class="font-mono text-mono-sm text-on-surface tabular-nums pt-gutter-xs">+91 98765 43210</p>
+        </div>
+        <div class="flex flex-col gap-gutter-sm pt-gutter-xs">
+          <a href="tel:+919876543210" class="w-full min-h-[56px] bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">call</span>
+            <span>Call Now</span>
+          </a>
+          <button type="button" onclick="goStep1()" class="w-full min-h-[48px] bg-surface rounded-sm font-label text-label-md text-on-surface">
+            Back to Step 1
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Step Switcher for Review -->
+    <footer class="bg-surface-elevated rounded-md p-gutter-sm grid grid-cols-2 gap-gutter-xs">
+      <button type="button" onclick="goStep1()" class="min-h-[40px] bg-surface rounded-sm font-label text-label-sm text-on-surface">Show Step 1</button>
+      <button type="button" onclick="goStep2()" class="min-h-[40px] bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">Show Step 2</button>
+    </footer>
+
+  </div>
+
+  <script>
+    function goStep1() {
+      document.getElementById('help-step-1').hidden = false;
+      document.getElementById('help-step-2').hidden = true;
+    }
+    function goStep2() {
+      document.getElementById('help-step-1').hidden = true;
+      document.getElementById('help-step-2').hidden = false;
+    }
+  </script>
+
+
+</body></html>

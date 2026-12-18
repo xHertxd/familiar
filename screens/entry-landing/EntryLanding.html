@@ -1,0 +1,235 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAMILIAR (Memocare) — Entry &amp; Landing</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc4273f5a6abe466===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#174C45',
+        'on-primary': '#F7F5EF',
+        'surface': '#F7F5EF',
+        'surface-cream': '#FAF8F3',
+        'on-surface': '#292F2D',
+        'on-surface-muted': '#57605E',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#292F2D',
+        'secondary': '#C58D50',
+        'on-secondary': '#292F2D',
+        'secondary-container': '#FFEEE0',
+        'on-secondary-container': '#292F2D',
+        'tertiary': '#A9BDAA',
+        'on-tertiary': '#292F2D',
+        'tertiary-container': '#EBF2EB',
+        'on-tertiary-container': '#292F2D',
+        'outline': '#D9C6A5',
+        'outline-variant': '#E8DEC8',
+        'charcoal': '#292F2D',
+        'on-charcoal': '#F7F5EF',
+        'urgent': '#B84A39',
+        'on-urgent': '#FFFFFF',
+        'urgent-container': '#FDF0EE',
+        'on-urgent-container': '#8B2E20',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'editorial': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'editorial-display': ['38px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'editorial-display-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col justify-between max-w-7xl mx-auto px-gutter-lg py-gutter-lg gap-section">
+
+    <!-- Top Bar -->
+    <header class="flex flex-col gap-gutter-sm pb-gutter-md border-b border-outline-variant">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <!-- Minimal geometric FAMILIAR logo mark in Deep Teal -->
+          <div class="w-10 h-10 rounded-md bg-primary flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="14" cy="10" r="4.5" stroke="#F7F5EF" stroke-width="2.2"></circle>
+              <path d="M6.5 22.5C6.5 18.634 9.85786 15.5 14 15.5C18.1421 15.5 21.5 18.634 21.5 22.5" stroke="#F7F5EF" stroke-width="2.2" stroke-linecap="round"></path>
+              <circle cx="21.5" cy="8.5" r="2" fill="#A9BDAA"></circle>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <div class="flex items-baseline gap-gutter-sm">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-primary tracking-tight">FAMILIAR</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted hidden sm:inline">Memocare</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted hidden md:block">Help familiar people and daily routines feel easier to access</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-xs">
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-surface-elevated text-on-surface rounded-full">
+            <span class="inline-block w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Backend Connected</span>
+          </span>
+          <a href="../how-to-use/HowToUse.html" class="hidden sm:inline-flex items-center justify-center gap-gutter-xs min-h-[40px] px-gutter-md bg-surface-elevated text-on-surface rounded-full font-label transition-colors duration-state-change hover:bg-surface-cream">
+            <span data-design-text-token="label-md" class="text-label-md">How to Use</span>
+          </a>
+          <button type="button" onclick="document.getElementById(&#39;landing-mobile-menu&#39;).hidden = !document.getElementById(&#39;landing-mobile-menu&#39;).hidden" aria-label="Toggle menu" class="sm:hidden w-10 h-10 bg-surface-elevated rounded-full inline-flex items-center justify-center text-on-surface shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+
+      <nav id="landing-mobile-menu" hidden aria-label="Mobile menu" class="sm:hidden bg-surface-elevated rounded-md divide-y divide-outline-variant overflow-hidden">
+        <div class="min-h-[44px] px-gutter-md flex items-center gap-gutter-xs font-label text-label-sm text-on-surface-muted">
+          <span class="inline-block w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          <span>Backend Connected · Live Sync</span>
+        </div>
+        <a href="../how-to-use/HowToUse.html" class="min-h-[44px] px-gutter-md flex items-center justify-between font-body text-body-md text-on-surface">
+          <span>How to Use</span>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">chevron_right</span>
+        </a>
+        <a href="../auth-pairing/AuthDevicePairing.html" class="min-h-[44px] px-gutter-md flex items-center justify-between font-body text-body-md text-primary">
+          <span>Caregiver Sign In</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+        </a>
+      </nav>
+    </header>
+
+    <!-- Main Entry Section -->
+    <main class="flex flex-col gap-gutter-xl my-auto">
+      <div class="max-w-2xl flex flex-col gap-gutter-sm">
+        <h1 data-design-text-token="display-lg" class="font-headline text-display-lg text-on-surface text-balance">
+          A calm companion for everyday recognition, voices, and gentle routines.
+        </h1>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted text-pretty">
+          Choose how you are using FAMILIAR on this device today.
+        </p>
+      </div>
+
+      <!-- Two Large Side-by-Side Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+
+        <!-- (A) Hero Deep Teal Card: Patient Mode -->
+        <a href="../patient-mode-desktop/PatientModeDesktop.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-primary text-on-primary rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-xl transition-transform duration-state-change hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-surface-elevated/15 text-on-primary rounded-full">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">accessibility_new</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Voice-First · High Contrast</span>
+              </span>
+              <span class="material-symbols-outlined text-[32px] text-on-primary" aria-hidden="true">home_health</span>
+            </div>
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-primary">Patient Mode</h2>
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-primary opacity-95 text-pretty">
+              Check who someone is, listen to recorded family voice messages, see today&#39;s gentle reminders, or call your primary caregiver.
+            </p>
+          </div>
+
+          <div class="pt-gutter-md flex items-center justify-between border-t border-on-primary/20">
+            <span data-design-text-token="label-lg" class="inline-flex items-center gap-gutter-sm min-h-[48px] px-gutter-lg bg-surface text-on-surface rounded-full font-label text-label-lg">
+              Open Patient Home →
+            </span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-primary opacity-80">Paired for Dadaji</span>
+          </div>
+        </a>
+
+        <!-- (B) Warm White Card: Caregiver Portal -->
+        <a href="../auth-pairing/AuthDevicePairing.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-surface-elevated text-on-surface-elevated border border-outline rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-xl transition-transform duration-state-change hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-surface text-on-surface border border-outline rounded-full">
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">shield_person</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Family &amp; Care Team</span>
+              </span>
+              <span class="material-symbols-outlined text-[32px] text-primary" aria-hidden="true">tune</span>
+            </div>
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Caregiver Portal</h2>
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted text-pretty">
+              Manage trusted people and face enrolment, record familiar voices, schedule daily reminders, pair patient devices, and review activity logs.
+            </p>
+          </div>
+
+          <div class="pt-gutter-md flex items-center justify-between border-t border-outline-variant">
+            <span data-design-text-token="label-lg" class="inline-flex items-center gap-gutter-sm min-h-[48px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-lg">
+              Caregiver Sign-In →
+            </span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Storage: Supabase · Encrypted</span>
+          </div>
+        </a>
+
+      </div>
+    </main>
+
+    <!-- Calm Safety Footer -->
+    <footer class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-md border-t border-outline">
+      <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted flex items-center gap-gutter-xs">
+        <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">info</span>
+        <span>Not a diagnostic or emergency service. In a medical emergency, call 112 or 911 directly.</span>
+      </p>
+      <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">English &amp; Hindi supported</span>
+    </footer>
+
+  </div>
+
+
+</body></html>

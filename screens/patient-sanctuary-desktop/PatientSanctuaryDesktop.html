@@ -1,0 +1,381 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAMILIAR — Living Room Sanctuary (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc4273f5a6abe466===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#174C45',
+        'on-primary': '#F7F5EF',
+        'surface': '#F7F5EF',
+        'surface-cream': '#FAF8F3',
+        'on-surface': '#292F2D',
+        'on-surface-muted': '#57605E',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#292F2D',
+        'secondary': '#C58D50',
+        'on-secondary': '#292F2D',
+        'secondary-container': '#FFEEE0',
+        'on-secondary-container': '#292F2D',
+        'tertiary': '#A9BDAA',
+        'on-tertiary': '#292F2D',
+        'tertiary-container': '#EBF2EB',
+        'on-tertiary-container': '#292F2D',
+        'outline': '#D9C6A5',
+        'outline-variant': '#E8DEC8',
+        'charcoal': '#292F2D',
+        'on-charcoal': '#F7F5EF',
+        'urgent': '#B84A39',
+        'on-urgent': '#FFFFFF',
+        'urgent-container': '#FDF0EE',
+        'on-urgent-container': '#8B2E20',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'editorial': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'editorial-display': ['38px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'editorial-display-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .sanctuary-shadow { box-shadow: 0 14px 36px -12px rgba(23, 76, 69, 0.09), 0 4px 12px -4px rgba(41, 47, 45, 0.04); }
+    .sanctuary-orb-glow { box-shadow: 0 0 0 8px rgba(23, 76, 69, 0.12), 0 10px 24px -6px rgba(23, 76, 69, 0.35); }
+    @keyframes gentleAmberPulse {
+      0%, 100% { border-color: #B84A39; box-shadow: 0 0 0 0 rgba(184, 74, 57, 0.12); }
+      50% { border-color: #C58D50; box-shadow: 0 0 0 6px rgba(197, 141, 80, 0.08); }
+    }
+    .due-pulse { animation: gentleAmberPulse 2.8s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col max-w-7xl mx-auto px-gutter-xl py-gutter-lg gap-gutter-xl">
+
+    <!-- 1. MINIMAL TOP BAR -->
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex flex-wrap items-baseline gap-gutter-md">
+        <h1 data-design-text-token="editorial-display" class="font-editorial text-editorial-display text-on-surface">
+          Good Evening, Dadaji
+        </h1>
+        <span role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-surface-cream border border-outline-variant rounded-full">
+          <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Connected</span>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <button id="stop-voice-pill" type="button" onclick="this.hidden = true" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-lg bg-urgent text-on-urgent rounded-full font-label hover:opacity-95 transition-opacity duration-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">volume_off</span>
+          <span data-design-text-token="label-md" class="text-label-md">Stop Voice</span>
+        </button>
+
+        <a href="../caregiver-portal/CaregiverPortal.html" class="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md bg-surface-cream border border-outline rounded-full font-label text-label-sm text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>
+          <span data-design-text-token="label-sm">Caregiver</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- MAIN SANCTUARY 2-COLUMN LAYOUT -->
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-gutter-xl items-start">
+
+      <!-- LEFT COLUMN: CENTERPIECE HERO + RECOGNITION STATES + VOICE DOCK -->
+      <main class="flex flex-col gap-gutter-xl">
+
+        <!-- 2. CENTERPIECE HERO — "Who Is With Me?" -->
+        <section aria-label="Who Is With Me" class="flex flex-col gap-gutter-lg">
+          <div class="bg-primary text-on-primary rounded-2xl p-gutter-xl sanctuary-shadow grid grid-cols-1 md:grid-cols-[1fr_200px] gap-gutter-xl items-center">
+            <div class="flex flex-col gap-gutter-md">
+              <span data-design-text-token="label-sm" class="self-start px-gutter-md py-gutter-xs bg-surface-elevated/15 rounded-full font-label text-label-sm text-on-primary">
+                FAMILIAR · Living Room Companion
+              </span>
+              <h2 data-design-text-token="editorial-lg" class="font-editorial text-editorial-lg text-on-primary text-balance">
+                Who Is With Me?
+              </h2>
+              <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-primary opacity-90 text-pretty max-w-md">
+                Point the camera gently toward someone nearby, or tap a family portrait below to hear a warm introduction.
+              </p>
+              <div class="pt-gutter-xs flex flex-wrap items-center gap-gutter-md">
+                <button type="button" onclick="setRecognitionState(&#39;match&#39;)" class="inline-flex items-center justify-center gap-gutter-sm min-h-[56px] px-gutter-xl bg-surface text-primary rounded-full font-label hover:opacity-95 transition-opacity duration-state-change">
+                  <span class="material-symbols-outlined text-[24px]" aria-hidden="true">photo_camera</span>
+                  <span data-design-text-token="label-lg" class="text-label-lg">Check Face</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex justify-center">
+              <img src="../../images/who_is_with_me_art.jpg" alt="Friendly face recognition illustration" class="w-44 h-44 rounded-2xl object-cover border-2 border-on-primary/20">
+            </div>
+          </div>
+
+          <!-- Quick Preview Strip of Family Avatars -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md px-gutter-sm">
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Family nearby:</span>
+              <button type="button" onclick="setRecognitionState(&#39;match&#39;)" class="inline-flex items-center gap-gutter-sm min-h-[48px] pl-gutter-xs pr-gutter-md py-gutter-xs bg-surface-elevated border border-outline rounded-full sanctuary-shadow hover:border-primary transition-colors duration-state-change">
+                <img src="../../images/avatar_rahul.jpg" alt="Rahul" class="w-9 h-9 rounded-full object-cover">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Rahul</span>
+              </button>
+              <button type="button" onclick="setRecognitionState(&#39;match&#39;)" class="inline-flex items-center gap-gutter-sm min-h-[48px] pl-gutter-xs pr-gutter-md py-gutter-xs bg-surface-elevated border border-outline rounded-full sanctuary-shadow hover:border-primary transition-colors duration-state-change">
+                <img src="../../images/avatar_meera.jpg" alt="Meera" class="w-9 h-9 rounded-full object-cover">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Meera</span>
+              </button>
+              <button type="button" onclick="setRecognitionState(&#39;match&#39;)" class="inline-flex items-center gap-gutter-sm min-h-[48px] pl-gutter-xs pr-gutter-md py-gutter-xs bg-surface-elevated border border-outline rounded-full sanctuary-shadow hover:border-primary transition-colors duration-state-change">
+                <img src="../../images/avatar_ananya.jpg" alt="Ananya" class="w-9 h-9 rounded-full object-cover">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Ananya</span>
+              </button>
+            </div>
+
+            <!-- State Switcher for Design Review -->
+            <div class="inline-flex p-gutter-xs bg-surface-cream border border-outline rounded-full gap-gutter-xs">
+              <button id="btn-state-match" type="button" onclick="setRecognitionState(&#39;match&#39;)" class="min-h-9 px-gutter-md rounded-full bg-tertiary text-on-tertiary font-label text-label-sm">Match Result</button>
+              <button id="btn-state-notsure" type="button" onclick="setRecognitionState(&#39;notsure&#39;)" class="min-h-9 px-gutter-md rounded-full bg-transparent text-on-surface-muted font-label text-label-sm">Not Sure</button>
+            </div>
+          </div>
+
+          <!-- Recognition Result Card: (A) MATCH in Soft Sage -->
+          <article id="card-match-result" class="bg-tertiary-container border border-tertiary rounded-2xl p-gutter-xl sanctuary-shadow flex flex-col sm:flex-row items-start sm:items-center gap-gutter-lg">
+            <img src="../../images/avatar_rahul.jpg" alt="Rahul, your son" class="w-24 h-24 rounded-full object-cover border-4 border-surface-elevated shrink-0">
+            <div class="flex-1 flex flex-col gap-gutter-sm">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="px-gutter-md py-gutter-xs bg-surface-elevated text-primary border border-tertiary rounded-full font-label text-label-sm">Verified Match</span>
+                <h3 data-design-text-token="editorial-md" class="font-editorial text-editorial-md text-on-surface">This is Rahul, your son.</h3>
+              </div>
+              <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface text-pretty">
+                You both enjoy talking about cricket. Rahul brought fresh tea from the kitchen.
+              </p>
+              <div class="pt-gutter-xs flex flex-wrap items-center gap-gutter-sm">
+                <button type="button" onclick="document.getElementById(&#39;stop-voice-pill&#39;).hidden=false" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-lg bg-primary text-on-primary rounded-full font-label hover:opacity-95">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">play_arrow</span>
+                  <span data-design-text-token="label-md" class="text-label-md">Hear Rahul&#39;s Voice</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Recognition Result Card: (B) NOT SURE (Zero Guessing) -->
+          <article id="card-notsure-result" hidden class="bg-surface-cream border border-outline rounded-2xl p-gutter-xl sanctuary-shadow flex items-start gap-gutter-lg">
+            <div class="w-16 h-16 rounded-full bg-surface-elevated border border-outline flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[28px] text-on-surface-muted" aria-hidden="true">help_outline</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="self-start px-gutter-md py-gutter-xs bg-surface-elevated border border-outline rounded-full font-label text-label-sm text-on-surface-muted">Uncertain</span>
+              <h3 data-design-text-token="editorial-md" class="font-editorial text-editorial-md text-on-surface">I&#39;m not sure who this is.</h3>
+              <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted text-pretty">
+                Take your time. You can tap a family photo above or ask Rahul for help whenever you&#39;d like.
+              </p>
+            </div>
+          </article>
+        </section>
+
+        <!-- 3. TACTILE BOTTOM VOICE COMPANION BAR + COMPACT RECORDED MESSAGE MINI-PLAYER -->
+        <section aria-label="Voice Companion Dock" class="bg-surface-elevated border border-outline rounded-2xl p-gutter-md sanctuary-shadow flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <button type="button" onclick="document.getElementById(&#39;stop-voice-pill&#39;).hidden=false" class="w-14 h-14 rounded-full bg-primary text-on-primary sanctuary-orb-glow flex items-center justify-center shrink-0 hover:scale-105 transition-transform duration-state-change" aria-label="Tap to ask anything">
+                <span class="material-symbols-outlined text-[28px]" aria-hidden="true">mic</span>
+              </button>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted">Tap to ask anything...</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" class="min-h-[48px] px-gutter-md bg-surface-cream border border-outline rounded-full font-label text-label-md text-on-surface hover:border-primary">
+                Next reminder?
+              </button>
+              <button type="button" onclick="document.getElementById(&#39;help-confirm-sheet&#39;).hidden=false" class="min-h-[48px] px-gutter-md bg-secondary-container border border-secondary rounded-full font-label text-label-md text-on-secondary-container">
+                I need help
+              </button>
+            </div>
+          </div>
+
+          <!-- Compact Recorded Message Mini-Player -->
+          <div class="pt-gutter-sm border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">graphic_eq</span>
+              <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs bg-surface-cream border border-outline rounded-full font-label text-label-sm text-on-surface">Recorded Message</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Sunday Morning Hello · Rahul</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <button type="button" class="min-h-[44px] px-gutter-md bg-primary text-on-primary rounded-full font-label text-label-sm inline-flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">pause</span>
+                <span>Pause</span>
+              </button>
+              <button type="button" class="min-h-[44px] px-gutter-md bg-urgent text-on-urgent rounded-full font-label text-label-sm inline-flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">stop</span>
+                <span>Stop</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- RIGHT COLUMN: 4. GENTLE DAY TIMELINE + 5. WARM NEED HELP FLOATING CARD -->
+      <aside aria-label="Gentle Day Timeline and Help" class="flex flex-col gap-gutter-lg">
+
+        <section class="bg-surface-elevated border border-outline rounded-2xl p-gutter-lg sanctuary-shadow flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h2 data-design-text-token="editorial-md" class="font-editorial text-editorial-md text-on-surface">Gentle Day Timeline</h2>
+            <span data-design-text-token="label-sm" class="px-gutter-md py-gutter-xs bg-surface-cream border border-outline rounded-full font-label text-label-sm text-on-surface-muted tabular-nums">3 today</span>
+          </div>
+
+          <!-- Vertical Timeline -->
+          <div class="flex flex-col gap-gutter-md border-l-2 border-outline-variant pl-gutter-md ml-gutter-sm">
+
+            <!-- Completed Item (Soft Sage Checkmark) -->
+            <div class="relative flex flex-col gap-gutter-xs">
+              <span class="absolute -left-[27px] top-1 w-5 h-5 rounded-full bg-tertiary text-on-tertiary flex items-center justify-center" aria-hidden="true">
+                <span class="material-symbols-outlined text-[14px]">check</span>
+              </span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">08:30 AM · Done</span>
+              <div class="p-gutter-md bg-tertiary-container/60 border border-tertiary rounded-xl">
+                <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Morning Tea &amp; Porch Walk</h3>
+              </div>
+            </div>
+
+            <!-- Due Now Item (Soft Pulsing Muted Amber/Terracotta) -->
+            <div class="relative flex flex-col gap-gutter-xs">
+              <span class="absolute -left-[27px] top-1 w-5 h-5 rounded-full bg-urgent text-on-urgent flex items-center justify-center" aria-hidden="true">
+                <span class="material-symbols-outlined text-[14px]">notifications</span>
+              </span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-urgent tabular-nums">05:30 PM · Due Now</span>
+              <div class="p-gutter-md bg-urgent-container border-2 border-urgent due-pulse rounded-xl flex flex-col gap-gutter-sm">
+                <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Evening Hydration</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Enjoy a warm glass of water before dinner.</p>
+                <div class="grid grid-cols-2 gap-gutter-xs pt-gutter-xs">
+                  <button type="button" class="min-h-[48px] px-gutter-md bg-primary text-on-primary rounded-full font-label text-label-md">Got it</button>
+                  <button type="button" class="min-h-[48px] px-gutter-md bg-surface-elevated border border-outline rounded-full font-label text-label-md text-on-surface">Snooze 10m</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Upcoming Item (Warm Sand Card) -->
+            <div class="relative flex flex-col gap-gutter-xs">
+              <span class="absolute -left-[27px] top-1 w-5 h-5 rounded-full bg-outline border-2 border-surface-elevated" aria-hidden="true"></span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">07:15 PM · Upcoming</span>
+              <div class="p-gutter-md bg-surface-cream border border-outline rounded-xl">
+                <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Evening Classical Music</h3>
+              </div>
+            </div>
+
+          </div>
+
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted pt-gutter-sm border-t border-outline-variant text-pretty">
+            Confirming a reminder shows it was seen, not that medication was taken.
+          </p>
+        </section>
+
+        <!-- 5. WARM "NEED HELP" FLOATING CARD IN MUTED AMBER -->
+        <section aria-label="Need Help" class="bg-secondary text-on-secondary rounded-2xl p-gutter-lg sanctuary-shadow flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 data-design-text-token="editorial-md" class="font-editorial text-editorial-md text-on-secondary">Need Help?</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-secondary">Call Rahul · Your Son</p>
+            </div>
+            <div class="w-12 h-12 rounded-full bg-surface-elevated/80 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[24px] text-on-secondary" aria-hidden="true">call</span>
+            </div>
+          </div>
+
+          <button type="button" onclick="document.getElementById(&#39;help-confirm-sheet&#39;).hidden=false" class="w-full min-h-[52px] px-gutter-lg bg-surface-elevated text-on-surface rounded-full font-label text-label-lg hover:bg-surface transition-colors duration-state-change">
+            Call Rahul Now
+          </button>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-secondary text-center">Not an emergency 112 / 911 service</span>
+        </section>
+
+      </aside>
+    </div>
+  </div>
+
+  <!-- One-Tap Help Confirmation Modal -->
+  <div id="help-confirm-sheet" hidden role="dialog" aria-modal="true" class="fixed inset-0 z-50 bg-charcoal/50 flex items-center justify-center p-gutter-lg">
+    <div class="bg-surface-elevated border border-outline rounded-2xl p-gutter-xl max-w-md w-full sanctuary-shadow flex flex-col gap-gutter-md">
+      <h2 data-design-text-token="editorial-md" class="font-editorial text-editorial-md text-on-surface">Call Rahul, your son?</h2>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">FAMILIAR is not an emergency 112 / 911 service.</p>
+      <a href="tel:+919876543210" class="w-full min-h-[56px] bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">call</span>
+        <span>Confirm &amp; Call Rahul</span>
+      </a>
+      <button type="button" onclick="document.getElementById(&#39;help-confirm-sheet&#39;).hidden=true" class="w-full min-h-[48px] bg-surface-cream border border-outline rounded-full font-label text-label-md">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    function setRecognitionState(state) {
+      const isMatch = state === 'match';
+      document.getElementById('card-match-result').hidden = !isMatch;
+      document.getElementById('card-notsure-result').hidden = isMatch;
+      document.getElementById('btn-state-match').className = isMatch
+        ? 'min-h-9 px-gutter-md rounded-full bg-tertiary text-on-tertiary font-label text-label-sm'
+        : 'min-h-9 px-gutter-md rounded-full bg-transparent text-on-surface-muted font-label text-label-sm';
+      document.getElementById('btn-state-notsure').className = !isMatch
+        ? 'min-h-9 px-gutter-md rounded-full bg-surface-elevated text-on-surface font-label text-label-sm border border-outline'
+        : 'min-h-9 px-gutter-md rounded-full bg-transparent text-on-surface-muted font-label text-label-sm';
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,595 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAMILIAR — Patient Mode (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc4273f5a6abe466===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#174C45',
+        'on-primary': '#F7F5EF',
+        'surface': '#F7F5EF',
+        'surface-cream': '#FAF8F3',
+        'on-surface': '#292F2D',
+        'on-surface-muted': '#57605E',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#292F2D',
+        'secondary': '#C58D50',
+        'on-secondary': '#292F2D',
+        'secondary-container': '#FFEEE0',
+        'on-secondary-container': '#292F2D',
+        'tertiary': '#A9BDAA',
+        'on-tertiary': '#292F2D',
+        'tertiary-container': '#EBF2EB',
+        'on-tertiary-container': '#292F2D',
+        'outline': '#D9C6A5',
+        'outline-variant': '#E8DEC8',
+        'charcoal': '#292F2D',
+        'on-charcoal': '#F7F5EF',
+        'urgent': '#B84A39',
+        'on-urgent': '#FFFFFF',
+        'urgent-container': '#FDF0EE',
+        'on-urgent-container': '#8B2E20',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'editorial': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'editorial-display': ['38px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'editorial-display-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes gentlePulse {
+      0%, 100% { border-color: #B84A39; }
+      50% { border-color: #D9C6A5; }
+    }
+    .urgent-pulse { animation: gentlePulse 2.4s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col max-w-7xl mx-auto px-gutter-lg py-gutter-md gap-gutter-lg">
+
+    <!-- Top Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-outline">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-11 h-11 rounded-md bg-primary flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="14" cy="10" r="4.5" stroke="#F7F5EF" stroke-width="2.2"></circle>
+            <path d="M6.5 22.5C6.5 18.634 9.85786 15.5 14 15.5C18.1421 15.5 21.5 18.634 21.5 22.5" stroke="#F7F5EF" stroke-width="2.2" stroke-linecap="round"></path>
+            <circle cx="21.5" cy="8.5" r="2" fill="#A9BDAA"></circle>
+          </svg>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Hello, Dadaji</h1>
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-surface-elevated border border-outline rounded-full">
+            <span class="inline-block w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Patient Mode · Live Sync</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <!-- Prominent #B84A39 Stop Speaking pill when TTS is active -->
+        <button id="stop-speaking-btn" type="button" onclick="this.hidden = true" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-lg bg-urgent text-on-urgent rounded-full font-label hover:opacity-95 transition-opacity duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">volume_off</span>
+          <span data-design-text-token="label-lg" class="text-label-lg">Stop Speaking</span>
+        </button>
+
+        <!-- Preview Drop-In trigger for review -->
+        <button type="button" onclick="openModal(&#39;modal-dropin&#39;)" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md bg-tertiary-container text-on-tertiary-container border border-tertiary rounded-full font-label hover:opacity-90">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications_active</span>
+          <span data-design-text-token="label-md" class="text-label-md">Preview Drop-In</span>
+        </button>
+
+        <a href="../how-to-use/HowToUse.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-md text-on-surface-muted hover:text-on-surface font-label">
+          <span data-design-text-token="label-md" class="text-label-md">How to Use</span>
+        </a>
+
+        <button type="button" onclick="openModal(&#39;modal-unlock&#39;)" class="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md bg-surface-elevated text-on-surface border border-outline rounded-full font-label hover:bg-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">lock</span>
+          <span data-design-text-token="label-md" class="text-label-md">Caregiver Unlock</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Desktop Layout (~65% Workspace + 360px Sticky Reminders Sidebar) -->
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-gutter-xl items-start">
+
+      <!-- LEFT: Main Workspace -->
+      <main class="flex flex-col gap-gutter-lg">
+
+        <!-- Persistent Voice & Text Assistant Bar -->
+        <section aria-label="Voice and Text Assistant" class="bg-surface-elevated border border-outline rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <button type="button" onclick="showAssistantReply(&#39;Your next reminder is Evening Walk at 5:30 PM.&#39;)" class="inline-flex items-center justify-center gap-gutter-sm min-h-[56px] px-gutter-xl bg-primary text-on-primary rounded-full font-label hover:opacity-95 transition-opacity duration-state-change shrink-0">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">mic</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Tap to Speak</span>
+            </button>
+
+            <form class="flex-1 flex flex-wrap items-center gap-gutter-sm min-w-0" onsubmit="event.preventDefault(); showAssistantReply(&#39;This is Rahul, your son. You both enjoy talking about cricket.&#39;);">
+              <input type="text" placeholder="Ask a simple question..." aria-label="Ask a simple question" class="flex-1 min-w-0 min-h-[48px] px-gutter-md bg-surface text-on-surface border border-outline rounded-full font-body text-body-lg placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+              <button type="submit" class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg bg-charcoal text-on-charcoal rounded-full font-label hover:opacity-95 shrink-0">
+                <span data-design-text-token="label-lg" class="text-label-lg">Ask</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- 3 Quick-Tap Suggestion Chips -->
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" onclick="showAssistantReply(&#39;Your next gentle reminder is Evening Walk at 5:30 PM.&#39;)" class="min-h-[48px] px-gutter-md bg-surface text-on-surface border border-outline rounded-full font-label hover:border-primary transition-colors duration-state-change">
+              <span data-design-text-token="body-lg" class="text-body-lg">Next reminder?</span>
+            </button>
+            <button type="button" onclick="switchPatientView(&#39;people&#39;)" class="min-h-[48px] px-gutter-md bg-surface text-on-surface border border-outline rounded-full font-label hover:border-primary transition-colors duration-state-change">
+              <span data-design-text-token="body-lg" class="text-body-lg">Who is this?</span>
+            </button>
+            <button type="button" onclick="openModal(&#39;modal-help&#39;)" class="min-h-[48px] px-gutter-md bg-secondary-container text-on-secondary-container border border-secondary rounded-full font-label hover:opacity-90 transition-opacity duration-state-change">
+              <span data-design-text-token="body-lg" class="text-body-lg">I need help</span>
+            </button>
+          </div>
+
+          <!-- Calm Soft Sage Tinted Reply Bubble -->
+          <div id="assistant-reply-box" class="p-gutter-md bg-tertiary-container text-on-tertiary-container border border-tertiary rounded-md flex items-start gap-gutter-sm">
+            <span class="material-symbols-outlined text-[24px] text-primary shrink-0 mt-0.5" aria-hidden="true">spatial_audio_off</span>
+            <p id="assistant-reply-text" data-design-text-token="body-lg" class="font-body text-body-lg">
+              Good morning, Dadaji. Your next reminder is Evening Walk at 5:30 PM.
+            </p>
+          </div>
+        </section>
+
+        <!-- VIEW 1: PATIENT HOME GRID -->
+        <section id="view-home" class="flex flex-col gap-gutter-lg">
+          <!-- Full-Width Deep Teal Hero Card: Who is this? -->
+          <button type="button" onclick="switchPatientView(&#39;people&#39;)" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="w-full text-left bg-primary text-on-primary rounded-xl p-gutter-xl flex flex-wrap items-center justify-between gap-gutter-lg hover:opacity-95 transition-opacity duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <div class="flex items-center gap-gutter-lg">
+              <div class="w-16 h-16 rounded-xl bg-surface-elevated/15 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[36px] text-on-primary" aria-hidden="true">photo_camera</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-primary">Who is this?</h2>
+                <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-primary opacity-90">
+                  Point camera to check a face or browse 4 saved family members
+                </p>
+              </div>
+            </div>
+            <span class="inline-flex items-center justify-center min-h-[48px] px-gutter-lg bg-surface text-on-surface rounded-full font-label">
+              <span data-design-text-token="label-lg" class="text-label-lg">Open Camera →</span>
+            </span>
+          </button>
+
+          <!-- 2 Secondary Cards: Familiar Voices & I Need Help -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+            <button type="button" onclick="switchPatientView(&#39;voices&#39;)" class="text-left bg-surface-elevated text-on-surface border border-outline rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-lg hover:border-primary transition-colors duration-state-change">
+              <div class="flex items-start justify-between gap-gutter-md">
+                <div class="w-14 h-14 rounded-md bg-surface border border-outline flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[30px] text-primary" aria-hidden="true">headphones</span>
+                </div>
+                <span data-design-text-token="label-sm" class="px-gutter-md py-gutter-xs bg-surface border border-outline rounded-full font-label text-label-sm text-on-surface-muted">3 recordings</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Familiar Voices</h2>
+                <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted">Listen to recorded family messages</p>
+              </div>
+            </button>
+
+            <button type="button" onclick="openModal(&#39;modal-help&#39;)" class="text-left bg-secondary-container text-on-secondary-container border border-secondary rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-lg hover:opacity-95 transition-opacity duration-state-change">
+              <div class="flex items-start justify-between gap-gutter-md">
+                <div class="w-14 h-14 rounded-md bg-surface-elevated border border-secondary flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[30px] text-on-secondary-container" aria-hidden="true">call</span>
+                </div>
+                <span data-design-text-token="label-sm" class="px-gutter-md py-gutter-xs bg-surface-elevated border border-secondary rounded-full font-label text-label-sm text-on-secondary-container">Primary Contact</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-secondary-container">I Need Help</h2>
+                <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-secondary-container">Call Rahul · Your Son</p>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- VIEW 2: WHO IS THIS? CAMERA SCANNER & TRUSTED PEOPLE -->
+        <section id="view-people" hidden class="flex flex-col gap-gutter-lg">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <button type="button" onclick="switchPatientView(&#39;home&#39;)" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-md bg-surface-elevated border border-outline rounded-full font-label hover:bg-surface">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Back to Home</span>
+            </button>
+
+            <!-- State preview switcher for design inspection -->
+            <div class="flex flex-wrap items-center gap-gutter-xs bg-surface-elevated border border-outline rounded-full p-gutter-xs">
+              <span data-design-text-token="label-sm" class="px-gutter-sm font-label text-label-sm text-on-surface-muted">Preview State:</span>
+              <button type="button" onclick="showScanState(&#39;match&#39;)" class="min-h-[36px] px-gutter-md rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm">MATCH</button>
+              <button type="button" onclick="showScanState(&#39;uncertain&#39;)" class="min-h-[36px] px-gutter-md rounded-full bg-surface text-on-surface font-label text-label-sm">UNCERTAIN</button>
+              <button type="button" onclick="showScanState(&#39;poor&#39;)" class="min-h-[36px] px-gutter-md rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">POOR_QUALITY</button>
+            </div>
+          </div>
+
+          <!-- Camera Viewfinder -->
+          <div class="bg-surface-elevated border border-outline rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="w-full h-56 bg-surface border border-outline rounded-md flex flex-col items-center justify-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[40px] text-primary" aria-hidden="true">face</span>
+              <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted">Camera viewfinder ready — center one face in good light</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" onclick="showScanState(&#39;match&#39;)" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-lg bg-primary text-on-primary rounded-full font-label">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">photo_camera</span>
+                <span data-design-text-token="label-lg" class="text-label-lg">Check Who This Is</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-lg bg-surface text-on-surface border border-outline rounded-full font-label">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">image</span>
+                <span data-design-text-token="label-lg" class="text-label-lg">Or Choose Photo</span>
+              </button>
+            </div>
+
+            <!-- (a) MATCH State -->
+            <div id="scan-state-match" class="p-gutter-lg bg-tertiary-container text-on-tertiary-container border border-tertiary rounded-xl flex flex-col sm:flex-row items-start sm:items-center gap-gutter-lg">
+              <img src="../../images/avatar_rahul.jpg" alt="Rahul, your son" class="w-24 h-24 rounded-full object-cover border-2 border-surface-elevated shrink-0">
+              <div class="flex-1 flex flex-col gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span data-design-text-token="label-sm" class="px-gutter-md py-gutter-xs bg-primary text-on-primary rounded-full font-label text-label-sm">MATCH</span>
+                  <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">This is Rahul, your son.</span>
+                </div>
+                <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">
+                  Rahul visits every Sunday morning with fresh mangoes. You both enjoy talking about cricket.
+                </p>
+                <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+                  <button type="button" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-md bg-surface-elevated text-on-surface border border-outline rounded-full font-label">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">volume_up</span>
+                    <span data-design-text-token="label-md" class="text-label-md">Read Aloud</span>
+                  </button>
+                  <button type="button" onclick="showStickyAudio(&#39;Sunday Morning Hello&#39;, &#39;Rahul (Son)&#39;)" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-md bg-primary text-on-primary rounded-full font-label">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">play_arrow</span>
+                    <span data-design-text-token="label-md" class="text-label-md">Play Recorded Message</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- (b) UNCERTAIN / UNKNOWN State -->
+            <div id="scan-state-uncertain" hidden class="p-gutter-lg bg-surface border border-outline rounded-xl flex items-start gap-gutter-md">
+              <span class="material-symbols-outlined text-[32px] text-on-surface-muted shrink-0" aria-hidden="true">help_outline</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="self-start px-gutter-md py-gutter-xs bg-surface-elevated border border-outline rounded-full font-label text-label-sm text-on-surface-muted">UNCERTAIN</span>
+                <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">I&#39;m not sure who this is.</h3>
+                <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted">
+                  You can browse your saved family cards below, or ask Rahul for help if you&#39;d like.
+                </p>
+              </div>
+            </div>
+
+            <!-- (c) POOR_QUALITY / NO_FACE State -->
+            <div id="scan-state-poor" hidden class="p-gutter-lg bg-secondary-container text-on-secondary-container border border-secondary rounded-xl flex items-start gap-gutter-md">
+              <span class="material-symbols-outlined text-[32px] shrink-0" aria-hidden="true">wb_sunny</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="self-start px-gutter-md py-gutter-xs bg-surface-elevated border border-secondary rounded-full font-label text-label-sm">POOR_QUALITY</span>
+                <h3 data-design-text-token="headline-md" class="font-headline text-headline-md">Let&#39;s try with a little more light.</h3>
+                <p data-design-text-token="body-lg" class="font-body text-body-lg">
+                  Move closer to a window or hold the camera steady so one face fills the center, then tap Check Who This Is again.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Saved Trusted People Cards (No private_notes shown) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <article class="bg-surface-elevated border border-outline rounded-xl p-gutter-lg flex items-center gap-gutter-md">
+              <img src="../../images/avatar_meera.jpg" alt="Meera, your daughter" class="w-16 h-16 rounded-full object-cover shrink-0">
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">This is Meera, your daughter.</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Calls every evening at 7 PM. Loves classical music.</p>
+              </div>
+            </article>
+            <article class="bg-surface-elevated border border-outline rounded-xl p-gutter-md p-gutter-lg flex items-center gap-gutter-md">
+              <img src="../../images/avatar_ananya.jpg" alt="Ananya, your granddaughter" class="w-16 h-16 rounded-full object-cover shrink-0">
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">This is Ananya, your granddaughter.</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Studying architecture in Pune. Visits on holidays.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW 3: FAMILIAR VOICES -->
+        <section id="view-voices" hidden class="flex flex-col gap-gutter-lg">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <button type="button" onclick="switchPatientView(&#39;home&#39;)" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-md bg-surface-elevated border border-outline rounded-full font-label hover:bg-surface">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Back to Home</span>
+            </button>
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Familiar Voices</h2>
+          </div>
+
+          <div class="flex flex-col gap-gutter-md">
+            <article class="bg-surface-elevated border border-outline rounded-xl p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md">
+                <img src="../../images/avatar_rahul.jpg" alt="Rahul" class="w-16 h-16 rounded-full object-cover shrink-0">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="self-start px-gutter-md py-gutter-xs bg-surface border border-outline rounded-full font-label text-label-sm text-on-surface">Recorded voice message</span>
+                  <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Sunday Morning Hello</h3>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">From Rahul · Your Son (0:38)</p>
+                </div>
+              </div>
+              <button type="button" onclick="showStickyAudio(&#39;Sunday Morning Hello&#39;, &#39;Rahul · Your Son&#39;)" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-lg bg-primary text-on-primary rounded-full font-label">
+                <span class="material-symbols-outlined text-[24px]" aria-hidden="true">play_arrow</span>
+                <span data-design-text-token="label-lg" class="text-label-lg">Play</span>
+              </button>
+            </article>
+
+            <article class="bg-surface-elevated border border-outline rounded-xl p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md">
+                <img src="../../images/avatar_meera.jpg" alt="Meera" class="w-16 h-16 rounded-full object-cover shrink-0">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="self-start px-gutter-md py-gutter-xs bg-surface border border-outline rounded-full font-label text-label-sm text-on-surface">Recorded voice message</span>
+                  <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Evening Tea Reminder</h3>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">From Meera · Your Daughter (0:24)</p>
+                </div>
+              </div>
+              <button type="button" onclick="showStickyAudio(&#39;Evening Tea Reminder&#39;, &#39;Meera · Your Daughter&#39;)" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-lg bg-primary text-on-primary rounded-full font-label">
+                <span class="material-symbols-outlined text-[24px]" aria-hidden="true">play_arrow</span>
+                <span data-design-text-token="label-lg" class="text-label-lg">Play</span>
+              </button>
+            </article>
+          </div>
+        </section>
+
+        <!-- Sticky Audio Playback Bar -->
+        <section id="sticky-audio-bar" aria-label="Audio Playback Controls" class="bg-surface-elevated border border-primary rounded-xl p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-12 h-12 rounded-full bg-tertiary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">graphic_eq</span>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Recorded voice message</span>
+              <span id="audio-bar-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Sunday Morning Hello · Rahul</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <label class="flex items-center gap-gutter-xs px-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-muted" aria-hidden="true">volume_up</span>
+              <input type="range" min="0" max="100" value="80" aria-label="Volume" class="w-24 accent-primary">
+            </label>
+            <button type="button" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-md bg-primary text-on-primary rounded-full font-label">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">pause</span>
+              <span data-design-text-token="label-md" class="text-label-md">Pause</span>
+            </button>
+            <button type="button" onclick="document.getElementById(&#39;sticky-audio-bar&#39;).hidden = true" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-md bg-urgent text-on-urgent rounded-full font-label">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">stop</span>
+              <span data-design-text-token="label-md" class="text-label-md">Stop</span>
+            </button>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- RIGHT: Permanent "Today's Reminders" Sticky Sidebar (360px) -->
+      <aside aria-label="Today&#39;s Reminders" class="bg-surface-elevated border border-outline rounded-xl p-gutter-lg flex flex-col gap-gutter-md lg:sticky lg:top-6">
+        <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+          <div class="flex items-center gap-gutter-sm">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Today&#39;s Reminders</h2>
+            <span data-design-text-token="label-sm" class="inline-flex items-center justify-center min-w-[28px] h-7 px-gutter-sm bg-primary text-on-primary rounded-full font-label text-label-sm tabular-nums">4</span>
+          </div>
+          <button type="button" class="min-h-[36px] px-gutter-md bg-surface text-on-surface border border-outline rounded-full font-label text-label-sm hover:border-primary">
+            <span data-design-text-token="label-sm">Enable Alerts</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-gutter-md">
+          <!-- (1) Urgent Due Now -->
+          <article class="p-gutter-md bg-urgent-container border-2 border-urgent urgent-pulse rounded-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="px-gutter-md py-gutter-xs bg-urgent text-on-urgent rounded-full font-label text-label-sm">Due Now</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-urgent-container tabular-nums">09:45 AM</span>
+            </div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Morning Hydration</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Drink one full glass of warm water.</p>
+            <div class="grid grid-cols-2 gap-gutter-xs pt-gutter-xs">
+              <button type="button" class="min-h-[48px] px-gutter-sm bg-primary text-on-primary rounded-full font-label text-label-md">Got it</button>
+              <button type="button" class="min-h-[48px] px-gutter-sm bg-surface-elevated text-on-surface border border-outline rounded-full font-label text-label-md">Snooze 10m</button>
+              <button type="button" class="min-h-[48px] px-gutter-sm bg-surface-elevated text-on-surface border border-outline rounded-full font-label text-label-md">Read Aloud</button>
+              <button type="button" class="min-h-[48px] px-gutter-sm bg-surface-elevated text-on-surface-muted border border-outline rounded-full font-label text-label-md">Dismiss</button>
+            </div>
+          </article>
+
+          <!-- (2) Snoozed -->
+          <article class="p-gutter-md bg-secondary-container border border-secondary rounded-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="px-gutter-md py-gutter-xs bg-surface-elevated text-on-secondary-container border border-secondary rounded-full font-label text-label-sm tabular-nums">Snoozed until 10:15</span>
+            </div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Check Blood Pressure</h3>
+          </article>
+
+          <!-- (3) Upcoming -->
+          <article class="p-gutter-md bg-surface-elevated border border-outline rounded-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="px-gutter-md py-gutter-xs bg-surface text-on-surface border border-outline rounded-full font-label text-label-sm">Upcoming</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">05:30 PM</span>
+            </div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Evening Garden Walk</h3>
+          </article>
+
+          <!-- (4) Done -->
+          <article class="p-gutter-md bg-tertiary-container border border-tertiary rounded-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="px-gutter-md py-gutter-xs bg-surface-elevated text-on-tertiary-container border border-tertiary rounded-full font-label text-label-sm">Done</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">08:00 AM</span>
+            </div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Morning Tea &amp; Breakfast</h3>
+          </article>
+        </div>
+
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted pt-gutter-sm border-t border-outline-variant text-pretty">
+          Confirming a reminder shows it was seen, not that medication was taken.
+        </p>
+      </aside>
+    </div>
+  </div>
+
+  <!-- OVERLAY 1: FULL-SCREEN VOICE DROP-IN OVERLAY -->
+  <div id="modal-dropin" hidden role="dialog" aria-modal="true" aria-labelledby="dropin-title" class="fixed inset-0 z-50 bg-primary text-on-primary flex flex-col items-center justify-between p-gutter-xl text-center">
+    <span data-design-text-token="label-lg" class="px-gutter-lg py-gutter-sm bg-surface-elevated/15 rounded-full font-label text-label-lg">
+      Recorded voice message
+    </span>
+    <div class="flex flex-col items-center gap-gutter-lg max-w-xl">
+      <img src="../../images/avatar_rahul.jpg" alt="Rahul" class="w-28 h-28 rounded-full object-cover border-4 border-surface">
+      <h2 id="dropin-title" data-design-text-token="display-lg" class="font-headline text-display-lg text-on-primary">Voice message from Rahul</h2>
+      <p data-design-text-token="body-lg" class="font-body text-body-lg opacity-90">&#34;Good morning Dadaji, coming over at 5 PM!&#34;</p>
+      <button type="button" onclick="closeModal(&#39;modal-dropin&#39;); showStickyAudio(&#39;Voice message from Rahul&#39;, &#39;Rahul · Your Son&#39;);" class="w-32 h-32 rounded-full bg-surface text-primary flex items-center justify-center hover:scale-105 transition-transform duration-state-change">
+        <span class="material-symbols-outlined text-[64px]" aria-label="Play voice message">play_arrow</span>
+      </button>
+    </div>
+    <button type="button" onclick="closeModal(&#39;modal-dropin&#39;)" class="min-h-[48px] px-gutter-lg font-body text-body-md text-on-primary/80 underline">
+      <span data-design-text-token="body-md">ignore</span>
+    </button>
+  </div>
+
+  <!-- OVERLAY 2: EXPLICIT HELP CONFIRMATION MODAL -->
+  <div id="modal-help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title" class="fixed inset-0 z-50 bg-charcoal/50 flex items-center justify-center p-gutter-lg">
+    <div class="bg-surface-elevated border border-outline rounded-xl p-gutter-xl max-w-md w-full flex flex-col gap-gutter-lg">
+      <div class="flex items-start justify-between gap-gutter-md">
+        <h2 id="help-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Call for Help?</h2>
+        <button type="button" onclick="closeModal(&#39;modal-help&#39;)" aria-label="Close" class="w-12 h-12 rounded-full border border-outline flex items-center justify-center">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="p-gutter-md bg-secondary-container border border-secondary rounded-md flex flex-col gap-gutter-xs">
+        <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-secondary-container">Rahul · Your Son</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-secondary-container">FAMILIAR is not an emergency 112 / 911 service.</span>
+      </div>
+      <div id="help-step-1" class="flex flex-col gap-gutter-sm">
+        <button type="button" onclick="document.getElementById(&#39;help-step-1&#39;).hidden=true; document.getElementById(&#39;help-step-2&#39;).hidden=false;" class="w-full min-h-[56px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-lg">
+          Confirm &amp; Show Number
+        </button>
+        <button type="button" onclick="closeModal(&#39;modal-help&#39;)" class="w-full min-h-[48px] px-gutter-lg bg-surface text-on-surface border border-outline rounded-full font-label text-label-lg">
+          Cancel
+        </button>
+      </div>
+      <div id="help-step-2" hidden class="flex flex-col gap-gutter-sm">
+        <a href="tel:+919876543210" class="w-full min-h-[64px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">call</span>
+          <span>Call Now · Rahul</span>
+        </a>
+        <button type="button" onclick="closeModal(&#39;modal-help&#39;)" class="w-full min-h-[48px] px-gutter-lg bg-surface text-on-surface border border-outline rounded-full font-label text-label-lg">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERLAY 3: CAREGIVER UNLOCK MODAL -->
+  <div id="modal-unlock" hidden role="dialog" aria-modal="true" aria-labelledby="unlock-title" class="fixed inset-0 z-50 bg-charcoal/50 flex items-center justify-center p-gutter-lg">
+    <div class="bg-surface-elevated border border-outline rounded-xl p-gutter-xl max-w-md w-full flex flex-col gap-gutter-lg">
+      <div class="flex items-start justify-between gap-gutter-md">
+        <h2 id="unlock-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Caregiver Unlock</h2>
+        <button type="button" onclick="closeModal(&#39;modal-unlock&#39;)" aria-label="Close" class="w-12 h-12 rounded-full border border-outline flex items-center justify-center">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <label class="flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Enter 4–6 Digit Caregiver PIN</span>
+        <input type="password" inputmode="numeric" maxlength="6" placeholder="••••" class="w-full min-h-[48px] px-gutter-md bg-surface text-on-surface border border-outline rounded-md font-mono text-headline-md tracking-widest text-center focus:border-primary focus-visible:ring-2 focus-visible:ring-primary focus:outline-none">
+      </label>
+      <div class="flex flex-col gap-gutter-sm">
+        <a href="../caregiver-portal/CaregiverPortal.html" class="w-full min-h-[48px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center">
+          Unlock Caregiver Portal
+        </a>
+        <button type="button" class="w-full min-h-[48px] px-gutter-lg bg-surface text-on-surface border border-outline rounded-full font-label text-label-md flex items-center justify-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fingerprint</span>
+          <span>Use Biometrics (Passkey)</span>
+        </button>
+        <a href="../auth-pairing/AuthDevicePairing.html" class="text-center font-label text-label-md text-primary hover:underline py-gutter-xs">Use Password</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function switchPatientView(view) {
+      document.getElementById('view-home').hidden = view !== 'home';
+      document.getElementById('view-people').hidden = view !== 'people';
+      document.getElementById('view-voices').hidden = view !== 'voices';
+    }
+    function showScanState(state) {
+      document.getElementById('scan-state-match').hidden = state !== 'match';
+      document.getElementById('scan-state-uncertain').hidden = state !== 'uncertain';
+      document.getElementById('scan-state-poor').hidden = state !== 'poor';
+    }
+    function showAssistantReply(msg) {
+      document.getElementById('assistant-reply-text').textContent = msg;
+      document.getElementById('stop-speaking-btn').hidden = false;
+    }
+    function showStickyAudio(title, sender) {
+      document.getElementById('audio-bar-title').textContent = title + ' · ' + sender;
+      document.getElementById('sticky-audio-bar').hidden = false;
+    }
+    function openModal(id) {
+      document.getElementById(id).hidden = false;
+    }
+    function closeModal(id) {
+      document.getElementById(id).hidden = true;
+    }
+  </script>
+
+
+</body></html>

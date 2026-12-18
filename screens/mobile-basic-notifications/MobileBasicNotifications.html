@@ -1,0 +1,242 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAMILIAR — Notifications (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc4273f5a6abe466===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#174C45',
+        'on-primary': '#F7F5EF',
+        'surface': '#F7F5EF',
+        'surface-cream': '#FAF8F3',
+        'on-surface': '#292F2D',
+        'on-surface-muted': '#57605E',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#292F2D',
+        'secondary': '#C58D50',
+        'on-secondary': '#292F2D',
+        'secondary-container': '#FFEEE0',
+        'on-secondary-container': '#292F2D',
+        'tertiary': '#A9BDAA',
+        'on-tertiary': '#292F2D',
+        'tertiary-container': '#EBF2EB',
+        'on-tertiary-container': '#292F2D',
+        'outline': '#D9C6A5',
+        'outline-variant': '#E8DEC8',
+        'charcoal': '#292F2D',
+        'on-charcoal': '#F7F5EF',
+        'urgent': '#B84A39',
+        'on-urgent': '#FFFFFF',
+        'urgent-container': '#FDF0EE',
+        'on-urgent-container': '#8B2E20',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'editorial': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'editorial-display': ['38px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'editorial-display-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col max-w-md mx-auto relative">
+
+    <!-- Top-Sliding Notification Container (Pop / Slide from Top) -->
+    <div id="top-notif-wrapper" class="sticky top-0 z-40 px-gutter-md pt-gutter-md transition-transform duration-surface-enter ease-surface-enter">
+      <section id="top-notif-card" role="alert" aria-live="polite" class="bg-surface-elevated rounded-md p-gutter-md shadow-lg flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs">
+            <span id="notif-badge-icon" class="material-symbols-outlined text-[20px] text-urgent" aria-hidden="true">notifications_active</span>
+            <span id="notif-badge-label" data-design-text-token="label-sm" class="font-label text-label-sm text-urgent">Due Now · 09:45 AM</span>
+          </div>
+          <button type="button" onclick="slideNotifUp()" aria-label="Dismiss notification" class="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-sm bg-surface text-on-surface-muted hover:text-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 id="notif-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Morning Hydration</h1>
+          <p id="notif-body" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+            Time for a glass of water, Dadaji.
+          </p>
+        </div>
+
+        <div id="notif-actions" class="grid grid-cols-2 gap-gutter-xs pt-gutter-xs">
+          <button type="button" onclick="slideNotifUp()" class="min-h-[44px] bg-primary text-on-primary rounded-sm font-label text-label-md">Got it</button>
+          <button type="button" onclick="slideNotifUp()" class="min-h-[44px] bg-surface rounded-sm font-label text-label-md text-on-surface">Snooze 10m</button>
+        </div>
+
+        <!-- Subtle bottom pull/swipe indicator -->
+        <div class="flex justify-center pt-gutter-xs">
+          <span class="w-10 h-1 rounded-full bg-outline-variant" aria-hidden="true"></span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Underlying Quiet Screen Context + Interactive Banner Preview Controls -->
+    <main class="flex-1 flex flex-col justify-between px-gutter-md py-gutter-lg gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-sm opacity-45 pointer-events-none select-none" aria-hidden="true">
+        <div class="flex items-center justify-between">
+          <span class="font-headline text-headline-md text-on-surface">Hello, Dadaji</span>
+          <span class="px-gutter-sm py-gutter-xs bg-surface-elevated rounded-full font-label text-label-sm">Caregiver</span>
+        </div>
+        <div class="bg-primary/90 text-on-primary rounded-md p-gutter-md flex items-center justify-between">
+          <span class="font-headline text-headline-sm">Who is this?</span>
+          <span class="material-symbols-outlined text-[24px]">photo_camera</span>
+        </div>
+        <div class="bg-surface-elevated rounded-md p-gutter-md flex items-center justify-between">
+          <span class="font-headline text-headline-sm">Familiar Voices</span>
+          <span class="material-symbols-outlined text-[24px] text-primary">headphones</span>
+        </div>
+      </div>
+
+      <!-- Preview Controls for Testing the Top-Sliding Container -->
+      <section class="bg-surface-elevated rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Preview Top Slide Banner</h2>
+          <a href="../mobile-basic-patient-home/MobileBasicPatientHome.html" class="font-label text-label-sm text-primary">Back to Home</a>
+        </div>
+        <div class="grid grid-cols-3 gap-gutter-xs">
+          <button type="button" onclick="showBanner(&#39;reminder&#39;)" class="min-h-[40px] px-gutter-xs bg-urgent-container rounded-sm font-label text-label-sm text-on-urgent-container">Reminder</button>
+          <button type="button" onclick="showBanner(&#39;help&#39;)" class="min-h-[40px] px-gutter-xs bg-secondary-container rounded-sm font-label text-label-sm text-on-secondary-container">Help Call</button>
+          <button type="button" onclick="showBanner(&#39;voice&#39;)" class="min-h-[40px] px-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">Voice Note</button>
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+  <script>
+    const banners = {
+      reminder: {
+        icon: 'notifications_active',
+        iconClass: 'text-urgent',
+        label: 'Due Now · 09:45 AM',
+        labelClass: 'text-urgent',
+        title: 'Morning Hydration',
+        body: 'Time for a glass of water, Dadaji.',
+        primary: 'Got it',
+        secondary: 'Snooze 10m'
+      },
+      help: {
+        icon: 'call',
+        iconClass: 'text-on-secondary-container',
+        label: 'Help Alert · Just now',
+        labelClass: 'text-on-secondary-container',
+        title: 'I Need Help Tapped',
+        body: 'Dadaji tapped Call Rahul on Living Room iPad.',
+        primary: 'Call Dadaji',
+        secondary: 'Acknowledge'
+      },
+      voice: {
+        icon: 'headphones',
+        iconClass: 'text-primary',
+        label: 'Recorded Voice · 09:30 AM',
+        labelClass: 'text-primary',
+        title: 'New Message from Meera',
+        body: '“Good morning Papa, I will visit at 5 PM.”',
+        primary: 'Play Voice',
+        secondary: 'Dismiss'
+      }
+    };
+
+    function slideNotifUp() {
+      const wrapper = document.getElementById('top-notif-wrapper');
+      if (wrapper) {
+        wrapper.classList.add('-translate-y-full', 'opacity-0');
+      }
+    }
+
+    function showBanner(type) {
+      const data = banners[type];
+      const wrapper = document.getElementById('top-notif-wrapper');
+      const card = document.getElementById('top-notif-card');
+      const icon = document.getElementById('notif-badge-icon');
+      const label = document.getElementById('notif-badge-label');
+      const title = document.getElementById('notif-title');
+      const body = document.getElementById('notif-body');
+      const actions = document.getElementById('notif-actions');
+
+      if (!data || !wrapper) return;
+
+      icon.textContent = data.icon;
+      icon.className = 'material-symbols-outlined text-[20px] ' + data.iconClass;
+      label.textContent = data.label;
+      label.className = 'font-label text-label-sm ' + data.labelClass;
+      card.className = 'bg-surface-elevated rounded-md p-gutter-md shadow-lg flex flex-col gap-gutter-sm';
+      title.textContent = data.title;
+      body.textContent = data.body;
+
+      const btns = actions.querySelectorAll('button');
+      if (btns[0]) btns[0].textContent = data.primary;
+      if (btns[1]) btns[1].textContent = data.secondary;
+
+      wrapper.classList.remove('-translate-y-full', 'opacity-0');
+    }
+  </script>
+
+
+</body></html>
