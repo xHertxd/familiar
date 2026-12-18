@@ -42,6 +42,12 @@
 1. Test end-to-end with live face photos & voice clips in browser; tune `FACE_MATCH_THRESHOLD` / `FACE_MARGIN_THRESHOLD` if needed based on `recognition_attempts`.
 2. Rehearse demo walkthrough against `docs/PITCH_AND_QA.md`.
 
+### Landing Page Integration (Latest)
+- **Updated Welcome & Landing Page (`apps/web/src/app/page.tsx` + `apps/web/src/components/AppIcon.tsx`):**
+  - Integrated the full 6-section Stitch landing layout (Hero, "Designed for dignity, never clinical" 3 USPs, "Everything in one quiet companion" 5 core feature cards including Walk Home GPS highlight, "How MemoCare works" 3-step card, "Built for two people" Patient Mode & Caregiver Portal interactive cards, Exploration Links to `/how-to-use`, `/patient`, `/onboarding`, and Calm Footer).
+  - Preserved `MemoCare` branding, `next/image` `/logo.png` & `/welcome-hero.png`, bundled `<AppIcon />` SVGs (added `arrow_downward`, `favorite`, `psychology_alt`, `shield_with_heart`), responsive desktop scaling (`lg:max-w-6xl` multi-column grids vs single-column mobile stack), and cross-domain session auto-restore/redirect to `/patient`.
+  - Verified: `npm run lint` (0 errors, 0 warnings), `npm run build` (15/15 static routes), and `pytest -v` (26/26 passed).
+
 ## Ownership Lock (Update when working in parallel)
 - **Teammate A:** _(unassigned)_
 - **Teammate B:** _(unassigned)_

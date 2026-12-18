@@ -1,6 +1,7 @@
 "use client";
 
 import { AppIcon } from "@/components/AppIcon";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -16,302 +17,445 @@ export default function HomePage() {
   const hasPatientSession = useClientSnapshot(() => Boolean(getPatientToken()), false);
   const hasCaregiverSession = useClientSnapshot(() => Boolean(getCaregiverToken()), false);
   const [restoredSession, setRestoredSession] = useState(false);
-  const isLoggedIn = hasPatientSession || hasCaregiverSession || restoredSession;
 
-  useEffect(() => {
-    let active = true;
-    void ensureCrossDomainSession().then((ok) => {
-      if (!active) return;
-      if (ok) {
-        setRestoredSession(true);
-        router.replace("/patient");
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [router]);
+  const isLoggedIn = hasPatientSession || hasCaregiverSession || restoredSession;
 
   useEffect(() => {
     if (isLoggedIn) {
       router.replace("/patient");
+      return;
     }
+
+    let cancelled = false;
+    void ensureCrossDomainSession().then((restored) => {
+      if (!cancelled && restored) {
+        setRestoredSession(true);
+        router.replace("/patient");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [isLoggedIn, router]);
 
   if (isLoggedIn) {
     return (
-      <main className="min-h-screen bg-surface-canvas flex flex-col items-center justify-center p-gutter-lg text-center">
-        <div className="bg-surface-elevated border border-outline-variant rounded-xl px-gutter-xl py-gutter-lg shadow-sm max-w-sm w-full space-y-2">
-          <p className="font-headline text-title-md font-bold text-on-surface">Opening Patient Sanctuary...</p>
-          <p className="font-body text-body-sm text-on-surface-muted">
-            Taking you directly to your active session.
-          </p>
+      <div className="min-h-screen bg-surface flex items-center justify-center p-gutter-lg">
+        <div className="bg-surface-elevated border border-outline-variant rounded-xl px-gutter-xl py-gutter-lg sanctuary-shadow flex items-center gap-gutter-md">
+          <Image
+            src="/logo.png"
+            alt="MemoCare"
+            width={36}
+            height={36}
+            className="w-9 h-9 rounded-full object-cover border border-outline-variant"
+          />
+          <span className="font-headline text-headline-sm text-primary">
+            Opening Patient Sanctuary...
+          </span>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex flex-col justify-between">
-      <div className="w-full max-w-6xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl py-gutter-md sm:py-gutter-lg flex-1 flex flex-col justify-between gap-gutter-lg lg:gap-gutter-xl">
+    <div className="min-h-screen bg-surface text-on-surface flex flex-col">
+      <div className="w-full max-w-md md:max-w-3xl lg:max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl py-gutter-lg lg:py-gutter-xl flex flex-col gap-gutter-xl lg:gap-section">
         {/* Top Header */}
         <header className="flex items-center justify-between gap-gutter-sm">
-          <div className="flex items-center gap-gutter-sm">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="MemoCare logo" className="w-8 h-8 rounded-sm object-cover" />
-            <span className="font-headline text-headline-sm text-primary tracking-tight">
+          <Link href="/" className="flex items-center gap-gutter-sm min-w-0">
+            <Image
+              src="/logo.png"
+              alt="MemoCare"
+              width={40}
+              height={40}
+              className="w-9 h-9 lg:w-10 lg:h-10 rounded-full object-cover border border-outline-variant shrink-0"
+            />
+            <span className="font-headline text-headline-sm lg:text-headline-md text-primary tracking-tight">
               MemoCare
             </span>
-          </div>
-          <div className="flex items-center gap-gutter-md">
-            <Link
-              href="/how-to-use"
-              className="hidden sm:inline-flex items-center min-h-[40px] font-label text-label-md text-on-surface-muted hover:text-on-surface"
+          </Link>
+
+          <nav aria-label="Primary navigation" className="flex items-center gap-gutter-sm shrink-0">
+            <a
+              href="#how-it-works"
+              className="min-h-[44px] sm:min-h-[48px] px-gutter-md rounded-full bg-surface-elevated border border-outline-variant inline-flex items-center font-label text-label-md text-on-surface hover:bg-surface-cream transition-colors whitespace-nowrap"
             >
               How it works
+            </a>
+            <Link
+              href="/login"
+              className="hidden sm:inline-flex min-h-[44px] sm:min-h-[48px] px-gutter-md rounded-full bg-surface-elevated border border-outline-variant items-center font-label text-label-md text-on-surface hover:bg-surface-cream transition-colors whitespace-nowrap"
+            >
+              Sign In
             </Link>
             <Link
-              href={
-                hasCaregiverSession
-                  ? "/caregiver"
-                  : hasPatientSession
-                  ? "/patient"
-                  : "/login"
-              }
-              className="inline-flex items-center min-h-[40px] px-gutter-md rounded-full bg-surface-elevated border border-outline-variant font-label text-label-md text-primary hover:bg-surface-cream transition-colors"
+              href="/onboarding"
+              className="hidden md:inline-flex min-h-[48px] px-gutter-lg rounded-full bg-primary text-on-primary items-center font-label text-label-md hover:opacity-95 transition-opacity whitespace-nowrap"
             >
-              {hasCaregiverSession
-                ? "Caregiver Portal"
-                : hasPatientSession
-                ? "Patient Home"
-                : "Sign In"}
+              Get Started
             </Link>
-          </div>
+          </nav>
         </header>
 
-        {/* Main Responsive Content: Single-column Stitch stack on mobile, spacious 2-column layout on desktop */}
-        <main className="flex-1 grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-gutter-lg lg:gap-gutter-xl items-start my-auto">
-          {/* Left Column: Hero Copy, Artwork (on mobile), CTAs, Status */}
-          <section className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
-            <div className="flex flex-col gap-gutter-sm">
-              <span className="inline-flex self-start items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-tertiary-container text-on-tertiary-container font-label text-label-sm">
-                <span className="w-2 h-2 rounded-full bg-primary" aria-hidden="true" />
-                Voice-First Assistive Companion
-              </span>
-              <h1 className="font-headline text-headline-lg lg:text-editorial-display text-on-surface text-balance">
+        {/* Main Full-Length Landing Content */}
+        <main className="flex flex-col gap-gutter-xl lg:gap-section">
+          {/* 1. Hero Section */}
+          <section className="grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] gap-gutter-lg lg:gap-gutter-xl items-center">
+            <div className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
+              <div className="inline-flex items-center gap-gutter-xs self-start px-gutter-md py-gutter-xs rounded-full bg-tertiary-container text-primary">
+                <AppIcon name="shield_with_heart" className="text-[16px]" />
+                <span className="font-label text-label-sm">
+                  Alzheimer&apos;s &amp; Family Companion
+                </span>
+              </div>
+
+              <h1 className="font-headline text-editorial-display lg:text-[44px] lg:leading-[1.15] text-on-surface text-balance">
                 A calm memory companion for the people you love.
               </h1>
-              <p className="font-body text-body-md lg:text-body-lg text-on-surface-muted text-pretty">
-                Help a loved one recognize family faces, hear familiar voices, and follow gentle
-                daily routines—on one quiet screen.
+
+              <p className="font-body text-body-lg text-on-surface-muted text-pretty max-w-xl">
+                Help a loved one recognize family faces, hear familiar voices, follow daily
+                routines, and find their way home—on one quiet, glare-free screen.
+              </p>
+
+              {/* Hero Image on Mobile (stacked naturally before CTA just like mobile stitch mock) */}
+              <div className="lg:hidden bg-surface-elevated rounded-xl border border-outline-variant overflow-hidden sanctuary-shadow">
+                <Image
+                  src="/welcome-hero.png"
+                  alt="Warm family illustration showing calm recognition and support"
+                  width={1024}
+                  height={1024}
+                  priority
+                  className="w-full h-52 sm:h-64 object-cover"
+                />
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-gutter-sm lg:pt-gutter-xs">
+                <a
+                  href="#features"
+                  className="w-full sm:w-auto min-h-[52px] px-gutter-xl bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs hover:opacity-95 transition-opacity"
+                >
+                  <span>Explore what MemoCare does</span>
+                  <AppIcon name="arrow_downward" className="text-[20px]" />
+                </a>
+
+                <div className="grid grid-cols-2 sm:flex items-center gap-gutter-sm">
+                  <Link
+                    href="/onboarding"
+                    className="min-h-[48px] px-gutter-lg rounded-full bg-surface-elevated border border-outline text-on-surface font-label text-label-md flex items-center justify-center gap-gutter-xs hover:bg-surface-cream transition-colors"
+                  >
+                    <span>Get Started</span>
+                    <AppIcon name="arrow_forward" className="text-[18px]" />
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="sm:hidden min-h-[48px] px-gutter-lg rounded-full bg-surface-elevated border border-outline-variant text-on-surface font-label text-label-md flex items-center justify-center hover:bg-surface-cream transition-colors"
+                  >
+                    Sign In
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+            {/* Hero Image on Desktop */}
+            <div className="hidden lg:block bg-surface-elevated rounded-2xl border border-outline-variant overflow-hidden sanctuary-shadow">
+              <Image
+                src="/welcome-hero.png"
+                alt="Warm family illustration showing calm recognition and support"
+                width={1024}
+                height={1024}
+                priority
+                className="w-full h-[380px] object-cover"
+              />
+            </div>
+          </section>
+
+          {/* 2. Why MemoCare (USPs) */}
+          <section className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
+            <div className="flex flex-col gap-gutter-xs max-w-2xl">
+              <h2 className="font-headline text-headline-md lg:text-editorial-lg text-on-surface text-balance">
+                Designed for dignity, never clinical.
+              </h2>
+              <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                Every detail is built to reduce anxiety and keep your loved one feeling safe and
+                respected.
               </p>
             </div>
 
-            {/* Mobile artwork placement matches Stitch mobile design */}
-            <div className="bg-surface-elevated rounded-md overflow-hidden border border-outline-variant lg:hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/welcome-hero.png"
-                alt="Warm family living room memory companion illustration"
-                className="w-full h-56 sm:h-72 object-cover"
-              />
-            </div>
-
-            {/* Primary CTA Buttons */}
-            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-gutter-sm">
-              <Link
-                href="/onboarding"
-                className="flex-1 min-h-[52px] px-gutter-lg bg-primary text-on-primary rounded-full sanctuary-shadow font-label text-label-lg flex items-center justify-center gap-gutter-xs hover:opacity-95 transition-opacity"
-              >
-                <span>Get Started</span>
-                <AppIcon name="arrow_forward" className="text-[20px]" />
-              </Link>
-              <Link
-                href="/login"
-                className="flex-1 min-h-[52px] px-gutter-lg bg-surface-elevated border border-outline-variant rounded-full font-label text-label-md text-on-surface flex items-center justify-center hover:bg-surface-cream transition-colors"
-              >
-                I already have an account
-              </Link>
-            </div>
-
-            {/* Active Session Quick Banner when device is already paired or caregiver signed in */}
-            {(hasPatientSession || hasCaregiverSession) && (
-              <div className="bg-tertiary-container rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
-                <div className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-sm text-primary">
-                    {hasCaregiverSession ? "Caregiver session ready" : "Patient device paired"}
-                  </span>
-                  <span className="font-body text-body-sm text-on-tertiary-container">
-                    {hasCaregiverSession
-                      ? "Manage people, voices, moments, and daily routines."
-                      : "Open your loved one's quiet home screen directly."}
-                  </span>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md lg:gap-gutter-lg">
+              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm sanctuary-shadow">
+                <div className="w-11 h-11 rounded-full bg-tertiary-container text-primary flex items-center justify-center shrink-0">
+                  <AppIcon name="psychology_alt" className="text-[22px]" />
                 </div>
-                <Link
-                  href={hasCaregiverSession ? "/caregiver" : "/patient"}
-                  className="min-h-[44px] px-gutter-md bg-primary text-on-primary rounded-full font-label text-label-md inline-flex items-center justify-center gap-gutter-xs shrink-0"
-                >
-                  <span>{hasCaregiverSession ? "Open Portal" : "Open Patient Home"}</span>
-                  <AppIcon name="arrow_forward" className="text-[18px]" />
-                </Link>
+                <h3 className="font-headline text-headline-sm text-on-surface">
+                  Gentle framing, zero quizzing
+                </h3>
+                <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                  Never asks &ldquo;Do you remember Rahul?&rdquo; Instead, it calmly reassures:
+                  &ldquo;This is Rahul, your son.&rdquo;
+                </p>
               </div>
-            )}
+
+              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm sanctuary-shadow">
+                <div className="w-11 h-11 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+                  <AppIcon name="visibility" className="text-[22px]" />
+                </div>
+                <h3 className="font-headline text-headline-sm text-on-surface">
+                  Glare-free &amp; effortless to tap
+                </h3>
+                <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                  Warm ivory surfaces, large readable type, and generous 48px+ touch targets built
+                  for aging eyes and hands.
+                </p>
+              </div>
+
+              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm sanctuary-shadow">
+                <div className="w-11 h-11 rounded-full bg-tertiary-container text-primary flex items-center justify-center shrink-0">
+                  <AppIcon name="lock" className="text-[22px]" />
+                </div>
+                <h3 className="font-headline text-headline-sm text-on-surface">
+                  Private to your family circle
+                </h3>
+                <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                  Photos, voice recordings, and home locations stay strictly within your invited
+                  family—works offline too.
+                </p>
+              </div>
+            </div>
           </section>
 
-          {/* Right Column: Artwork (desktop) + Inset Feature List + Quick Links */}
-          <section className="flex flex-col gap-gutter-md">
-            <div className="hidden lg:block bg-surface-elevated rounded-md overflow-hidden border border-outline-variant">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/welcome-hero.png"
-                alt="Warm family living room memory companion illustration"
-                className="w-full h-72 xl:h-80 object-cover"
-              />
+          {/* 3. Core Features Breakdown */}
+          <section id="features" className="flex flex-col gap-gutter-md lg:gap-gutter-lg scroll-mt-6">
+            <div className="flex flex-col gap-gutter-xs max-w-2xl">
+              <h2 className="font-headline text-headline-md lg:text-editorial-lg text-on-surface text-balance">
+                Everything in one quiet companion
+              </h2>
+              <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                Five focused tools that support daily independence without overwhelming menus.
+              </p>
             </div>
 
-            {/* Inset-Grouped Feature List */}
-            <div className="flex flex-col gap-gutter-xs">
-              <span className="px-gutter-sm font-label text-label-sm text-on-surface-muted">
-                What MemoCare includes
-              </span>
-              <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-                <div className="p-gutter-md flex items-center gap-gutter-md">
-                  <div className="w-10 h-10 rounded-sm bg-tertiary-container flex items-center justify-center text-primary shrink-0">
-                    <AppIcon name="photo_camera" className="text-[20px]" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="font-label text-label-md text-on-surface">Who is this?</span>
-                    <span className="font-body text-body-sm text-on-surface-muted">
-                      Gentle face check, Memory Moments &amp; offline family cards
-                    </span>
-                  </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-gutter-md lg:gap-gutter-lg">
+              <div className="lg:col-span-2 bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow">
+                <div className="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center shrink-0">
+                  <AppIcon name="photo_camera" className="text-[24px]" />
                 </div>
-
-                <div className="p-gutter-md flex items-center gap-gutter-md">
-                  <div className="w-10 h-10 rounded-sm bg-tertiary-container flex items-center justify-center text-primary shrink-0">
-                    <AppIcon name="headphones" className="text-[20px]" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="font-label text-label-md text-on-surface">
-                      Familiar Voices
-                    </span>
-                    <span className="font-body text-body-sm text-on-surface-muted">
-                      Saved family greetings, calm reassurance &amp; live voice drop-ins
-                    </span>
-                  </div>
+                <div className="flex flex-col gap-gutter-xs">
+                  <h3 className="font-headline text-headline-sm text-on-surface">Who is this?</h3>
+                  <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                    Instant face check and offline family cards that show a person&apos;s name,
+                    relationship, and a warm note.
+                  </p>
                 </div>
+              </div>
 
-                <div className="p-gutter-md flex items-center gap-gutter-md">
-                  <div className="w-10 h-10 rounded-sm bg-secondary-container flex items-center justify-center text-on-secondary-container shrink-0">
-                    <AppIcon name="notifications_active" className="text-[20px]" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="font-label text-label-md text-on-surface">
-                      Calm Daily Routines
-                    </span>
-                    <span className="font-body text-body-sm text-on-surface-muted">
-                      Day clock orientation, unhurried reminders &amp; one-tap family call
-                    </span>
-                  </div>
+              <div className="lg:col-span-2 bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow">
+                <div className="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center shrink-0">
+                  <AppIcon name="graphic_eq" className="text-[24px]" />
+                </div>
+                <div className="flex flex-col gap-gutter-xs">
+                  <h3 className="font-headline text-headline-sm text-on-surface">
+                    Familiar Voices &amp; Drop-In
+                  </h3>
+                  <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                    Play saved greetings from children and grandchildren, or receive soothing
+                    recorded voice drop-ins.
+                  </p>
+                </div>
+              </div>
+
+              <div className="lg:col-span-2 bg-primary text-on-primary rounded-xl p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow">
+                <div className="w-12 h-12 rounded-md bg-surface-elevated/15 text-on-primary flex items-center justify-center shrink-0">
+                  <AppIcon name="navigation" className="text-[24px]" />
+                </div>
+                <div className="flex flex-col gap-gutter-xs">
+                  <h3 className="font-headline text-headline-sm text-on-primary">Walk Home GPS</h3>
+                  <p className="font-body text-body-md text-on-primary/90 text-pretty">
+                    If your loved one feels lost outdoors, a full-screen green compass shows bold
+                    Left, Straight, and Right arrows back home.
+                  </p>
+                </div>
+              </div>
+
+              <div className="lg:col-span-3 bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow">
+                <div className="w-12 h-12 rounded-md bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+                  <AppIcon name="notifications_active" className="text-[24px]" />
+                </div>
+                <div className="flex flex-col gap-gutter-xs">
+                  <h3 className="font-headline text-headline-sm text-on-surface">
+                    Calm Daily Routines
+                  </h3>
+                  <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                    Gentle reminders for meals, water, and medicine—plus a 2-step &ldquo;I need
+                    help&rdquo; button that alerts family.
+                  </p>
+                </div>
+              </div>
+
+              <div className="lg:col-span-3 bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow">
+                <div className="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center shrink-0">
+                  <AppIcon name="mic" className="text-[24px]" />
+                </div>
+                <div className="flex flex-col gap-gutter-xs">
+                  <h3 className="font-headline text-headline-sm text-on-surface">
+                    Voice Assistant
+                  </h3>
+                  <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                    One tap to ask &ldquo;When is Rahul coming over?&rdquo; or &ldquo;What day is
+                    it?&rdquo; with calm spoken and written answers.
+                  </p>
                 </div>
               </div>
             </div>
+          </section>
 
-            {/* Quick Links */}
-            <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-              <Link
-                href="/how-to-use"
-                className="min-h-[48px] px-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
-              >
-                <span className="font-body text-body-md text-on-surface">How MemoCare works</span>
-                <AppIcon name="chevron_right" className="text-[18px] text-on-surface-muted" />
-              </Link>
+          {/* 4. How It Works */}
+          <section
+            id="how-it-works"
+            className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col gap-gutter-md lg:gap-gutter-lg scroll-mt-6"
+          >
+            <h2 className="font-headline text-headline-md lg:text-editorial-md text-on-surface">
+              How MemoCare works
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md lg:gap-gutter-lg">
+              <div className="flex items-start gap-gutter-md">
+                <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0">
+                  1
+                </span>
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-lg text-on-surface">
+                    Family sets up the circle
+                  </span>
+                  <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                    Add trusted people, record short voice notes, set daily routines, and save the
+                    home address.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-gutter-md">
+                <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0">
+                  2
+                </span>
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-lg text-on-surface">
+                    Pair one calm screen
+                  </span>
+                  <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                    Patient Mode stays focused and uncluttered—no confusing settings, no accidental
+                    sign-outs.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-gutter-md">
+                <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0">
+                  3
+                </span>
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-lg text-on-surface">
+                    Stay reassured together
+                  </span>
+                  <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                    Caregivers see calm updates when reminders are seen or help is tapped, from
+                    anywhere.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 5. Built for two people */}
+          <section className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
+            <h2 className="font-headline text-headline-md lg:text-editorial-md text-on-surface">
+              Built for two people
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md lg:gap-gutter-lg items-stretch">
               <Link
                 href={hasPatientSession ? "/patient" : "/login?mode=patient"}
-                className="min-h-[48px] px-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
+                className="bg-tertiary-container rounded-xl p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col justify-between gap-gutter-md transition-transform hover:-translate-y-0.5"
               >
-                <span className="font-body text-body-md text-on-surface">
-                  {hasPatientSession ? "Open paired Patient Mode" : "Pair a Patient Device"}
-                </span>
-                <AppIcon name="chevron_right" className="text-[18px] text-on-surface-muted" />
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-sm text-primary">For your loved one</span>
+                  <h3 className="font-headline text-headline-sm lg:text-editorial-md text-on-tertiary-container">
+                    Patient Mode
+                  </h3>
+                  <p className="font-body text-body-md text-on-tertiary-container text-pretty">
+                    Large buttons, familiar faces, warm voices, and simple arrow guidance
+                    home—available in English and Hindi.
+                  </p>
+                </div>
+                <div className="pt-gutter-sm border-t border-primary/15 flex items-center justify-between gap-gutter-sm">
+                  <span className="inline-flex items-center gap-gutter-xs font-label text-label-md text-primary">
+                    <span>{hasPatientSession ? "Open Patient Mode" : "Pair Patient Device"}</span>
+                    <AppIcon name="arrow_forward" className="text-[18px]" />
+                  </span>
+                  <AppIcon name="face" className="text-[22px] text-primary" />
+                </div>
               </Link>
+
               <Link
                 href={hasCaregiverSession ? "/caregiver" : "/login?mode=caregiver"}
-                className="min-h-[48px] px-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
+                className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col justify-between gap-gutter-md transition-transform hover:-translate-y-0.5"
               >
-                <span className="font-body text-body-md text-on-surface">
-                  {hasCaregiverSession ? "Open Caregiver Portal" : "Caregiver Sign-In"}
-                </span>
-                <AppIcon name="chevron_right" className="text-[18px] text-on-surface-muted" />
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-sm text-on-surface-muted">
+                    For family caregivers
+                  </span>
+                  <h3 className="font-headline text-headline-sm lg:text-editorial-md text-on-surface">
+                    Caregiver Portal
+                  </h3>
+                  <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                    Manage trusted people, record voice greetings, schedule reminders, and review
+                    gentle activity logs.
+                  </p>
+                </div>
+                <div className="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <span className="inline-flex items-center gap-gutter-xs font-label text-label-md text-primary">
+                    <span>{hasCaregiverSession ? "Open Caregiver Portal" : "Caregiver Sign-In"}</span>
+                    <AppIcon name="arrow_forward" className="text-[18px]" />
+                  </span>
+                  <AppIcon name="shield_lock" className="text-[22px] text-primary" />
+                </div>
               </Link>
             </div>
+          </section>
+
+          {/* 6. Informational Exploration Links */}
+          <section className="bg-surface-elevated rounded-xl border border-outline-variant divide-y md:divide-y-0 md:divide-x divide-outline-variant overflow-hidden grid grid-cols-1 md:grid-cols-3 sanctuary-shadow">
+            <Link
+              href="/how-to-use"
+              className="min-h-[56px] px-gutter-lg flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
+            >
+              <span className="font-body text-body-md text-on-surface">
+                Read the step-by-step guide
+              </span>
+              <AppIcon name="chevron_right" className="text-[20px] text-on-surface-muted shrink-0" />
+            </Link>
+            <Link
+              href="/patient"
+              className="min-h-[56px] px-gutter-lg flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
+            >
+              <span className="font-body text-body-md text-on-surface">Preview Patient Mode</span>
+              <AppIcon name="chevron_right" className="text-[20px] text-on-surface-muted shrink-0" />
+            </Link>
+            <Link
+              href="/onboarding"
+              className="min-h-[56px] px-gutter-lg flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
+            >
+              <span className="font-body text-body-md text-primary font-medium">
+                Set up your family circle
+              </span>
+              <AppIcon name="chevron_right" className="text-[20px] text-primary shrink-0" />
+            </Link>
           </section>
         </main>
 
-        {/* Two Side-by-Side Stitch Entry Mode Cards (EntryLanding.html) */}
-        <section
-          aria-label="Choose your mode"
-          className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch"
-        >
-          <Link
-            href={hasPatientSession ? "/patient" : "/login?mode=patient"}
-            className="bg-primary text-on-primary rounded-xl p-gutter-xl sanctuary-shadow flex flex-col justify-between gap-gutter-lg transition-transform hover:-translate-y-0.5"
-          >
-            <div className="flex flex-col gap-gutter-sm">
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-surface-elevated/15 text-on-primary rounded-full font-label text-label-sm">
-                  Voice-First · High Contrast
-                </span>
-                <AppIcon name="face" className="text-[28px] text-on-primary" />
-              </div>
-              <h2 className="font-headline text-editorial-md text-on-primary">Patient Mode</h2>
-              <p className="font-body text-body-md text-on-primary/90 text-pretty">
-                Check who someone is, listen to recorded family voice messages, see today&apos;s
-                gentle reminders, or call your primary caregiver.
-              </p>
-            </div>
-            <div className="pt-gutter-md border-t border-on-primary/20 flex items-center justify-between gap-gutter-sm">
-              <span className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-lg bg-surface text-primary rounded-full font-label text-label-md">
-                <span>{hasPatientSession ? "Open Patient Mode" : "Pair Patient Device"}</span>
-                <AppIcon name="arrow_forward" className="text-[18px]" />
-              </span>
-              <span className="font-body text-body-sm text-on-primary/80">
-                {hasPatientSession ? "Device paired" : "Login-only setup"}
-              </span>
-            </div>
-          </Link>
-
-          <Link
-            href={hasCaregiverSession ? "/caregiver" : "/login?mode=caregiver"}
-            className="bg-surface-elevated text-on-surface border border-outline rounded-xl p-gutter-xl sanctuary-shadow flex flex-col justify-between gap-gutter-lg transition-transform hover:-translate-y-0.5"
-          >
-            <div className="flex flex-col gap-gutter-sm">
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-surface border border-outline rounded-full font-label text-label-sm text-on-surface">
-                  Family &amp; Care Team
-                </span>
-                <AppIcon name="shield_lock" className="text-[28px] text-primary" />
-              </div>
-              <h2 className="font-headline text-editorial-md text-on-surface">Caregiver Portal</h2>
-              <p className="font-body text-body-md text-on-surface-muted text-pretty">
-                Manage trusted people and face enrolment, record familiar voices, schedule daily
-                reminders, pair patient devices, and review activity logs.
-              </p>
-            </div>
-            <div className="pt-gutter-md border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
-              <span className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-md">
-                <span>{hasCaregiverSession ? "Open Caregiver Portal" : "Caregiver Sign-In"}</span>
-                <AppIcon name="arrow_forward" className="text-[18px]" />
-              </span>
-              <span className="font-body text-body-sm text-on-surface-muted">
-                Encrypted Sync
-              </span>
-            </div>
-          </Link>
-        </section>
-
-        {/* Calm Safety Footer */}
-        <footer className="pt-gutter-xs text-center border-t border-outline-variant/60">
+        {/* Calm Footer */}
+        <footer className="pt-gutter-sm pb-gutter-md text-center border-t border-outline-variant/60">
           <p className="font-body text-body-sm text-on-surface-muted text-pretty">
             Private to your family circle. Not a diagnostic or emergency service. Personal details
             come only from caregiver-approved records.
