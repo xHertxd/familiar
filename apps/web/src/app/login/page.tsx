@@ -412,14 +412,20 @@ export default function LoginPage() {
 
                   <label className="flex flex-col gap-gutter-xs">
                     <span className="font-label text-label-sm text-on-surface">Email</span>
-                    <input
-                      type="email"
-                      required
-                      placeholder="you@familycare.org"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
-                    />
+                    <div className="relative flex items-center">
+                      <AppIcon
+                        name="mail"
+                        className="text-[18px] text-on-surface-muted absolute left-gutter-md pointer-events-none"
+                      />
+                      <input
+                        type="email"
+                        required
+                        placeholder="you@familycare.org"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="w-full min-h-[48px] pl-11 pr-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+                      />
+                    </div>
                   </label>
 
                   {!(roleTab === "caregiver" && caregiverAction === "forgot") && (

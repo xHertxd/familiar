@@ -250,7 +250,69 @@ export default function HomePage() {
           </section>
         </main>
 
-        {/* Calm Footer */}
+        {/* Two Side-by-Side Stitch Entry Mode Cards (EntryLanding.html) */}
+        <section
+          aria-label="Choose your mode"
+          className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch"
+        >
+          <Link
+            href={hasPatientSession ? "/patient" : "/login?mode=patient"}
+            className="bg-primary text-on-primary rounded-xl p-gutter-xl sanctuary-shadow flex flex-col justify-between gap-gutter-lg transition-transform hover:-translate-y-0.5"
+          >
+            <div className="flex flex-col gap-gutter-sm">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-surface-elevated/15 text-on-primary rounded-full font-label text-label-sm">
+                  Voice-First · High Contrast
+                </span>
+                <AppIcon name="face" className="text-[28px] text-on-primary" />
+              </div>
+              <h2 className="font-editorial text-editorial-md text-on-primary">Patient Mode</h2>
+              <p className="font-body text-body-md text-on-primary/90 text-pretty">
+                Check who someone is, listen to recorded family voice messages, see today&apos;s
+                gentle reminders, or call your primary caregiver.
+              </p>
+            </div>
+            <div className="pt-gutter-md border-t border-on-primary/20 flex items-center justify-between gap-gutter-sm">
+              <span className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-lg bg-surface text-primary rounded-full font-label text-label-md">
+                <span>{hasPatientSession ? "Open Patient Mode" : "Pair Patient Device"}</span>
+                <AppIcon name="arrow_forward" className="text-[18px]" />
+              </span>
+              <span className="font-body text-body-sm text-on-primary/80">
+                {hasPatientSession ? "Device paired" : "Login-only setup"}
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            href={hasCaregiverSession ? "/caregiver" : "/login?mode=caregiver"}
+            className="bg-surface-elevated text-on-surface border border-outline rounded-xl p-gutter-xl sanctuary-shadow flex flex-col justify-between gap-gutter-lg transition-transform hover:-translate-y-0.5"
+          >
+            <div className="flex flex-col gap-gutter-sm">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-surface border border-outline rounded-full font-label text-label-sm text-on-surface">
+                  Family &amp; Care Team
+                </span>
+                <AppIcon name="shield_lock" className="text-[28px] text-primary" />
+              </div>
+              <h2 className="font-editorial text-editorial-md text-on-surface">Caregiver Portal</h2>
+              <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                Manage trusted people and face enrolment, record familiar voices, schedule daily
+                reminders, pair patient devices, and review activity logs.
+              </p>
+            </div>
+            <div className="pt-gutter-md border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+              <span className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-md">
+                <span>{hasCaregiverSession ? "Open Caregiver Portal" : "Caregiver Sign-In"}</span>
+                <AppIcon name="arrow_forward" className="text-[18px]" />
+              </span>
+              <span className="font-body text-body-sm text-on-surface-muted">
+                {health ? `Storage: ${health.storage_backend}` : "Encrypted Sync"}
+              </span>
+            </div>
+          </Link>
+        </section>
+
+        {/* Calm Safety Footer */}
         <footer className="pt-gutter-xs text-center border-t border-outline-variant/60">
           <p className="font-body text-body-sm text-on-surface-muted text-pretty">
             Private to your family circle. Not a diagnostic or emergency service. Personal details

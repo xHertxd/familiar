@@ -851,26 +851,34 @@ export default function PatientHomePage() {
               </div>
             )}
 
-            {/* HOME BLOCKS */}
+            {/* HOME BLOCKS (Stitch PatientModeDesktop + PatientSanctuaryDesktop) */}
             {section === "home" && (
               <section className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
                 {/* Block 1: Hero Deep Teal Sanctuary Card — Who is this? */}
                 <button
                   type="button"
                   onClick={() => setSection("people")}
-                  className="sm:col-span-2 bg-primary text-on-primary rounded-2xl p-gutter-lg sm:p-gutter-xl sanctuary-shadow flex items-center justify-between gap-gutter-md min-h-[112px] text-left hover:opacity-95 transition-opacity"
+                  className="sm:col-span-2 bg-primary text-on-primary rounded-2xl p-gutter-lg sm:p-gutter-xl sanctuary-shadow flex flex-wrap items-center justify-between gap-gutter-md min-h-[120px] text-left hover:opacity-95 transition-opacity"
                 >
-                  <div className="flex flex-col gap-gutter-xs min-w-0">
-                    <h2 className="font-editorial text-editorial-md text-on-primary">
-                      {copy.whoIsThisTab}
-                    </h2>
-                    <p className={`font-body ${bodyScaleCls} text-on-primary opacity-90`}>
-                      {lang === "hi"
-                        ? `कैमरे से चेहरा पहचानें या परिवार के कार्ड देखें (${people.length})`
-                        : `Check a face with camera or browse family (${people.length})`}
-                    </p>
+                  <div className="flex items-center gap-gutter-md min-w-0 flex-1">
+                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-surface-elevated/15 flex items-center justify-center shrink-0">
+                      <AppIcon name="photo_camera" className="text-[32px] text-on-primary" />
+                    </div>
+                    <div className="flex flex-col gap-gutter-xs min-w-0">
+                      <h2 className="font-editorial text-editorial-md text-on-primary">
+                        {copy.whoIsThisTab}
+                      </h2>
+                      <p className={`font-body ${bodyScaleCls} text-on-primary opacity-90`}>
+                        {lang === "hi"
+                          ? `कैमरे से चेहरा पहचानें या परिवार के कार्ड देखें (${people.length})`
+                          : `Check a face with camera or browse family (${people.length})`}
+                      </p>
+                    </div>
                   </div>
-                  <AppIcon name="photo_camera" className="text-[34px] shrink-0" />
+                  <span className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-lg bg-surface text-primary rounded-full font-label text-label-md shrink-0">
+                    <span>{lang === "hi" ? "कैमरा खोलें" : "Open Camera"}</span>
+                    <AppIcon name="arrow_forward" className="text-[18px]" />
+                  </span>
                 </button>
 
                 {/* 1-Tap Calm Reassurance Audio Card when configured */}
@@ -884,7 +892,7 @@ export default function PatientHomePage() {
                         reassuranceRec.playback_url
                       )
                     }
-                    className="sm:col-span-2 bg-tertiary-container text-on-tertiary-container rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md text-left hover:opacity-95 transition-opacity"
+                    className="sm:col-span-2 bg-tertiary-container text-on-tertiary-container border border-tertiary rounded-xl p-gutter-lg flex items-center justify-between gap-gutter-md text-left hover:opacity-95 transition-opacity"
                   >
                     <div className="flex flex-col gap-gutter-xs min-w-0">
                       <span className="font-label text-label-sm text-primary">
@@ -909,61 +917,80 @@ export default function PatientHomePage() {
                 <button
                   type="button"
                   onClick={() => setSection("voices")}
-                  className="bg-surface-elevated border border-outline-variant rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md min-h-[96px] text-left hover:bg-surface-cream transition-colors"
+                  className="bg-surface-elevated border border-outline rounded-xl p-gutter-lg sanctuary-shadow flex flex-col justify-between gap-gutter-md min-h-[132px] text-left hover:border-primary transition-colors"
                 >
+                  <div className="flex items-start justify-between gap-gutter-sm w-full">
+                    <div className="w-12 h-12 rounded-md bg-tertiary-container flex items-center justify-center shrink-0">
+                      <AppIcon name="headphones" className="text-[26px] text-primary" />
+                    </div>
+                    <span className="px-gutter-sm py-gutter-xs bg-surface border border-outline rounded-full font-label text-label-sm text-on-surface-muted tabular-nums">
+                      {recordings.length} {lang === "hi" ? "संदेश" : "saved"}
+                    </span>
+                  </div>
                   <div className="flex flex-col gap-gutter-xs min-w-0">
                     <h2 className="font-headline text-headline-md text-on-surface">
                       {copy.familiarVoicesTab}
                     </h2>
                     <p className={`font-body ${bodyScaleCls} text-on-surface-muted`}>
                       {lang === "hi"
-                        ? `रिकॉर्ड किए गए संदेश सुनें (${recordings.length})`
-                        : `Listen to recorded messages (${recordings.length})`}
+                        ? "परिवार के रिकॉर्ड किए संदेश सुनें"
+                        : "Listen to recorded family messages"}
                     </p>
                   </div>
-                  <AppIcon name="headphones" className="text-[30px] text-primary shrink-0" />
                 </button>
 
                 {/* Memory Moments Card */}
                 <button
                   type="button"
                   onClick={() => setSection("moments")}
-                  className="bg-surface-elevated border border-outline-variant rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md min-h-[96px] text-left hover:bg-surface-cream transition-colors"
+                  className="bg-surface-elevated border border-outline rounded-xl p-gutter-lg sanctuary-shadow flex flex-col justify-between gap-gutter-md min-h-[132px] text-left hover:border-primary transition-colors"
                 >
+                  <div className="flex items-start justify-between gap-gutter-sm w-full">
+                    <div className="w-12 h-12 rounded-md bg-tertiary-container flex items-center justify-center shrink-0">
+                      <AppIcon name="photo_library" className="text-[26px] text-primary" />
+                    </div>
+                    <span className="px-gutter-sm py-gutter-xs bg-surface border border-outline rounded-full font-label text-label-sm text-on-surface-muted tabular-nums">
+                      {moments.length} {lang === "hi" ? "कहानियाँ" : "moments"}
+                    </span>
+                  </div>
                   <div className="flex flex-col gap-gutter-xs min-w-0">
                     <h2 className="font-headline text-headline-md text-on-surface">
                       {copy.memoryMomentsTab}
                     </h2>
                     <p className={`font-body ${bodyScaleCls} text-on-surface-muted`}>
-                      {moments.length > 0
-                        ? `${copy.memoryMomentsSub} (${moments.length})`
-                        : lang === "hi"
+                      {lang === "hi"
                         ? "यादगार कहानियाँ और फ़ोटो"
                         : "Warm family stories & photos"}
                     </p>
                   </div>
-                  <AppIcon name="photo_library" className="text-[30px] text-primary shrink-0" />
                 </button>
 
                 {/* Block 4: Muted Amber Card — I Need Help */}
                 <button
                   type="button"
                   onClick={() => void openHelpFlow("button")}
-                  className="sm:col-span-2 bg-secondary text-on-secondary rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md min-h-[96px] text-left hover:opacity-95 transition-opacity"
+                  className="sm:col-span-2 bg-secondary-container text-on-secondary-container border border-secondary rounded-xl p-gutter-lg sanctuary-shadow flex flex-wrap items-center justify-between gap-gutter-md min-h-[104px] text-left hover:opacity-95 transition-opacity"
                 >
-                  <div className="flex flex-col gap-gutter-xs min-w-0">
-                    <h2 className="font-headline text-headline-md text-on-secondary">
-                      {copy.needHelp}
-                    </h2>
-                    <p className={`font-body ${bodyScaleCls} text-on-secondary`}>
-                      {profile?.primary_contact
-                        ? lang === "hi"
-                          ? `${profile.primary_contact.name} (${profile.primary_contact.relationship}) को कॉल करें`
-                          : `Call ${profile.primary_contact.name} (${profile.primary_contact.relationship})`
-                        : copy.noContactSaved}
-                    </p>
+                  <div className="flex items-center gap-gutter-md min-w-0">
+                    <div className="w-12 h-12 rounded-md bg-surface-elevated border border-secondary flex items-center justify-center shrink-0">
+                      <AppIcon name="call" className="text-[26px] text-on-secondary-container" />
+                    </div>
+                    <div className="flex flex-col gap-gutter-xs min-w-0">
+                      <h2 className="font-headline text-headline-md text-on-secondary-container">
+                        {copy.needHelp}
+                      </h2>
+                      <p className={`font-body ${bodyScaleCls} text-on-secondary-container`}>
+                        {profile?.primary_contact
+                          ? lang === "hi"
+                            ? `${profile.primary_contact.name} (${profile.primary_contact.relationship}) को कॉल करें`
+                            : `Call ${profile.primary_contact.name} · ${profile.primary_contact.relationship}`
+                          : copy.noContactSaved}
+                      </p>
+                    </div>
                   </div>
-                  <AppIcon name="call" className="text-[30px] shrink-0" />
+                  <span className="px-gutter-md py-gutter-xs bg-surface-elevated border border-secondary rounded-full font-label text-label-sm text-on-secondary-container shrink-0">
+                    {lang === "hi" ? "मुख्य संपर्क" : "Primary Contact"}
+                  </span>
                 </button>
               </section>
             )}
