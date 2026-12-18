@@ -1,6 +1,7 @@
 "use client";
 
 import { AppIcon } from "@/components/AppIcon";
+import { SanctuaryFooter } from "@/components/SanctuaryFooter";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -62,30 +63,121 @@ export default function HomePage() {
     gsap.registerPlugin(ScrollTrigger);
     const ctx = gsap.context(() => {
       gsap.fromTo(
-        "[data-hero-stagger]",
-        { y: 18, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.65, stagger: 0.08, ease: "power3.out" }
+        "[data-scroll-progress]",
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: root,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.2,
+          },
+        }
       );
-      gsap.utils.toArray<HTMLElement>("[data-scroll-group]").forEach((group) => {
-        const items = group.querySelectorAll("[data-scroll-item]");
-        if (items.length === 0) return;
+
+      gsap.to("[data-ambient-orb-1]", {
+        y: 120,
+        x: 35,
+        ease: "none",
+        scrollTrigger: {
+          trigger: root,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 1,
+        },
+      });
+
+      gsap.to("[data-ambient-orb-2]", {
+        y: -90,
+        x: -35,
+        ease: "none",
+        scrollTrigger: {
+          trigger: root,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 1,
+        },
+      });
+
+      gsap.fromTo(
+        "[data-hero-stagger]",
+        { y: 22, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.7, stagger: 0.08, ease: "power3.out" }
+      );
+
+      gsap.utils.toArray<HTMLElement>("[data-scroll-heading]").forEach((el) => {
         gsap.fromTo(
-          items,
-          { y: 20, opacity: 0 },
+          el,
+          { y: 24, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.55,
-            stagger: 0.07,
-            ease: "power2.out",
+            duration: 0.65,
+            ease: "power3.out",
             scrollTrigger: {
-              trigger: group,
-              start: "top 86%",
+              trigger: el,
+              start: "top 88%",
               once: true,
             },
           }
         );
       });
+
+      gsap.utils.toArray<HTMLElement>("[data-scroll-group]").forEach((group) => {
+        const items = group.querySelectorAll("[data-scroll-item]");
+        if (items.length === 0) return;
+        gsap.fromTo(
+          items,
+          { y: 26, scale: 0.97, opacity: 0 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.6,
+            stagger: 0.08,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: group,
+              start: "top 85%",
+              once: true,
+            },
+          }
+        );
+      });
+
+      gsap.fromTo(
+        "[data-scroll-left]",
+        { x: -28, opacity: 0 },
+        {
+          x: 0,
+          opacity: 1,
+          duration: 0.7,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: "[data-scroll-split]",
+            start: "top 84%",
+            once: true,
+          },
+        }
+      );
+
+      gsap.fromTo(
+        "[data-scroll-right]",
+        { x: 28, opacity: 0 },
+        {
+          x: 0,
+          opacity: 1,
+          duration: 0.7,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: "[data-scroll-split]",
+            start: "top 84%",
+            once: true,
+          },
+        }
+      );
     }, root);
 
     return () => ctx.revert();
@@ -115,11 +207,22 @@ export default function HomePage() {
   return (
     <div
       ref={landingRef}
-      className="relative min-h-screen overflow-hidden bg-surface text-on-surface flex flex-col"
+      className="relative min-h-screen overflow-x-hidden bg-surface text-on-surface flex flex-col"
     >
       <div
+        data-scroll-progress
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_12%,rgba(23,76,69,0.12),transparent_42%),radial-gradient(circle_at_85%_18%,rgba(197,141,80,0.14),transparent_38%)]"
+        className="fixed top-0 left-0 right-0 h-[3px] z-50 origin-left bg-gradient-to-r from-primary via-secondary to-primary scale-x-0"
+      />
+      <div
+        data-ambient-orb-1
+        aria-hidden="true"
+        className="pointer-events-none absolute top-12 left-[10%] w-[32rem] h-[32rem] rounded-full bg-primary/10 blur-[100px]"
+      />
+      <div
+        data-ambient-orb-2
+        aria-hidden="true"
+        className="pointer-events-none absolute top-40 right-[8%] w-[28rem] h-[28rem] rounded-full bg-secondary/12 blur-[100px]"
       />
       <div className="relative z-10 w-full max-w-md md:max-w-3xl lg:max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl py-gutter-lg lg:py-gutter-xl flex flex-col gap-gutter-xl lg:gap-section">
         <header className="flex items-center justify-between gap-gutter-sm">
@@ -332,7 +435,7 @@ export default function HomePage() {
           </section>
 
           <section id="why-memocare" className="flex flex-col gap-gutter-md lg:gap-gutter-lg scroll-mt-6">
-            <div className="flex flex-col gap-gutter-xs max-w-2xl">
+            <div data-scroll-heading className="flex flex-col gap-gutter-xs max-w-2xl">
               <h2 className="font-headline text-headline-md lg:text-editorial-lg text-on-surface text-balance">
                 Designed for dignity, never clinical.
               </h2>
@@ -385,7 +488,7 @@ export default function HomePage() {
           </section>
 
           <section id="features" className="flex flex-col gap-gutter-md lg:gap-gutter-lg scroll-mt-6">
-            <div className="flex flex-col gap-gutter-xs max-w-2xl">
+            <div data-scroll-heading className="flex flex-col gap-gutter-xs max-w-2xl">
               <h2 className="font-headline text-headline-md lg:text-editorial-lg text-on-surface text-balance">
                 Everything in one quiet companion
               </h2>
@@ -408,7 +511,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
+              <div data-scroll-item className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
                 <div className="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center shrink-0">
                   <AppIcon name="graphic_eq" className="text-[24px]" />
                 </div>
@@ -423,7 +526,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="bg-primary text-on-primary rounded-xl p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
+              <div data-scroll-item className="bg-primary text-on-primary rounded-xl p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive glow-teal">
                 <div className="w-12 h-12 rounded-md bg-surface-elevated/15 text-on-primary flex items-center justify-center shrink-0">
                   <AppIcon name="navigation" className="text-[24px]" />
                 </div>
@@ -436,7 +539,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
+              <div data-scroll-item className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
                 <div className="w-12 h-12 rounded-md bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
                   <AppIcon name="notifications_active" className="text-[24px]" />
                 </div>
@@ -451,7 +554,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
+              <div data-scroll-item className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
                 <div className="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center shrink-0">
                   <AppIcon name="mic" className="text-[24px]" />
                 </div>
@@ -466,7 +569,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
+              <div data-scroll-item className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
                 <div className="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center shrink-0">
                   <AppIcon name="laptop_mac" className="text-[24px]" />
                 </div>
@@ -485,14 +588,15 @@ export default function HomePage() {
 
           <section
             id="how-it-works"
+            data-scroll-group
             className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col gap-gutter-md lg:gap-gutter-lg scroll-mt-6"
           >
-            <h2 className="font-headline text-headline-md lg:text-editorial-md text-on-surface">
+            <h2 data-scroll-heading className="font-headline text-headline-md lg:text-editorial-md text-on-surface">
               How MemoCare works
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md lg:gap-gutter-lg">
-              <div className="flex items-start gap-gutter-md">
+              <div data-scroll-item className="flex items-start gap-gutter-md">
                 <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0">
                   1
                 </span>
@@ -507,7 +611,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="flex items-start gap-gutter-md">
+              <div data-scroll-item className="flex items-start gap-gutter-md">
                 <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0">
                   2
                 </span>
@@ -522,7 +626,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="flex items-start gap-gutter-md">
+              <div data-scroll-item className="flex items-start gap-gutter-md">
                 <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0">
                   3
                 </span>
@@ -540,13 +644,13 @@ export default function HomePage() {
           </section>
 
           <section className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
-            <h2 className="font-headline text-headline-md lg:text-editorial-md text-on-surface">
+            <h2 data-scroll-heading className="font-headline text-headline-md lg:text-editorial-md text-on-surface">
               Built for two people
             </h2>
 
-            <div data-scroll-group className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md lg:gap-gutter-lg items-stretch">
+            <div data-scroll-split className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md lg:gap-gutter-lg items-stretch">
               <Link
-                data-scroll-item
+                data-scroll-left
                 href={hasPatientSession ? "/patient" : "/login?mode=patient"}
                 className="bg-tertiary-container rounded-xl p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col justify-between gap-gutter-md card-interactive border border-tertiary/40"
               >
@@ -570,7 +674,7 @@ export default function HomePage() {
               </Link>
 
               <Link
-                data-scroll-item
+                data-scroll-right
                 href={hasCaregiverSession ? "/caregiver" : "/login?mode=caregiver"}
                 className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col justify-between gap-gutter-md card-interactive"
               >
@@ -597,8 +701,12 @@ export default function HomePage() {
             </div>
           </section>
 
-          <section className="bg-surface-elevated rounded-xl border border-outline-variant divide-y md:divide-y-0 md:divide-x divide-outline-variant overflow-hidden grid grid-cols-1 md:grid-cols-3 sanctuary-shadow">
+          <section
+            data-scroll-group
+            className="bg-surface-elevated rounded-xl border border-outline-variant divide-y md:divide-y-0 md:divide-x divide-outline-variant overflow-hidden grid grid-cols-1 md:grid-cols-3 sanctuary-shadow"
+          >
             <Link
+              data-scroll-item
               href="/how-to-use"
               className="min-h-[56px] px-gutter-lg flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
             >
@@ -608,6 +716,7 @@ export default function HomePage() {
               <AppIcon name="chevron_right" className="text-[20px] text-on-surface-muted shrink-0" />
             </Link>
             <Link
+              data-scroll-item
               href="/patient"
               className="min-h-[56px] px-gutter-lg flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
             >
@@ -615,6 +724,7 @@ export default function HomePage() {
               <AppIcon name="chevron_right" className="text-[20px] text-on-surface-muted shrink-0" />
             </Link>
             <Link
+              data-scroll-item
               href="/onboarding"
               className="min-h-[56px] px-gutter-lg flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
             >
@@ -625,14 +735,9 @@ export default function HomePage() {
             </Link>
           </section>
         </main>
-
-        <footer className="pt-gutter-sm pb-gutter-md text-center border-t border-outline-variant/60">
-          <p className="font-body text-body-sm text-on-surface-muted text-pretty">
-            Private to your family circle. Not a diagnostic or emergency service. Personal details
-            come only from caregiver-approved records.
-          </p>
-        </footer>
       </div>
+
+      <SanctuaryFooter />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { AppIcon } from "@/components/AppIcon";
+import { SanctuaryFooter } from "@/components/SanctuaryFooter";
 import Link from "next/link";
 
 export default function HowToUsePage() {
@@ -113,12 +114,9 @@ export default function HowToUsePage() {
           </aside>
         </section>
 
-        <footer className="pt-gutter-sm text-center">
-          <p className="font-body text-body-sm text-on-surface-muted">
-            Not a diagnostic or emergency service.
-          </p>
-        </footer>
       </div>
+
+      <SanctuaryFooter />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 # MemoCare — Live Session Handoff
 
 **Last Updated:** 2026-12-18  
-**Current Phase:** Fixed Desktop Caregiver Sidebar Pinning & Proportions + Codebase Comment Cleanup (`27/27` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
+**Current Phase:** GSAP Scroll Animations & Sculptural MEMOCARE Footer with Hanging Plaque (`made by Hemang Luthra and Atharv Garg`) Complete (`27/27` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
 
 ---
 
