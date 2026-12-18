@@ -509,3 +509,53 @@ def test_passkey_resolve_rp_and_origin():
         "https://memocare.pages.dev",
     )
 
+
+def test_structured_error_codes_and_exceptions():
+    from fastapi import APIRouter
+    from app.exceptions import ErrorCode, NotFoundException, PinLockedException
+
+    probe_router = APIRouter()
+
+    @probe_router.get("/api/v1/_test/not-found")
+    def _raise_not_found():
+        raise NotFoundException("Safe place record not found.")
+
+    @probe_router.get("/api/v1/_test/pin-locked")
+    def _raise_pin_locked():
+        raise PinLockedException("PIN locked for 5 minutes.", details={"retry_after_seconds": 300})
+
+    @probe_router.get("/api/v1/_test/boom")
+    def _raise_boom():
+        raise RuntimeError("secret-db-password-never-leaks")
+
+    app.include_router(probe_router)
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        res_404 = client.get("/api/v1/does-not-exist-anywhere")
+        assert res_404.status_code == 404
+        assert res_404.headers.get("X-Request-ID", "").startswith("req_")
+        err_404 = res_404.json()["error"]
+        assert err_404["code"] == ErrorCode.ROUTE_NOT_FOUND.value
+        assert err_404["status"] == 404
+        assert err_404["path"] == "/api/v1/does-not-exist-anywhere"
+
+        res_nf = client.get("/api/v1/_test/not-found")
+        assert res_nf.status_code == 404
+        assert res_nf.json()["error"]["code"] == ErrorCode.NOT_FOUND.value
+
+        res_pin = client.get("/api/v1/_test/pin-locked")
+        assert res_pin.status_code == 423
+        assert res_pin.json()["error"]["code"] == ErrorCode.AUTH_PIN_LOCKED.value
+        assert res_pin.json()["error"]["details"]["retry_after_seconds"] == 300
+
+        res_405 = client.delete("/api/v1/health")
+        assert res_405.status_code == 405
+        assert res_405.json()["error"]["code"] == ErrorCode.METHOD_NOT_ALLOWED.value
+
+        res_500 = client.get("/api/v1/_test/boom")
+        assert res_500.status_code == 500
+        body_500 = res_500.json()["error"]
+        assert body_500["code"] == ErrorCode.INTERNAL_SERVER_ERROR.value
+        assert "secret-db-password-never-leaks" not in body_500["message"]
+
+

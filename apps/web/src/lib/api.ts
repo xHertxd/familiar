@@ -1,3 +1,5 @@
+import { ApiError, type ApiErrorPayload } from "@/lib/errors";
+
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ||
   (typeof window !== "undefined" &&
@@ -10,10 +12,8 @@ const CAREGIVER_REFRESH_TOKEN_KEY = "familiar_caregiver_refresh_token";
 const PATIENT_TOKEN_KEY = "familiar_patient_token";
 const PAIRED_PATIENT_ID_KEY = "familiar_paired_patient_id";
 
-export type ApiErrorShape = {
-  error?: { code?: string; message?: string };
-  detail?: string;
-};
+export type ApiErrorShape = ApiErrorPayload;
+export { ApiError };
 
 let refreshInFlight: Promise<string | null> | null = null;
 
@@ -185,13 +185,32 @@ export async function apiFetch<T>(
 
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
+    let code = `ERR_HTTP_${res.status}`;
+    let requestId = res.headers.get("X-Request-ID") || undefined;
+    let respPath: string | undefined = effectivePath;
+    let timestamp: string | undefined;
+    let details: unknown;
+
     try {
       const errBody = (await res.json()) as ApiErrorShape;
       message = errBody.error?.message || errBody.detail || message;
+      code = errBody.error?.code || code;
+      requestId = errBody.error?.request_id || requestId;
+      respPath = errBody.error?.path || respPath;
+      timestamp = errBody.error?.timestamp;
+      details = errBody.error?.details;
     } catch {
       // ignore non-JSON body
     }
-    throw new Error(message);
+    throw new ApiError({
+      message,
+      status: res.status,
+      code,
+      requestId,
+      path: respPath,
+      timestamp,
+      details,
+    });
   }
 
   return (await res.json()) as T;

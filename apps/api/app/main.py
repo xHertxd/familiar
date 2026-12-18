@@ -2,12 +2,12 @@ from contextlib import asynccontextmanager
 import logging
 import os
 import threading
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.db import close_pool, init_pool
+from app.exceptions import register_exception_handlers
 from app.routers import auth, caregiver, health, patient
 from app.services.face import _get_face_app
 
@@ -52,23 +52,7 @@ app.add_middleware(
 )
 
 
-@app.exception_handler(HTTPException)
-async def http_exception_handler(_: Request, exc: HTTPException) -> JSONResponse:
-    code_map = {
-        401: "UNAUTHENTICATED",
-        403: "FORBIDDEN",
-        404: "NOT_FOUND",
-        429: "RATE_LIMITED",
-    }
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={
-            "error": {
-                "code": code_map.get(exc.status_code, f"HTTP_{exc.status_code}"),
-                "message": str(exc.detail),
-            }
-        },
-    )
+register_exception_handlers(app)
 
 
 app.include_router(health.router, prefix="/api/v1")

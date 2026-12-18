@@ -1,7 +1,7 @@
 # MemoCare — Live Session Handoff
 
 **Last Updated:** 2026-12-18  
-**Current Phase:** MemoCare Passkey PIN Prompt + Origin Fix, In-App Walk Home Compass Navigation & Stitch Logo Complete (`24/24` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
+**Current Phase:** MemoCare Branded 404 & Structured Exceptions, Passkey PIN Prompt, and Map-First Live Walk Home GPS Complete (`25/25` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
 
 ---
 
@@ -26,7 +26,9 @@
   - Saving a Caregiver PIN prompts immediately (`"PIN Saved! Add a Passkey too?"`) to register a device Passkey on the spot; updated WebAuthn RP/origin resolution for `localhost` + HTTPS `.xhertxd.me`/`.workers.dev`/`.pages.dev`, `rawId`/`id` matching, and actionable `DOMException` messages.
 - [x] **In-App Turn-by-Turn Walk Home GPS & Turning Compass (`apps/web/src/components/patient/PatientNavigationView.tsx`, `apps/web/src/app/globals.css`, `apps/web/src/app/patient/page.tsx`):**
   - Map-first Walk Home sanctuary (`SafePlaceMap` -> **"See Directions"** button -> full-screen Deep Teal live compass view with ZERO manual Next/Prev buttons and ZERO external Google Maps redirects); automatically re-routes and advances steps every ~12m of GPS movement, computes live arrow rotation from `DeviceOrientationEvent`/GPS heading toward the next waypoint with `.compass-revolve` + `.arrow-float`, speaks new steps aloud, and preserves Soft Sage `"Take Me Home"` home card + `Call <Caregiver>` / `I'm Home` controls.
-- [x] `apps/api` tests passing (`24/24` in `tests/test_foundation.py`, `tests/test_caregiver_and_patient.py`, `tests/test_improvements.py`)
+- [x] **Structured Backend Exceptions, Error Codes & Sanctuary 404/Error Pages (`apps/api/app/exceptions.py`, `apps/api/app/main.py`, `apps/web/src/lib/errors.ts`, `apps/web/src/lib/api.ts`, `apps/web/src/components/SanctuaryErrorView.tsx`, `apps/web/src/app/not-found.tsx`, `apps/web/src/app/error.tsx`, `apps/web/src/app/global-error.tsx`):**
+  - Added `ErrorCode` enum + typed `MemoCareException` hierarchy, unified FastAPI/Starlette/Pydantic/Unhandled exception handlers with `X-Request-ID`, typed frontend `ApiError` + `ERROR_CATALOG`, and Warm Ivory/Deep Teal Sanctuary `404` & error recovery views with expandable diagnostic details.
+- [x] `apps/api` tests passing (`25/25` in `tests/test_foundation.py`, `tests/test_caregiver_and_patient.py`, `tests/test_improvements.py`)
 - [x] `apps/web` lint (`npm run lint`, 0 errors / 0 warnings) & production build (`npm run build`, 15 static pages including `/onboarding`) passing
 - [x] Docs & summary updated in `docs/` (`UI_UX_HANDOFF.md` for design handoff) and `Familiar.md`
 
