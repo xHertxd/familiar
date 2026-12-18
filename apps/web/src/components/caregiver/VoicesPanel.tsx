@@ -182,7 +182,6 @@ export function VoicesPanel({
 
   return (
     <div className="flex flex-col gap-gutter-lg">
-      {/* Desktop Header + Drop-In Composer Hero (Stitch DesktopCaregiverVoices.html) */}
       <div className="hidden md:flex flex-col gap-gutter-md">
         <header className="flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
@@ -230,7 +229,6 @@ export function VoicesPanel({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
-      {/* Record & Upload Form (Stitch mobile_basic_record_voice + desktop_caregiver_record_voice) */}
       <form
         onSubmit={handleUpload}
         className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
@@ -242,7 +240,6 @@ export function VoicesPanel({
           </p>
         </div>
 
-        {/* Centered Mic Recorder Box */}
         <div className="bg-surface md:bg-tertiary-container/50 rounded-xl p-gutter-md flex flex-col items-center text-center gap-gutter-sm">
           {!isRecording ? (
             <button
@@ -383,7 +380,6 @@ export function VoicesPanel({
         </button>
       </form>
 
-      {/* Saved Voice Messages List */}
       <div className="flex flex-col gap-gutter-md">
         <h3 className="font-headline text-headline-sm text-on-surface">
           Saved Voice Messages ({recordings.length})

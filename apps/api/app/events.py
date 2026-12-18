@@ -20,7 +20,6 @@ def unsubscribe_patient_events(
 
 
 def notify_patient_update(patient_id: UUID, event_name: str = "sync") -> None:
-    """Push an immediate lightweight sync notification to connected Patient Mode streams."""
     pid = str(patient_id)
     for loop, queue in list(_SUBSCRIBERS.get(pid, ())):
         if loop.is_closed():

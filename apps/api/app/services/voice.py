@@ -92,7 +92,6 @@ def transcribe_audio_with_groq(
     mime_type: str,
     language_hint: str | None = None,
 ) -> tuple[str, str | None, str]:
-    """Send short audio clip to Groq Whisper STT and discard bytes immediately after."""
     settings = get_settings()
     if not settings.groq_api_key:
         raise RuntimeError("GROQ_API_KEY is not configured.")
@@ -128,7 +127,6 @@ def _match_person_or_recording(
     people: list[dict],
     recordings: list[dict],
 ) -> tuple[dict | None, dict | None]:
-    """Match a mentioned person (via display_name or phonetic_aliases) and recording."""
     text_lower = transcript.lower()
     matched_person = None
     for person in people:
@@ -162,7 +160,6 @@ def classify_intent_deterministic(
     people: list[dict],
     recordings: list[dict],
 ) -> tuple[str, float, dict | None, dict | None]:
-    """Deterministic keyword + phonetic alias fallback router."""
     lower = transcript.lower().strip()
     if not lower:
         return "UNKNOWN_INTENT", 0.0, None, None
@@ -193,7 +190,6 @@ def classify_intent_with_groq(
     occurrences: list[dict],
     primary_contact: dict | None,
 ) -> tuple[str, float, str | None, str | None] | None:
-    """Use constrained Groq LLM for 6-intent classification and grounded phrasing."""
     settings = get_settings()
     if not settings.groq_api_key or not transcript.strip():
         return None

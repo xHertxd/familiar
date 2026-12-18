@@ -16,10 +16,9 @@ def reminder_occurs_on_date(
     start_date: date,
     target_date: date,
 ) -> bool:
-    """Return True if an active reminder schedule applies on target_date."""
     if target_date < start_date:
         return False
-    weekday = target_date.weekday()  # 0=Mon .. 6=Sun
+    weekday = target_date.weekday()
     if recurrence_rule == "once":
         return target_date == start_date
     if recurrence_rule == "daily":
@@ -41,7 +40,6 @@ def build_today_occurrences(
     default_timezone: str = "Asia/Kolkata",
     now_utc: datetime | None = None,
 ) -> tuple[list[dict], dict | None]:
-    """Compute today's reminder occurrences and pick the next due reminder."""
     ref_utc = now_utc or datetime.now(timezone.utc)
     event_by_key: dict[tuple[str, str], dict] = {}
     for ev in events:

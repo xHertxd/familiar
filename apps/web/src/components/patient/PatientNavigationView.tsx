@@ -179,7 +179,6 @@ export function PatientNavigationView({
   );
 
   const [selectedId, setSelectedId] = useState<string>(initialDest?.id || homePlace?.id || "");
-  // Step 1: Map overview first; Step 2: Live turning directions once user taps "See Directions"
   const [viewMode, setViewMode] = useState<"map" | "directions">("map");
 
   const [gps, setGps] = useState<GpsPoint | null>(null);
@@ -202,7 +201,6 @@ export function PatientNavigationView({
     return safePlaces.find((p) => p.id === selectedId) || initialDest || homePlace || null;
   }, [selectedId, safePlaces, initialDest, homePlace]);
 
-  // Live continuous GPS watch — computes movement heading automatically as user walks
   useEffect(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       queueMicrotask(() =>
@@ -252,7 +250,6 @@ export function PatientNavigationView({
     return () => navigator.geolocation.clearWatch(watchId);
   }, [lang]);
 
-  // Phone compass heading (prefers absolute orientation if available)
   useEffect(() => {
     if (typeof window === "undefined") return;
     const onOrientation = (ev: DeviceOrientationEvent) => {
@@ -272,7 +269,6 @@ export function PatientNavigationView({
     };
   }, []);
 
-  // Re-fetch live OSRM route whenever destination changes or user moves >= 12 m
   useEffect(() => {
     if (!isOnline || !gps || !activeDest) return;
     const prevRouted = lastRoutedRef.current;
@@ -323,14 +319,12 @@ export function PatientNavigationView({
     };
   }, [isOnline, gps, activeDest, lang]);
 
-  // Automatically pick the active upcoming maneuver based on live GPS position
   const activeStep = useMemo(() => {
     if (routeSteps.length === 0) return null;
     if (gps && activeDest && haversineMeters(gps, activeDest) <= 18) {
       return routeSteps[routeSteps.length - 1];
     }
     if (gps && routeSteps.length > 1) {
-      // Find the next maneuver ahead (> 12m away, or second step if depart is immediate)
       for (let i = 1; i < routeSteps.length; i++) {
         const stepLoc = routeSteps[i].location;
         if (!stepLoc || haversineMeters(gps, stepLoc) > 12) {
@@ -351,7 +345,6 @@ export function PatientNavigationView({
 
   const arrived = directDistanceM !== null && directDistanceM <= 18;
 
-  // Target point for live arrow bearing: next turn point on route, or destination
   const nextWaypoint = useMemo(() => {
     if (activeStep?.location && !arrived) return activeStep.location;
     if (activeDest) return { lat: activeDest.lat, lng: activeDest.lng };
@@ -360,7 +353,6 @@ export function PatientNavigationView({
 
   const liveHeading = deviceHeading ?? gps?.courseHeading ?? movementHeading;
 
-  // Revolving compass angle updates continuously as user moves & turns
   const dialAngle = useMemo(() => {
     if (arrived) return 0;
     if (gps && nextWaypoint && liveHeading !== null) {
@@ -412,7 +404,6 @@ export function PatientNavigationView({
     return gpsError || copy.locatingGpsText;
   }, [arrived, gps, nextWaypoint, activeStep, gpsError, copy.locatingGpsText, lang]);
 
-  // Speak automatically whenever directions view is active and the current turn instruction changes
   useEffect(() => {
     if (viewMode !== "directions" || voiceMuted || !primaryInstruction) return;
     const key = `${activeDest?.id || ""}:${primaryInstruction}`;
@@ -503,7 +494,6 @@ export function PatientNavigationView({
   return (
     <div className="fixed inset-0 z-40 bg-primary text-on-primary overflow-y-auto">
       <div className="max-w-5xl w-full mx-auto min-h-full flex flex-col justify-between px-4 sm:px-8 py-5 sm:py-8 gap-5">
-        {/* Top Row: Back + Live Distance Pill + Voice Toggle */}
         <header className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -568,7 +558,6 @@ export function PatientNavigationView({
           </button>
         </header>
 
-        {/* Destination Picker Chips (only shown when Caregiver added 2+ Safe Places) */}
         {safePlaces.length > 1 && (
           <div className="flex flex-wrap items-center justify-center gap-2">
             {safePlaces.map((place) => {
@@ -595,7 +584,6 @@ export function PatientNavigationView({
           </div>
         )}
 
-        {/* VIEW 1: IN-APP MAP OVERVIEW FIRST */}
         {viewMode === "map" ? (
           <main className="flex-1 flex flex-col items-center justify-center gap-4">
             <div className="w-full max-w-3xl bg-surface-elevated text-on-surface rounded-2xl p-4 sm:p-5 shadow-2xl border border-on-primary/20 flex flex-col gap-4">
@@ -638,7 +626,6 @@ export function PatientNavigationView({
                 </div>
               )}
 
-              {/* Primary CTA to enter live auto-updating directions */}
               <button
                 type="button"
                 onClick={() => {
@@ -653,12 +640,9 @@ export function PatientNavigationView({
             </div>
           </main>
         ) : (
-          /* VIEW 2: LIVE AUTO-UPDATING TURNING COMPASS + EMBEDDED MINI-MAP */
           <main className="flex-1 grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] items-center gap-6 py-2">
-            {/* Left / Top: Revolving Compass & Live Walking Cue */}
             <div className="flex flex-col items-center justify-center text-center gap-5">
               <div className="w-52 h-52 sm:w-60 sm:h-60 md:w-72 md:h-72 rounded-full bg-surface-elevated/15 border border-on-primary/25 flex items-center justify-center relative shadow-2xl">
-                {/* Rotating Directional Dial & Top Bearing Arc — revolves smoothly with live movement */}
                 <div
                   className="absolute inset-0 rounded-full border-4 border-transparent border-t-on-primary compass-revolve flex items-center justify-center"
                   style={{ transform: `rotate(${dialAngle}deg)` }}
@@ -701,7 +685,6 @@ export function PatientNavigationView({
               </div>
             </div>
 
-            {/* Right / Bottom: Small Live Route Mini-Map Inside Navigation */}
             <div className="w-full max-w-md mx-auto bg-surface-elevated text-on-surface rounded-2xl p-3 shadow-2xl border border-on-primary/20 flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-2 px-1">
                 <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-primary">
@@ -737,7 +720,6 @@ export function PatientNavigationView({
           </main>
         )}
 
-        {/* Bottom Safety Actions: Always visible */}
         <footer className="max-w-3xl w-full mx-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button
             type="button"

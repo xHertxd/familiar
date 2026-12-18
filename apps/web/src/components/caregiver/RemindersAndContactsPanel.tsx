@@ -147,7 +147,6 @@ export function RemindersPanel({
 
   return (
     <div className="flex flex-col gap-gutter-lg">
-      {/* Desktop Header (Stitch DesktopCaregiverReminders.html) */}
       <header className="hidden md:flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs">
           <h1 className="font-headline text-headline-lg text-on-surface">
@@ -160,7 +159,6 @@ export function RemindersPanel({
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
-      {/* Create Reminder Form (Stitch mobile_basic_create_reminder + desktop_caregiver_create_reminder) */}
       <form
         onSubmit={handleSubmit}
         className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
@@ -203,7 +201,6 @@ export function RemindersPanel({
           />
         </label>
 
-        {/* Repeat Chips */}
         <div className="flex flex-col gap-gutter-xs">
           <span className="font-label text-label-sm text-on-surface">Repeat</span>
           <div className="flex flex-wrap gap-gutter-xs">
@@ -289,7 +286,6 @@ export function RemindersPanel({
         </button>
       </form>
 
-      {/* Right Column: Scheduled Reminders + Recent Acknowledgements */}
       <div className="flex flex-col gap-gutter-md">
         <h3 className="font-headline text-headline-sm text-on-surface">
           Scheduled Reminders ({reminders.length})

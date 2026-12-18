@@ -183,7 +183,6 @@ export function WhoIsThisScanner({
         </div>
       )}
 
-      {/* Camera Box + Primary Actions (Stitch mobile_basic_who_is_this) */}
       <div className="flex flex-col gap-gutter-md">
         {!cameraReady ? (
           <div className="w-full h-52 sm:h-64 bg-surface rounded-md border border-outline-variant flex flex-col items-center justify-center gap-gutter-xs text-center px-gutter-md">
@@ -243,14 +242,12 @@ export function WhoIsThisScanner({
         </div>
       </div>
 
-      {/* Recognition Result Card */}
       {result &&
         (result.state === "MATCH" ? (
           <article className="bg-tertiary-container rounded-md p-gutter-lg flex flex-col gap-gutter-md">
             <div className="flex items-start justify-between gap-gutter-sm">
               <div className="flex items-center gap-gutter-md">
                 {result.person?.avatar_url && (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={result.person.avatar_url}
                     alt={result.person.display_name}

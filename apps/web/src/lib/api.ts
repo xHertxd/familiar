@@ -150,7 +150,6 @@ export function setPairedPatientId(patientId: string): void {
 
 export function enterPatientSession(patientToken: string, patientId: string): void {
   if (typeof window === "undefined") return;
-  // Security boundary: remove caregiver JWT and refresh token before entering Patient Mode
   try {
     localStorage.removeItem(CAREGIVER_TOKEN_KEY);
     localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
@@ -223,7 +222,6 @@ async function tryRefreshCaregiverToken(): Promise<string | null> {
         body: JSON.stringify({ refresh_token: refreshToken }),
       });
       if (!res.ok) {
-        // Keep stored credentials until the user explicitly signs out
         return null;
       }
       const data = (await res.json()) as { access_token?: string; refresh_token?: string };
@@ -342,7 +340,6 @@ export async function ensureCrossDomainSession(): Promise<boolean> {
         return true;
       }
 
-      // Restore from durable IndexedDB backup before calling network (works offline & across PWA restarts)
       const backup = await loadAuthSessionBackup();
       if (backup) {
         if (backup.mode === "patient" && backup.patientToken && backup.pairedPatientId) {

@@ -117,7 +117,6 @@ def get_auth_context(
     token = creds.credentials
     settings = get_settings()
 
-    # 1. Patient opaque session token
     if token.startswith("pat_"):
         token_digest = hash_token(token)
         with get_conn() as conn:
@@ -139,7 +138,6 @@ def get_auth_context(
             session_id=row["id"],
         )
 
-    # 2. Internal Caregiver Unlock JWT
     try:
         unverified = jwt.decode(token, options={"verify_signature": False})
     except jwt.PyJWTError as exc:
@@ -158,7 +156,6 @@ def get_auth_context(
             patient_id=UUID(payload["patient_id"]) if payload.get("patient_id") else None,
         )
 
-    # 3. Supabase Caregiver JWT
     try:
         payload = _decode_supabase_jwt(token)
         return AuthContext(role="caregiver", user_id=UUID(payload["sub"]))
@@ -207,7 +204,6 @@ def verify_caregiver_patient_access(
 
 
 def resolve_patient_scope(ctx: AuthContext, patient_id: UUID | None = None) -> UUID:
-    """Resolve active patient_id for patient or caregiver test calls."""
     if ctx.role == "patient":
         if ctx.patient_id is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid patient session.")

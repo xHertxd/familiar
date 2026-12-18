@@ -143,25 +143,21 @@ export default function PatientHomePage() {
   const [clockNow, setClockNow] = useState<Date>(() => new Date());
   const [dismissedNotifKeys, setDismissedNotifKeys] = useState<Record<string, boolean>>({});
 
-  // Caregiver PIN + Passkey unlock modal
   const [showUnlock, setShowUnlock] = useState(false);
   const [pin, setPin] = useState("");
   const [showPin, setShowPin] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const webauthnSupported = useClientSnapshot(() => isWebAuthnSupported(), false);
 
-  // Audio playback
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [playingTitle, setPlayingTitle] = useState<string | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [volume, setVolume] = useState(0.9);
 
-  // Browser TTS
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingText, setSpeakingText] = useState("");
 
-  // Voice assistant
   const [voiceInput, setVoiceInput] = useState("");
   const [voiceQuestion, setVoiceQuestion] = useState<string | null>(null);
   const [voiceReply, setVoiceReply] = useState<string | null>(null);
@@ -170,7 +166,6 @@ export default function PatientHomePage() {
   const voiceRecorderRef = useRef<MediaRecorder | null>(null);
   const voiceChunksRef = useRef<BlobPart[]>([]);
 
-  // Help confirmation 2-step modal
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpConfirmedContact, setHelpConfirmedContact] = useState<TrustedContact | null>(null);
   const [helpStatusMsg, setHelpStatusMsg] = useState<string | null>(null);
@@ -741,7 +736,6 @@ export default function PatientHomePage() {
 
   return (
     <div ref={sanctuaryRef} className="min-h-screen bg-surface text-on-surface flex flex-col">
-      {/* Top-Sliding Notification Banner (Stitch mobile_basic_notifications) */}
       {urgentReminderForBanner && (
         <div className="sticky top-0 z-40 w-full max-w-6xl mx-auto px-gutter-md sm:px-gutter-lg pt-gutter-sm banner-slide-down">
           <section
@@ -791,11 +785,9 @@ export default function PatientHomePage() {
       )}
 
       <main className="w-full max-w-md lg:max-w-7xl mx-auto px-gutter-lg py-gutter-lg lg:px-gutter-xl flex-1 flex flex-col gap-gutter-lg">
-        {/* Top Bar (Stitch MobileBasicPatientHome on phones, PatientSanctuaryDesktop on lg+) */}
         <header className="flex flex-col gap-gutter-sm">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm min-w-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/logo.png"
                 alt="MemoCare logo"
@@ -852,7 +844,6 @@ export default function PatientHomePage() {
             </div>
           </div>
 
-          {/* Clinical Day Clock Orientation Pill */}
           <div
             data-gsap-card
             className="bg-surface-elevated border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-xs glow-amber"
@@ -866,7 +857,6 @@ export default function PatientHomePage() {
             </span>
           </div>
 
-          {/* Full-width Stop Audio button whenever TTS speech is active */}
           {isSpeaking && (
             <button
               type="button"
@@ -879,7 +869,6 @@ export default function PatientHomePage() {
           )}
         </header>
 
-        {/* Offline Safe-Mode Banner */}
         {!isOnline && (
           <section className="bg-secondary-container rounded-md p-gutter-md flex flex-col gap-gutter-xs">
             <div className="flex items-center gap-gutter-xs">
@@ -896,11 +885,8 @@ export default function PatientHomePage() {
           </section>
         )}
 
-        {/* Responsive Grid: MobileBasicPatientHome vertical flow on <lg (Cards -> Reminders -> Help -> Voice Dock), 2-Column Sanctuary on lg+ */}
         <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_0.95fr] gap-gutter-lg items-start">
-          {/* Slot 1: Main Cards / Active Sub-View */}
           <div className="lg:col-start-1 flex flex-col gap-gutter-md">
-            {/* Back button when inside a sub-section */}
             {section !== "home" && (
               <div className="flex items-center justify-between gap-gutter-sm">
                 <button
@@ -923,10 +909,8 @@ export default function PatientHomePage() {
               </div>
             )}
 
-            {/* HOME BLOCKS (Stitch PatientModeDesktop + PatientSanctuaryDesktop) */}
             {section === "home" && (
               <section className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md surface-enter">
-                {/* Block 1: Hero Deep Teal Sanctuary Card — Who is this? */}
                 <button
                   data-gsap-card
                   type="button"
@@ -954,7 +938,6 @@ export default function PatientHomePage() {
                   </span>
                 </button>
 
-                {/* 1-Tap Calm Reassurance Audio Card when configured */}
                 {reassuranceRec && (
                   <button
                     type="button"
@@ -986,7 +969,6 @@ export default function PatientHomePage() {
                   </button>
                 )}
 
-                {/* Block 2: Familiar Voices */}
                 <button
                   type="button"
                   onClick={() => setSection("voices")}
@@ -1012,7 +994,6 @@ export default function PatientHomePage() {
                   </div>
                 </button>
 
-                {/* Memory Moments Card */}
                 <button
                   type="button"
                   onClick={() => setSection("moments")}
@@ -1038,7 +1019,6 @@ export default function PatientHomePage() {
                   </div>
                 </button>
 
-                {/* Take Me Home / Safe Places GPS Card — Soft Sage Sanctuary (DesktopPatientPreview.html) */}
                 <button
                   type="button"
                   onClick={() => setSection("places")}
@@ -1066,7 +1046,6 @@ export default function PatientHomePage() {
                   </span>
                 </button>
 
-                {/* Block 4 (Desktop Home position): Muted Amber Card — I Need Help */}
                 <button
                   type="button"
                   onClick={() => void openHelpFlow("button")}
@@ -1096,7 +1075,6 @@ export default function PatientHomePage() {
               </section>
             )}
 
-            {/* WHO IS THIS CAMERA SCANNER */}
             {section === "people" && (
               <WhoIsThisScanner
                 isOnline={isOnline}
@@ -1107,7 +1085,6 @@ export default function PatientHomePage() {
               />
             )}
 
-            {/* TAKE ME HOME / SAFE PLACES GPS NAVIGATION (In-App Revolving Compass) */}
             {section === "places" && (
               <PatientNavigationView
                 safePlaces={profile?.patient.care_preferences?.safe_places || []}
@@ -1121,7 +1098,6 @@ export default function PatientHomePage() {
               />
             )}
 
-            {/* MEMORY MOMENTS (DIGITAL LIFE STORIES) */}
             {section === "moments" && (
               <section className="flex flex-col gap-gutter-md">
                 {moments.length === 0 ? (
@@ -1139,7 +1115,6 @@ export default function PatientHomePage() {
                       >
                         <div className="flex flex-col gap-gutter-sm">
                           {m.photo_url && (
-                            // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={m.photo_url}
                               alt={m.title}
@@ -1197,7 +1172,6 @@ export default function PatientHomePage() {
               </section>
             )}
 
-            {/* FAMILIAR VOICES (Stitch mobile_basic_familiar_voices) */}
             {section === "voices" && (
               <section className="flex flex-col gap-gutter-md">
                 {recordings.length === 0 ? (
@@ -1220,7 +1194,6 @@ export default function PatientHomePage() {
                         >
                           <div className="flex items-center gap-gutter-md">
                             {linkedPerson?.avatar_url ? (
-                              // eslint-disable-next-line @next/next/no-img-element
                               <img
                                 src={linkedPerson.avatar_url}
                                 alt={linkedPerson.display_name}
@@ -1296,7 +1269,6 @@ export default function PatientHomePage() {
 
             </div>
 
-          {/* Slot 2: Permanent Reminders Timeline (Below Home Blocks on Mobile, Sticky Right Column on Desktop) */}
           <div className="lg:col-start-2 lg:row-span-2 flex flex-col gap-gutter-md lg:sticky lg:top-6">
             <RemindersSidebar
               reminders={reminders}
@@ -1306,7 +1278,6 @@ export default function PatientHomePage() {
               fontScale={fontScale}
             />
 
-            {/* Block 4 on Mobile Home (placed directly below Today's Reminders matching MobileBasicPatientHome.html) */}
             {section === "home" && (
               <button
                 type="button"
@@ -1362,9 +1333,7 @@ export default function PatientHomePage() {
             )}
           </div>
 
-          {/* Slot 3: Audio Player & Voice Companion Dock (Bottom Sticky Dock on Mobile, Bottom Left on Desktop) */}
           <div className="lg:col-start-1 flex flex-col gap-gutter-md">
-            {/* Active Audio Playback Bar (Stitch MobileBasicVoices.html) */}
             {playingId && (
               <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
                 <div className="flex items-center justify-between gap-gutter-sm">
@@ -1443,7 +1412,6 @@ export default function PatientHomePage() {
               </div>
             )}
 
-            {/* Voice Assistant Conversation + Bottom Dock (Stitch MobileBasicPatientHome + VoiceAssistant) */}
             <section className="flex flex-col gap-gutter-md">
               {voiceBusy && !isListening && (
                 <div className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-lg flex flex-col items-center text-center gap-gutter-sm">
@@ -1500,7 +1468,6 @@ export default function PatientHomePage() {
                 </div>
               )}
 
-              {/* Docked Voice Controls */}
               <footer className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sanctuary-shadow flex flex-col gap-gutter-sm sticky bottom-4 z-20">
                 <button
                   type="button"
@@ -1568,7 +1535,6 @@ export default function PatientHomePage() {
           </div>
         </div>
 
-        {/* Full-Screen Listening / Speaking Overlay (hidden during in-app Walk Home compass navigation) */}
         {(isListening || (isSpeaking && !activeDropIn && section !== "places")) && (
           <div
             role="dialog"
@@ -1587,7 +1553,6 @@ export default function PatientHomePage() {
             </span>
 
             <div className="flex flex-col items-center gap-gutter-lg max-w-md md:max-w-4xl w-full my-auto">
-              {/* Live Voice Sound Wave */}
               <div
                 className="h-28 md:h-32 flex items-center justify-center gap-gutter-sm px-gutter-md md:px-gutter-lg"
                 aria-hidden="true"
@@ -1664,7 +1629,6 @@ export default function PatientHomePage() {
           </div>
         )}
 
-        {/* Full-Screen Caregiver Voice Drop-In Overlay (Stitch mobile_basic_voice_drop_in) */}
         {activeDropIn && (
           <div className="fixed inset-0 z-50 bg-primary text-on-primary flex flex-col items-center justify-between px-gutter-lg py-gutter-xl text-center menu-reveal">
             <span className="px-gutter-md py-gutter-xs bg-surface-elevated/15 rounded-full font-label text-label-md text-on-primary">
@@ -1673,7 +1637,6 @@ export default function PatientHomePage() {
 
             <div className="flex flex-col items-center gap-gutter-lg max-w-lg w-full my-auto">
               {activeDropInPerson?.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={activeDropInPerson.avatar_url}
                   alt={activeDropIn.sender_name}
@@ -1762,7 +1725,6 @@ export default function PatientHomePage() {
           </div>
         )}
 
-        {/* Caregiver Unlock Modal (Stitch mobile_basic_caregiver_unlock) */}
         {showUnlock && (
           <div
             role="dialog"
@@ -1861,7 +1823,6 @@ export default function PatientHomePage() {
           </div>
         )}
 
-        {/* 2-Step I Need Help Modal (Stitch mobile_basic_i_need_help_2_step) */}
         {helpOpen && (
           <div
             role="dialog"

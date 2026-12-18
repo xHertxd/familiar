@@ -62,7 +62,6 @@ export default function CaregiverPage() {
   const portalRef = useRef<HTMLDivElement | null>(null);
   const isOnline = useIsOnline();
 
-  // Add / Edit patient forms
   const [showAddPatient, setShowAddPatient] = useState(false);
   const [newPatientName, setNewPatientName] = useState("");
   const [newPatientLang, setNewPatientLang] = useState<"en" | "hi">("en");
@@ -73,7 +72,6 @@ export default function CaregiverPage() {
   const [editTtsRate, setEditTtsRate] = useState<number>(0.95);
   const [editAutoReadMatch, setEditAutoReadMatch] = useState<boolean>(true);
 
-  // Quick-unlock PIN + WebAuthn
   const [pin, setPin] = useState("");
   const [showPin, setShowPin] = useState(false);
   const webauthnReady = useClientSnapshot(() => isWebAuthnSupported(), false);
@@ -84,7 +82,6 @@ export default function CaregiverPage() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Patient-scoped data
   const [people, setPeople] = useState<CaregiverPerson[]>([]);
   const [recordings, setRecordings] = useState<RecordingItem[]>([]);
   const [moments, setMoments] = useState<MemoryMoment[]>([]);
@@ -517,11 +514,9 @@ export default function CaregiverPage() {
       ref={portalRef}
       className="min-h-screen bg-surface text-on-surface flex flex-col lg:flex-row lg:max-w-7xl lg:mx-auto"
     >
-      {/* SHARED DESKTOP CAREGIVER SIDEBAR (hidden lg:flex — Stitch DesktopCaregiver*.html) */}
       <aside className="hidden lg:flex lg:w-64 shrink-0 bg-surface-elevated border-r border-outline-variant p-gutter-lg flex-col justify-between gap-gutter-lg sticky top-0 h-screen overflow-y-auto">
         <div className="flex flex-col gap-gutter-lg">
           <Link href="/" className="flex items-center gap-gutter-sm">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo.png"
               alt="MemoCare logo"
@@ -615,7 +610,6 @@ export default function CaregiverPage() {
         </div>
       </aside>
 
-      {/* MOBILE HEADER (md:hidden — Stitch MobileBasicCaregiver.html) */}
       <header className="md:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur px-gutter-md pt-gutter-md pb-gutter-sm flex items-center justify-between gap-2 border-b border-outline-variant/60">
         {patients.length > 0 ? (
           <select
@@ -660,7 +654,6 @@ export default function CaregiverPage() {
         </div>
       </header>
 
-      {/* MOBILE FULL-PAGE CAREGIVER MENU SHEET (Stitch MobileBasicCaregiver.html) */}
       {mobileMenuOpen && (
         <div
           role="dialog"
@@ -674,7 +667,6 @@ export default function CaregiverPage() {
           <div className="flex flex-col gap-gutter-lg">
             <div className="flex items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-2.5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/logo.png" alt="MemoCare" className="w-8 h-8 rounded-lg object-cover border border-outline-variant" />
                 <h2 className="font-headline text-headline-lg text-on-surface">Menu</h2>
               </div>
@@ -689,7 +681,6 @@ export default function CaregiverPage() {
             </div>
 
             <nav aria-label="Caregiver full menu" className="flex flex-col gap-gutter-md">
-              {/* Group 1: Portal · Switch Patient · Open Patient Mode (Stitch MobileBasicCaregiver) */}
               <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden sanctuary-shadow">
                 <button
                   type="button"
@@ -779,7 +770,6 @@ export default function CaregiverPage() {
                 </button>
               </div>
 
-              {/* Group 2: Secondary Views (Moments · GPS · Audit · Settings · How to Use) */}
               <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden sanctuary-shadow">
                 <button
                   type="button"
@@ -863,7 +853,6 @@ export default function CaregiverPage() {
                 </Link>
               </div>
 
-              {/* Group 3: Sign Out */}
               <div className="bg-surface-elevated rounded-md border border-outline-variant overflow-hidden sanctuary-shadow">
                 <button
                   type="button"
@@ -887,11 +876,9 @@ export default function CaregiverPage() {
       )}
 
       <div className="w-full max-w-md md:max-w-7xl lg:flex-1 lg:min-w-0 mx-auto px-gutter-md md:px-gutter-xl py-gutter-md md:py-gutter-xl flex-1 flex flex-col gap-gutter-lg">
-        {/* TABLET HEADER (hidden md:flex lg:hidden — tablet intermediate bar) */}
         <header className="hidden md:flex lg:hidden flex-col gap-gutter-sm">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm flex-wrap">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo.png" alt="MemoCare logo" className="w-10 h-10 rounded-md object-cover" />
               <span className="font-headline text-headline-md text-primary mr-gutter-xs">
                 Caregiver Portal
@@ -1005,7 +992,6 @@ export default function CaregiverPage() {
           </p>
         )}
 
-        {/* TABLET PILL TAB BAR (hidden md:flex lg:hidden) */}
         {selectedId && (
           <nav
             aria-label="Caregiver tablet sections"
@@ -1032,7 +1018,6 @@ export default function CaregiverPage() {
           </nav>
         )}
 
-        {/* Compact Daily Digest Summary Strip */}
         {selectedId && digest && tab !== "settings" && (
           <section className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
             <div data-gsap-cg className="bg-tertiary-container rounded-xl border border-tertiary p-gutter-sm text-center card-interactive">
@@ -1071,7 +1056,6 @@ export default function CaregiverPage() {
           </section>
         )}
 
-        {/* Mobile Section Heading when opening Menu-only Views (Moments / Places / Audit) */}
         {selectedId && (tab === "moments" || tab === "places" || tab === "audit") && (
           <div className="md:hidden flex items-center justify-between gap-gutter-sm">
             <h1 className="font-headline text-headline-md text-on-surface">
@@ -1091,7 +1075,6 @@ export default function CaregiverPage() {
           </div>
         )}
 
-        {/* Active Tab Content */}
         {selectedId && (
           <main key={tab} className="flex-1 surface-enter">
             {tab === "people" && (
@@ -1176,7 +1159,6 @@ export default function CaregiverPage() {
               />
             )}
 
-            {/* SETTINGS & DIGEST TAB (Stitch DesktopCaregiverSettings.html + MobileBasicCaregiverSettings.html) */}
             {tab === "settings" && (
               <div className="flex flex-col gap-gutter-lg">
                 <header className="hidden md:flex flex-col gap-gutter-xs">
@@ -1188,7 +1170,6 @@ export default function CaregiverPage() {
                   </p>
                 </header>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
-                {/* Left Column: Patient Accessibility + Quick PIN & Passkey */}
                 <div className="flex flex-col gap-gutter-md">
                   <form
                     onSubmit={handleUpdatePatient}
@@ -1283,7 +1264,6 @@ export default function CaregiverPage() {
                     </button>
                   </form>
 
-                  {/* Quick PIN & Passkey */}
                   <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md">
                     <div className="flex items-center justify-between gap-gutter-sm">
                       <h2 className="font-headline text-headline-sm text-on-surface">
@@ -1359,7 +1339,6 @@ export default function CaregiverPage() {
                     </button>
                   </section>
 
-                  {/* Carry Session Across Domains */}
                   <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="font-headline text-headline-sm text-on-surface">
@@ -1418,7 +1397,6 @@ export default function CaregiverPage() {
                   </section>
                 </div>
 
-                {/* Right Column: Daily Digest, Paired Devices, Co-Caregivers & Danger Zone */}
                 <div className="flex flex-col gap-gutter-md">
                   {digest && (
                     <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md">
@@ -1472,7 +1450,6 @@ export default function CaregiverPage() {
                     </section>
                   )}
 
-                  {/* Paired Patient Devices */}
                   <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm">
                     <h2 className="font-headline text-headline-sm text-on-surface">
                       Paired Patient Devices ({sessions.length})
@@ -1510,7 +1487,6 @@ export default function CaregiverPage() {
                     )}
                   </section>
 
-                  {/* Co-Caregivers */}
                   <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md">
                     <h2 className="font-headline text-headline-sm text-on-surface">
                       Co-Caregivers ({caregivers.length})
@@ -1563,7 +1539,6 @@ export default function CaregiverPage() {
                     </div>
                   </section>
 
-                  {/* Danger Zone */}
                   {activePatient?.role === "primary_caregiver" && (
                     <form
                       onSubmit={handleDeletePatient}
@@ -1610,7 +1585,6 @@ export default function CaregiverPage() {
         </footer>
       </div>
 
-      {/* MOBILE FLOATING PILL BOTTOM DOCK (md:hidden — Stitch MobileBasicCaregiver.html) */}
       {selectedId && (
         <div className="md:hidden sticky bottom-0 z-30 px-2 pb-gutter-md pt-gutter-xs pointer-events-none">
           <nav
@@ -1641,7 +1615,6 @@ export default function CaregiverPage() {
         </div>
       )}
 
-      {/* Prompt to Add a Passkey right after saving Caregiver PIN */}
       {showPasskeyPrompt && (
         <div
           role="dialog"

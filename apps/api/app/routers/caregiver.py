@@ -265,7 +265,6 @@ def update_patient(
 
 @router.delete("/patients/{patient_id}")
 def delete_patient(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
-    """Permanently delete a patient account, all cascaded DB rows, and private media."""
     verify_caregiver_patient_access(ctx, patient_id, require_primary=True)
     with get_conn() as conn:
         rec_rows = conn.execute(
@@ -534,10 +533,6 @@ def revoke_patient_session(session_id: UUID, ctx: AuthContext = Depends(require_
     return {"ok": True}
 
 
-# ----------------------------------------------------------------------------
-# Trusted People (person_profiles)
-# ----------------------------------------------------------------------------
-
 @router.get("/patients/{patient_id}/people")
 def list_people(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
     verify_caregiver_patient_access(ctx, patient_id)
@@ -789,7 +784,6 @@ async def enrol_person_faces(
                 extract_avatar=bool(save_avatar and avatar_path is None),
             )
         finally:
-            # Privacy rule: never retain raw enrolment frames
             del raw_bytes
 
         if analysis.state != "OK" or analysis.embedding is None:
@@ -880,10 +874,6 @@ def revoke_face_enrolment(enrolment_id: UUID, ctx: AuthContext = Depends(require
     notify_patient_update(row["patient_id"], "sync")
     return {"ok": True}
 
-
-# ----------------------------------------------------------------------------
-# Familiar Voices (recordings)
-# ----------------------------------------------------------------------------
 
 @router.get("/patients/{patient_id}/recordings")
 def list_recordings(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
@@ -1027,7 +1017,6 @@ def send_recording_dropin(
     sender_name: str | None = Form(default=None, max_length=120),
     ctx: AuthContext = Depends(require_caregiver),
 ) -> dict:
-    """Broadcast an existing recording as an immediate full-screen drop-in on the patient device."""
     with get_conn() as conn:
         rec = conn.execute(
             """
@@ -1061,7 +1050,6 @@ def toggle_recording_reassurance(
     body: ReassuranceToggleRequest,
     ctx: AuthContext = Depends(require_caregiver),
 ) -> dict:
-    """Pin or unpin a recording as the 1-tap Calm / Reassurance message in Patient Mode."""
     with get_conn() as conn:
         rec = conn.execute(
             "SELECT id, patient_id, title FROM recordings WHERE id = %s AND is_active = true",
@@ -1121,10 +1109,6 @@ def delete_recording(recording_id: UUID, ctx: AuthContext = Depends(require_care
     notify_patient_update(rec["patient_id"], "sync")
     return {"ok": True}
 
-
-# ----------------------------------------------------------------------------
-# Reminders
-# ----------------------------------------------------------------------------
 
 @router.get("/patients/{patient_id}/reminders")
 def list_reminders(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
@@ -1341,10 +1325,6 @@ def delete_reminder(reminder_id: UUID, ctx: AuthContext = Depends(require_caregi
     return {"ok": True}
 
 
-# ----------------------------------------------------------------------------
-# Trusted Contacts
-# ----------------------------------------------------------------------------
-
 @router.get("/patients/{patient_id}/contacts")
 def list_contacts(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
     verify_caregiver_patient_access(ctx, patient_id)
@@ -1479,10 +1459,6 @@ def update_contact(
     return {"contact": contact}
 
 
-# ----------------------------------------------------------------------------
-# Audit Log & Recognition Telemetry
-# ----------------------------------------------------------------------------
-
 @router.get("/patients/{patient_id}/audit")
 def list_audit_events(
     patient_id: UUID,
@@ -1533,7 +1509,6 @@ def get_recognition_telemetry(patient_id: UUID, ctx: AuthContext = Depends(requi
 
 @router.get("/patients/{patient_id}/digest")
 def get_caregiver_digest(patient_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
-    """Return a concise daily summary of today's reminders, help requests, and voice assistant usage."""
     verify_caregiver_patient_access(ctx, patient_id)
     with get_conn() as conn:
         patient = conn.execute(
@@ -1616,10 +1591,6 @@ def get_caregiver_digest(patient_id: UUID, ctx: AuthContext = Depends(require_ca
         "recent_voice_interactions": voice_interactions,
     }
 
-
-# ----------------------------------------------------------------------------
-# Digital Life Story / Memory Moments (Reminiscence Therapy)
-# ----------------------------------------------------------------------------
 
 _ALLOWED_MOMENT_IMAGE_TYPES = {
     "image/jpeg": ".jpg",

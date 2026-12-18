@@ -150,7 +150,6 @@ export function RemindersSidebar({
 
   return (
     <aside className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg sanctuary-shadow flex flex-col gap-gutter-md">
-      {/* Header matching Stitch Gentle Day Timeline */}
       <div className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-sm">
         <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
           <h2 className="font-headline text-editorial-md text-on-surface">
@@ -211,7 +210,6 @@ export function RemindersSidebar({
 
             return (
               <li key={key} className="relative flex flex-col gap-gutter-xs">
-                {/* Timeline Status Dot */}
                 <span
                   aria-hidden="true"
                   className={`absolute -left-[27px] top-1.5 w-5 h-5 rounded-full flex items-center justify-center ${
@@ -234,7 +232,6 @@ export function RemindersSidebar({
                 </span>
 
                 <div className={`rounded-xl p-gutter-md flex flex-col gap-gutter-sm ${cardCls}`}>
-                {/* Status + Monospace Time Row */}
                 <div className="flex items-center justify-between gap-gutter-sm">
                   {isUrgent ? (
                     <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-urgent-container">
@@ -266,10 +263,8 @@ export function RemindersSidebar({
                   </span>
                 </div>
 
-                {/* Portrait + Reminder Content */}
                 <div className="flex items-start gap-gutter-sm">
                   {occ.person_avatar_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={occ.person_avatar_url}
                       alt={occ.person_name || "Caregiver"}
@@ -291,7 +286,6 @@ export function RemindersSidebar({
                   </div>
                 </div>
 
-                {/* Action Buttons */}
                 {!isDone ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs pt-gutter-xs">
                     <button

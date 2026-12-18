@@ -117,13 +117,11 @@ export default function HomePage() {
       ref={landingRef}
       className="relative min-h-screen overflow-hidden bg-surface text-on-surface flex flex-col"
     >
-      {/* Subtle Ambient Sanctuary Glows (No Hover Parallax) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_12%,rgba(23,76,69,0.12),transparent_42%),radial-gradient(circle_at_85%_18%,rgba(197,141,80,0.14),transparent_38%)]"
       />
       <div className="relative z-10 w-full max-w-md md:max-w-3xl lg:max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl py-gutter-lg lg:py-gutter-xl flex flex-col gap-gutter-xl lg:gap-section">
-        {/* Top Header */}
         <header className="flex items-center justify-between gap-gutter-sm">
           <Link href="/" className="flex items-center gap-gutter-sm min-w-0">
             <Image
@@ -178,7 +176,6 @@ export default function HomePage() {
             <ThemeToggle compact />
           </nav>
 
-          {/* Mobile Hamburger Menu Button + Sign In Pill */}
           <div className="flex md:hidden items-center gap-2 shrink-0">
             <ThemeToggle compact />
             <Link
@@ -247,9 +244,7 @@ export default function HomePage() {
           </nav>
         )}
 
-        {/* Main Full-Length Landing Content */}
         <main className="flex flex-col gap-gutter-xl lg:gap-section">
-          {/* 1. Hero Section */}
           <section className="grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] gap-gutter-lg lg:gap-gutter-xl items-center">
             <div className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
               <div
@@ -277,7 +272,6 @@ export default function HomePage() {
                 routines, and find their way home—on one quiet, glare-free screen.
               </p>
 
-              {/* Hero Image on Mobile (stacked naturally before CTA just like mobile stitch mock) */}
               <div
                 data-hero-stagger
                 className="lg:hidden bg-surface-elevated rounded-xl border border-outline-variant overflow-hidden glow-teal"
@@ -322,7 +316,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Hero Image on Desktop */}
             <div
               data-hero-stagger
               className="hidden lg:block bg-surface-elevated rounded-2xl border border-outline-variant overflow-hidden glow-teal"
@@ -338,7 +331,6 @@ export default function HomePage() {
             </div>
           </section>
 
-          {/* 2. Why MemoCare (USPs) */}
           <section id="why-memocare" className="flex flex-col gap-gutter-md lg:gap-gutter-lg scroll-mt-6">
             <div className="flex flex-col gap-gutter-xs max-w-2xl">
               <h2 className="font-headline text-headline-md lg:text-editorial-lg text-on-surface text-balance">
@@ -392,7 +384,6 @@ export default function HomePage() {
             </div>
           </section>
 
-          {/* 3. Core Features Breakdown */}
           <section id="features" className="flex flex-col gap-gutter-md lg:gap-gutter-lg scroll-mt-6">
             <div className="flex flex-col gap-gutter-xs max-w-2xl">
               <h2 className="font-headline text-headline-md lg:text-editorial-lg text-on-surface text-balance">
@@ -492,7 +483,6 @@ export default function HomePage() {
             </div>
           </section>
 
-          {/* 4. How It Works */}
           <section
             id="how-it-works"
             className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col gap-gutter-md lg:gap-gutter-lg scroll-mt-6"
@@ -549,7 +539,6 @@ export default function HomePage() {
             </div>
           </section>
 
-          {/* 5. Built for two people */}
           <section className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
             <h2 className="font-headline text-headline-md lg:text-editorial-md text-on-surface">
               Built for two people
@@ -608,7 +597,6 @@ export default function HomePage() {
             </div>
           </section>
 
-          {/* 6. Informational Exploration Links */}
           <section className="bg-surface-elevated rounded-xl border border-outline-variant divide-y md:divide-y-0 md:divide-x divide-outline-variant overflow-hidden grid grid-cols-1 md:grid-cols-3 sanctuary-shadow">
             <Link
               href="/how-to-use"
@@ -638,7 +626,6 @@ export default function HomePage() {
           </section>
         </main>
 
-        {/* Calm Footer */}
         <footer className="pt-gutter-sm pb-gutter-md text-center border-t border-outline-variant/60">
           <p className="font-body text-body-sm text-on-surface-muted text-pretty">
             Private to your family circle. Not a diagnostic or emergency service. Personal details

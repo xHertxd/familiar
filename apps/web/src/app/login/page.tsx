@@ -211,7 +211,6 @@ export default function LoginPage() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(23,76,69,0.12),transparent_45%),radial-gradient(circle_at_80%_75%,rgba(197,141,80,0.12),transparent_42%)]"
       />
       <div className="relative z-10 w-full max-w-5xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-md sm:py-gutter-lg flex-1 flex flex-col justify-between gap-gutter-lg">
-        {/* Top Navigation Header */}
         <header className="flex items-center justify-between gap-gutter-sm">
           <Link
             href="/"
@@ -231,13 +230,10 @@ export default function LoginPage() {
           </div>
         </header>
 
-        {/* Responsive Grid: single column Stitch layout on mobile, balanced 2-column layout on desktop */}
         <main className="flex-1 grid grid-cols-1 md:grid-cols-[0.9fr_1.1fr] gap-gutter-lg lg:gap-gutter-xl items-center my-auto">
-          {/* Left Context Column (condensed header on mobile, rich overview on desktop) */}
           <section data-login-stagger className="flex flex-col gap-gutter-md text-center md:text-left">
             <div className="flex flex-col gap-gutter-xs">
               <div className="flex items-center justify-center md:justify-start gap-gutter-sm">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/logo.png" alt="MemoCare logo" className="w-10 h-10 rounded-sm" />
                 <span className="font-headline text-display-lg-mobile text-primary">MemoCare</span>
               </div>
@@ -272,10 +268,8 @@ export default function LoginPage() {
             </div>
           </section>
 
-          {/* Right Auth Card (Exact Stitch mobile card styling, full width in grid column) */}
           <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md w-full max-w-xl mx-auto">
             {pairingPatients.length > 0 ? (
-              /* Multi-Patient Picker (Stitch mobile_basic_multi_patient_picker) */
               <div className="flex flex-col gap-gutter-md">
                 <div className="flex flex-col gap-gutter-xs">
                   <span className="font-headline text-label-md text-primary">
@@ -337,7 +331,6 @@ export default function LoginPage() {
                 </button>
               </div>
             ) : forgotSentEmail ? (
-              /* Forgot Password Sent State (Stitch mobile_basic_forgot_password) */
               <div className="bg-tertiary-container rounded-md p-gutter-lg flex flex-col gap-gutter-md">
                 <div className="w-12 h-12 rounded-md bg-surface-elevated flex items-center justify-center text-primary">
                   <AppIcon name="mark_email_read" className="text-[28px]" />
@@ -364,7 +357,6 @@ export default function LoginPage() {
               </div>
             ) : (
               <>
-                {/* Two Clean Pill Tabs */}
                 <div
                   role="tablist"
                   className="grid grid-cols-2 p-gutter-xs bg-surface rounded-full gap-gutter-xs"
@@ -397,7 +389,6 @@ export default function LoginPage() {
                   </button>
                 </div>
 
-                {/* Heading */}
                 <div className="flex flex-col gap-gutter-xs">
                   <h1 className="font-headline text-headline-md text-on-surface">
                     {roleTab === "patient"

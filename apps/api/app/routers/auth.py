@@ -223,7 +223,6 @@ def caregiver_login(body: LoginRequest, request: Request, response: Response) ->
 
 @router.post("/caregiver/refresh", dependencies=[Depends(rate_limit("caregiver_refresh", 20, 60))])
 def caregiver_refresh(body: RefreshRequest, request: Request, response: Response) -> dict:
-    """Exchange a Supabase refresh_token for a fresh access_token + refresh_token."""
     sb_url, sb_anon = _require_supabase_auth_config()
     with httpx.Client(timeout=15.0) as client:
         resp = client.post(
@@ -260,7 +259,6 @@ def caregiver_refresh(body: RefreshRequest, request: Request, response: Response
 
 @router.post("/caregiver/recover", dependencies=[Depends(rate_limit("caregiver_recover", 5, 60))])
 def caregiver_recover_password(body: RecoverRequest) -> dict:
-    """Trigger a password-reset email via Supabase Auth without revealing account existence."""
     sb_url, sb_anon = _require_supabase_auth_config()
     payload: dict[str, Any] = {"email": body.email}
     if body.redirect_to:
@@ -557,7 +555,6 @@ def sync_session_cookies(
     response: Response,
     body: SessionSyncRequest | None = None,
 ) -> dict:
-    """Persist the caller's active localStorage token into cross-domain backend cookies."""
     auth_header = request.headers.get("authorization") or ""
     if not auth_header.lower().startswith("bearer "):
         return {"synced": False}
@@ -601,7 +598,6 @@ def sync_session_cookies(
 
 @router.get("/session/restore")
 def restore_cross_domain_session(request: Request, response: Response) -> dict:
-    """Restore an active patient or caregiver session from backend HttpOnly cookies."""
     patient_tok = request.cookies.get(PATIENT_TOKEN_COOKIE)
     patient_id_cookie = request.cookies.get(PATIENT_ID_COOKIE)
     caregiver_tok = request.cookies.get(CAREGIVER_TOKEN_COOKIE)
@@ -678,7 +674,6 @@ def create_domain_handoff(
     request: Request,
     body: SessionSyncRequest | None = None,
 ) -> dict:
-    """Create a 15-minute signed cross-domain transfer token for another URL."""
     auth_header = request.headers.get("authorization") or ""
     if not auth_header.lower().startswith("bearer "):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
@@ -707,7 +702,6 @@ def claim_domain_handoff(
     request: Request,
     response: Response,
 ) -> dict:
-    """Validate a cross-domain handoff token, bind cookies on this origin, and return session data."""
     payload = decode_domain_handoff_token(body.token)
     mode = payload["mode"]
     patient_id = payload.get("patient_id")

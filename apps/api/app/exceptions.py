@@ -51,7 +51,6 @@ STATUS_DEFAULT_CODES: dict[int, ErrorCode] = {
 
 
 class MemoCareException(Exception):
-    """Base structured domain exception for MemoCare backend APIs."""
 
     status_code: int = 500
     code: ErrorCode | str = ErrorCode.INTERNAL_SERVER_ERROR
@@ -175,7 +174,6 @@ def build_error_payload(
 
 
 def register_exception_handlers(app: FastAPI) -> None:
-    """Attach unified MemoCare exception handlers and Request-ID middleware."""
 
     @app.middleware("http")
     async def inject_request_id(request: Request, call_next):

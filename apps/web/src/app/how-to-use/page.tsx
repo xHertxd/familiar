@@ -5,7 +5,6 @@ export default function HowToUsePage() {
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col">
       <div className="w-full max-w-5xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-md sm:py-gutter-lg flex-1 flex flex-col gap-gutter-lg">
-        {/* Header */}
         <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <Link
             href="/"
@@ -25,7 +24,6 @@ export default function HowToUsePage() {
           </div>
         </header>
 
-        {/* Account & Device Overview */}
         <section className="bg-tertiary-container rounded-md p-gutter-lg flex flex-col gap-gutter-xs">
           <span className="font-label text-label-sm text-primary">Overview</span>
           <h2 className="font-headline text-headline-md text-on-tertiary-container">
@@ -39,7 +37,6 @@ export default function HowToUsePage() {
           </p>
         </section>
 
-        {/* 3 Core Steps (single column on mobile, 3-column on desktop) */}
         <section className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md">
           <article className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
             <span className="font-label text-label-sm text-primary">Step 1</span>
@@ -71,7 +68,6 @@ export default function HowToUsePage() {
           </article>
         </section>
 
-        {/* Detailed Feature Breakdown + Safety */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
           <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
             <div className="p-gutter-md flex flex-col gap-gutter-xs">

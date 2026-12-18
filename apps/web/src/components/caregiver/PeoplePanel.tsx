@@ -279,7 +279,6 @@ export function PeoplePanel({
 
   return (
     <div className="flex flex-col gap-gutter-lg">
-      {/* Desktop Stitch Header & Summary Metrics (hidden md:flex) */}
       <div className="hidden md:flex flex-col gap-gutter-md">
         <header className="flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
@@ -320,7 +319,6 @@ export function PeoplePanel({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
-      {/* Add / Edit Person Form (Stitch mobile_basic_add_edit_person + desktop_caregiver_add_person) */}
       <form
         id="add-person-form"
         onSubmit={handleSubmit}
@@ -428,7 +426,6 @@ export function PeoplePanel({
         </button>
       </form>
 
-      {/* Right Column: Live Previews, Webcam Enrol & Configured People List */}
       <div className="flex flex-col gap-gutter-md">
         {webcamPerson && (
           <section className="bg-surface-elevated rounded-md border-2 border-primary p-gutter-md flex flex-col gap-gutter-sm">
@@ -501,7 +498,6 @@ export function PeoplePanel({
             </div>
             <div className="bg-surface-elevated rounded-md p-gutter-md flex items-center gap-gutter-md">
               {previewPerson.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={previewPerson.avatar_url}
                   alt={previewPerson.display_name}
@@ -563,7 +559,6 @@ export function PeoplePanel({
                 <div className="flex items-start justify-between gap-gutter-md">
                   <div className="flex items-start gap-gutter-md min-w-0">
                     {p.avatar_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={p.avatar_url}
                         alt={p.display_name}
@@ -610,7 +605,6 @@ export function PeoplePanel({
                   </div>
                 </div>
 
-                {/* Face Samples List with Revoke */}
                 {p.enrolments && p.enrolments.length > 0 && (
                   <div className="flex flex-wrap gap-gutter-xs pt-gutter-xs">
                     {p.enrolments.map((sample, idx) => (
@@ -635,7 +629,6 @@ export function PeoplePanel({
                   </div>
                 )}
 
-                {/* Action Grid (Stitch mobile_basic_caregiver_portal) */}
                 <div className="flex flex-wrap gap-gutter-xs pt-gutter-xs">
                   <label className="cursor-pointer min-h-[40px] px-gutter-md bg-tertiary-container text-on-tertiary-container rounded-sm font-label text-label-sm inline-flex items-center justify-center gap-gutter-xs">
                     <AppIcon name="upload" className="text-[16px]" />

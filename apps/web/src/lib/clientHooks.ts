@@ -14,7 +14,6 @@ function subscribeOnlineStatus(callback: () => void): () => void {
   };
 }
 
-/** React 19-safe online/offline status without synchronous setState in useEffect. */
 export function useIsOnline(): boolean {
   return useSyncExternalStore(
     subscribeOnlineStatus,
@@ -23,7 +22,6 @@ export function useIsOnline(): boolean {
   );
 }
 
-/** Read a client-only value safely across SSR/static export and hydration. */
 export function useClientSnapshot<T>(getSnapshot: () => T, serverFallback: T): T {
   return useSyncExternalStore(noopSubscribe, getSnapshot, () => serverFallback);
 }

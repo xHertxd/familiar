@@ -10,7 +10,6 @@ _pool: ConnectionPool | None = None
 
 
 def init_pool() -> None:
-    """Initialize PostgreSQL connection pool if DATABASE_URL is configured."""
     global _pool
     settings = get_settings()
     if not settings.database_url:
@@ -41,7 +40,6 @@ def is_db_configured() -> bool:
 
 @contextmanager
 def get_conn() -> Iterator[psycopg.Connection]:
-    """Yield a pooled database connection with automatic commit/rollback."""
     if _pool is None:
         init_pool()
     if _pool is None:

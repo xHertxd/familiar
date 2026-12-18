@@ -59,7 +59,6 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col">
       <div className="w-full max-w-4xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-md sm:py-gutter-lg flex-1 flex flex-col justify-between gap-gutter-lg">
-        {/* Top Progress Header */}
         <header className="flex flex-col gap-gutter-sm">
           <div className="flex items-center justify-between gap-gutter-sm">
             {step === 1 ? (
@@ -101,7 +100,6 @@ export default function OnboardingPage() {
           </div>
         </header>
 
-        {/* Responsive Main: single column on mobile, calm side-by-side preview on desktop */}
         <main className="flex-1 grid grid-cols-1 md:grid-cols-[1.2fr_0.8fr] gap-gutter-lg items-center my-auto">
           <div className="flex flex-col gap-gutter-md">
             {step === 1 && (
@@ -288,7 +286,6 @@ export default function OnboardingPage() {
             )}
           </div>
 
-          {/* Live Patient Home Greeting Preview (adds balanced multi-column desktop framing) */}
           <aside className="hidden md:flex bg-surface-elevated rounded-md border border-outline-variant p-gutter-lg flex-col gap-gutter-md">
             <span className="font-label text-label-sm text-primary">Live Patient Preview</span>
             <div className="rounded-md bg-surface p-gutter-md flex flex-col gap-gutter-sm">
@@ -320,7 +317,6 @@ export default function OnboardingPage() {
           </aside>
         </main>
 
-        {/* Bottom Action */}
         <footer className="flex flex-col sm:flex-row sm:justify-end gap-gutter-sm">
           {step < totalSteps ? (
             <button

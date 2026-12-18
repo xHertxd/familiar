@@ -24,7 +24,6 @@ from app.config import get_settings
 
 
 def resolve_rp_and_origin(origin_header: str | None) -> tuple[str, str]:
-    """Resolve WebAuthn RP ID and expected origin from request Origin header."""
     settings = get_settings()
     allowed = [o.rstrip("/") for o in (settings.cors_origin_list or ["http://localhost:3000"])]
     chosen = allowed[0]

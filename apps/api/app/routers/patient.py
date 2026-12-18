@@ -54,7 +54,6 @@ def _load_patient_people_and_recordings(
     conn,
     target_patient_id: UUID,
 ) -> tuple[list[dict], list[dict]]:
-    """Fetch active people (strictly excluding private_notes) and active recordings."""
     people = conn.execute(
         """
         SELECT id, display_name, relationship, introduction, conversation_prompt,
@@ -98,7 +97,6 @@ def _load_patient_people_and_recordings(
             )
 
     for person in people:
-        # Defense-in-depth: private_notes is never selected or returned to patient endpoints.
         person.pop("private_notes", None)
         person["avatar_url"] = _safe_signed_url(person.pop("avatar_storage_path", None))
         person["recordings"] = recs_by_person.get(str(person["id"]), [])
@@ -185,7 +183,6 @@ async def stream_patient_updates(
     patient_id: UUID | None = Query(default=None),
     ctx: AuthContext = Depends(get_auth_context),
 ):
-    """Server-Sent Events stream notifying Patient Mode immediately of caregiver updates/drop-ins."""
     target_patient_id = resolve_patient_scope(ctx, patient_id)
     subscription = subscribe_patient_events(target_patient_id)
 
@@ -277,7 +274,6 @@ def list_patient_moments(
     patient_id: UUID | None = Query(default=None),
     ctx: AuthContext = Depends(get_auth_context),
 ) -> dict:
-    """Return caregiver-curated declarative Digital Life Story cards (never a quiz)."""
     target_patient_id = resolve_patient_scope(ctx, patient_id)
     with get_conn() as conn:
         rows = conn.execute(
@@ -482,7 +478,6 @@ async def handle_patient_voice(
                 detail=str(exc),
             ) from exc
         finally:
-            # Privacy rule: explicitly drop raw audio buffer immediately after transcription
             del audio_bytes
     else:
         transcript = (text or "").strip()
@@ -634,7 +629,6 @@ async def recognize_person(
     patient_id: UUID | None = Query(default=None),
     ctx: AuthContext = Depends(get_auth_context),
 ) -> dict:
-    """Single-frame 3-state face recognition. Never guesses identity and never persists raw frames."""
     target_patient_id = resolve_patient_scope(ctx, patient_id)
     started = time.perf_counter()
     settings = get_settings()
@@ -651,7 +645,6 @@ async def recognize_person(
     try:
         analysis = analyze_single_face_frame(frame_bytes, extract_avatar=False)
     finally:
-        # Privacy rule: discard raw camera recognition frame immediately after inference
         del frame_bytes
 
     matched_person = None

@@ -33,6 +33,7 @@ export function SafePlaceMap({
   const layerGroupRef = useRef<LType.LayerGroup | null>(null);
   const leafletRef = useRef<typeof LType | null>(null);
   const onPickRef = useRef(onPickLocation);
+  const initialViewRef = useRef({ center, zoom });
 
   useEffect(() => {
     onPickRef.current = onPickLocation;
@@ -47,8 +48,8 @@ export function SafePlaceMap({
       leafletRef.current = L;
 
       const map = L.map(containerRef.current, {
-        center,
-        zoom,
+        center: initialViewRef.current.center,
+        zoom: initialViewRef.current.zoom,
         zoomControl: true,
         attributionControl: true,
       });
@@ -78,7 +79,6 @@ export function SafePlaceMap({
         layerGroupRef.current = null;
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

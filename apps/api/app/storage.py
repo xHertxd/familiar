@@ -10,7 +10,6 @@ class StorageError(RuntimeError):
 
 
 class StorageService:
-    """Private media storage supporting Supabase Storage and local disk fallback."""
 
     def __init__(self) -> None:
         self.settings = get_settings()

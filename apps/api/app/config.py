@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     supabase_jwt_secret: str = ""
     supabase_storage_bucket: str = "familiar-media"
 
-    storage_backend: str = "supabase"  # "supabase" | "local"
+    storage_backend: str = "supabase"
     local_storage_dir: str = "./local_storage"
 
     groq_api_key: str = ""

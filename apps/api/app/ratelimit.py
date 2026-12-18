@@ -9,7 +9,6 @@ _BUCKETS: dict[str, deque[float]] = defaultdict(deque)
 
 
 def rate_limit(bucket: str, max_requests: int, window_seconds: int):
-    """FastAPI dependency enforcing an in-memory sliding-window rate limit."""
 
     def _dependency(request: Request) -> None:
         if os.environ.get("PYTEST_CURRENT_TEST") and not request.headers.get("X-Test-Rate-Limit"):

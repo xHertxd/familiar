@@ -190,7 +190,6 @@ export function MomentsPanel({
               >
                 <div className="flex flex-col gap-gutter-sm">
                   {m.photo_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={m.photo_url}
                       alt={m.title}

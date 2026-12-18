@@ -567,7 +567,6 @@ def test_cross_domain_session_bridge_handoff_and_cookies(monkeypatch):
     cg_jwt = issue_caregiver_unlock_jwt(caregiver_id, patient_id)
 
     with TestClient(app) as client:
-        # 1. Sync existing caregiver token to backend cookie
         sync_res = client.post(
             "/api/v1/auth/session/sync",
             headers={"Authorization": f"Bearer {cg_jwt}"},
@@ -577,7 +576,6 @@ def test_cross_domain_session_bridge_handoff_and_cookies(monkeypatch):
         assert sync_res.json()["synced"] is True
         assert sync_res.json()["mode"] == "caregiver"
 
-        # 2. Simulate visiting a brand new domain (browser sends cookie from backend)
         restore_res = client.get("/api/v1/auth/session/restore")
         assert restore_res.status_code == 200
         body = restore_res.json()
@@ -586,7 +584,6 @@ def test_cross_domain_session_bridge_handoff_and_cookies(monkeypatch):
         assert body["access_token"] == cg_jwt
         assert body["patient_id"] == str(patient_id)
 
-        # 3. Issue a signed cross-domain transfer handoff & claim on another client
         handoff_res = client.post(
             "/api/v1/auth/session/handoff",
             headers={"Authorization": f"Bearer {cg_jwt}"},
@@ -606,7 +603,6 @@ def test_cross_domain_session_bridge_handoff_and_cookies(monkeypatch):
             assert claimed["mode"] == "caregiver"
             assert claimed["access_token"] == cg_jwt
 
-        # 4. Explicit logout clears cookies cleanly
         logout_res = client.post("/api/v1/auth/session/logout")
         assert logout_res.status_code == 200
         after_logout = client.get("/api/v1/auth/session/restore")
@@ -677,9 +673,6 @@ def test_caregiver_login_issues_long_lived_persistent_jwt(monkeypatch):
         assert claims["iss"] == "familiar-api"
         assert claims["sub"] == str(caregiver_id)
         assert claims["role"] == "caregiver"
-        # Persistent login TTL exceeds 1 year
         assert (claims["exp"] - claims["iat"]) >= 60 * 60 * 24 * 365
-
-
 
 

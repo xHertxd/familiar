@@ -12,7 +12,7 @@ _FACE_APP: Any = None
 
 @dataclass(frozen=True)
 class FaceAnalysisResult:
-    state: str  # "OK" | "NO_FACE" | "UNCERTAIN" | "POOR_QUALITY"
+    state: str
     reason: str
     embedding: list[float] | None
     detector_score: float
@@ -40,7 +40,6 @@ def analyze_single_face_frame(
     *,
     extract_avatar: bool = False,
 ) -> FaceAnalysisResult:
-    """Decode an image in memory, run quality checks, and extract a normalized 512-d embedding."""
     try:
         import cv2
     except ImportError:
@@ -186,7 +185,6 @@ def match_embeddings(
     t_match: float,
     t_margin: float,
 ) -> dict[str, Any]:
-    """Compare probe against active enrolled embeddings using strict 3-state logic."""
     if not enrolled_rows:
         return {
             "state": "UNKNOWN",

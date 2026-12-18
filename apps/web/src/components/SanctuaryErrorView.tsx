@@ -62,13 +62,11 @@ export function SanctuaryErrorView({ variant, error, onReset }: Props) {
 
   return (
     <main className="relative flex-1 min-h-screen overflow-hidden bg-surface text-on-surface flex flex-col items-center justify-center px-4 py-10 sm:px-8">
-      {/* Ambient Sanctuary Halo */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_22%_18%,rgba(169,189,170,0.34),transparent_44%),radial-gradient(circle_at_80%_78%,rgba(23,76,69,0.12),transparent_48%),radial-gradient(circle_at_50%_50%,rgba(217,198,165,0.22),transparent_65%)]"
       />
 
-      {/* Editorial Status Watermark */}
       <div
         aria-hidden="true"
         className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden"
@@ -79,7 +77,6 @@ export function SanctuaryErrorView({ variant, error, onReset }: Props) {
       </div>
 
       <section className="relative z-10 max-w-xl w-full bg-surface-elevated/95 backdrop-blur-sm border border-outline rounded-2xl p-6 sm:p-10 sanctuary-shadow flex flex-col gap-6">
-        {/* Brand Row & Live Status Pill */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/" className="inline-flex items-center gap-2.5 group">
             <Image
@@ -107,7 +104,6 @@ export function SanctuaryErrorView({ variant, error, onReset }: Props) {
           </div>
         </div>
 
-        {/* Visual Emblem & Main Headline */}
         <div className="flex flex-col items-center text-center gap-4 pt-1">
           <div className="relative w-24 h-24 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg">
             <div className="absolute inset-1.5 rounded-full border-2 border-dashed border-on-primary/35 compass-revolve" />
@@ -130,7 +126,6 @@ export function SanctuaryErrorView({ variant, error, onReset }: Props) {
           </div>
         </div>
 
-        {/* Gentle Primary Escapes */}
         <div className="flex flex-col gap-3">
           {variant === "error" && onReset ? (
             <button
@@ -191,7 +186,6 @@ export function SanctuaryErrorView({ variant, error, onReset }: Props) {
           </div>
         </div>
 
-        {/* Unobtrusive Caregiver / Developer Exception & Error Code Inspector */}
         <div className="border-t border-outline-variant pt-4 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button

@@ -69,7 +69,6 @@ def set_caregiver_cookies(
             samesite=samesite,
             path="/",
         )
-    # Enforce hard Caregiver vs Patient isolation on shared cookies too
     response.delete_cookie(
         key=PATIENT_TOKEN_COOKIE,
         path="/",
@@ -86,7 +85,6 @@ def set_patient_cookies(
     patient_id: str,
 ) -> None:
     secure, samesite = _cookie_attrs(request)
-    # Entering Patient Mode clears Caregiver cookies before setting patient token
     response.delete_cookie(
         key=CAREGIVER_TOKEN_COOKIE,
         path="/",

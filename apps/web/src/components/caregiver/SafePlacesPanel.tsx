@@ -167,7 +167,6 @@ export function SafePlacesPanel({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] gap-gutter-lg items-start">
-      {/* Left: Add / Pin Safe Place Form */}
       <section className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg sanctuary-shadow flex flex-col gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs">
           <h2 className="font-headline text-headline-sm text-on-surface">
@@ -179,7 +178,6 @@ export function SafePlacesPanel({
           </p>
         </div>
 
-        {/* Address Search Bar */}
         <form onSubmit={handleAddressSearch} className="flex gap-gutter-xs">
           <input
             type="text"
@@ -329,7 +327,6 @@ export function SafePlacesPanel({
         </form>
       </section>
 
-      {/* Right: Interactive Map Picker + Saved Safe Places */}
       <div className="flex flex-col gap-gutter-md">
         <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
           <div className="flex items-center justify-between gap-gutter-xs">

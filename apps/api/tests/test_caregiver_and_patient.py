@@ -124,13 +124,13 @@ def test_reminder_recurrence_and_occurrences() -> None:
     )
     assert reminder_occurs_on_date(
         recurrence_rule="weekly",
-        days_of_week=[5],  # Saturday
+        days_of_week=[5],
         start_date=monday,
         target_date=saturday,
     )
 
     rem_id = uuid4()
-    now_utc = datetime(2026, 12, 14, 4, 0, tzinfo=timezone.utc)  # 09:30 IST
+    now_utc = datetime(2026, 12, 14, 4, 0, tzinfo=timezone.utc)
     occurrences, next_due = build_today_occurrences(
         reminders=[
             {
@@ -182,7 +182,6 @@ def test_face_three_state_matching() -> None:
     p2 = str(uuid4())
     probe = [1.0, 0.0, 0.0]
 
-    # Clear MATCH above threshold and margin
     res_match = match_embeddings(
         probe,
         [
@@ -195,7 +194,6 @@ def test_face_three_state_matching() -> None:
     assert res_match["state"] == "MATCH"
     assert res_match["matched_profile_id"] == p1
 
-    # Too close between top-1 and top-2 -> UNCERTAIN (never guess!)
     res_uncertain = match_embeddings(
         probe,
         [
@@ -208,7 +206,6 @@ def test_face_three_state_matching() -> None:
     assert res_uncertain["state"] == "UNCERTAIN"
     assert res_uncertain["matched_profile_id"] is None
 
-    # Below threshold -> UNKNOWN
     res_unknown = match_embeddings(
         probe,
         [{"person_profile_id": p1, "embedding": [0.1, 0.95, 0.0]}],
@@ -303,7 +300,6 @@ def test_deactivated_profile_never_matches_in_recognition(monkeypatch) -> None:
     class FakeConn:
         def execute(self, sql, params=()):
             if "FROM face_enrolments" in sql:
-                # Contract check: deactivated profiles and revoked enrolments are filtered in SQL
                 assert "pp.is_active = true" in sql
                 assert "fe.revoked_at IS NULL" in sql
                 return FakeCursor([])
@@ -340,7 +336,6 @@ def test_webauthn_options_and_rbac(monkeypatch) -> None:
     patient_id = uuid4()
     user_id = uuid4()
 
-    # Patient token must be blocked from caregiver WebAuthn registration
     app.dependency_overrides[get_auth_context] = lambda: AuthContext(
         role="patient",
         patient_id=patient_id,

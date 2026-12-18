@@ -207,7 +207,6 @@ export function AuditPanel({
 
   return (
     <div className="flex flex-col gap-gutter-lg">
-      {/* Desktop Audit & Walk Home GPS Banner (Stitch DesktopCaregiverAudit.html) */}
       <div className="hidden md:flex flex-col gap-gutter-md">
         <header className="flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
@@ -251,7 +250,6 @@ export function AuditPanel({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-gutter-lg items-start">
-      {/* Recognition Telemetry Summary */}
       <section className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg sanctuary-shadow flex flex-col gap-gutter-md">
         <div className="flex items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
           <div className="flex items-center gap-gutter-xs">
@@ -288,7 +286,6 @@ export function AuditPanel({
               </div>
             </div>
 
-            {/* Match Rate Bar */}
             <div className="flex flex-col gap-gutter-xs">
               <div className="flex items-center justify-between font-label text-label-sm text-on-surface-muted">
                 <span>Face match accuracy</span>
@@ -304,7 +301,6 @@ export function AuditPanel({
               </div>
             </div>
 
-            {/* Breakdown Pills */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-gutter-xs">
               {orderedStates
                 .filter((st) => (telemetry.by_state[st] ?? 0) > 0 || st === "MATCH")
@@ -336,7 +332,6 @@ export function AuditPanel({
         )}
       </section>
 
-      {/* Important Activity Logs Only */}
       <section className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg sanctuary-shadow flex flex-col gap-gutter-md">
         <div className="flex items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
           <div className="flex items-center gap-gutter-xs">
