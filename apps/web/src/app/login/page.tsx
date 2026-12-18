@@ -173,7 +173,7 @@ export default function LoginPage() {
             className="inline-flex items-center gap-gutter-xs min-h-[40px] font-label text-label-md text-primary"
           >
             <AppIcon name="arrow_back" className="text-[20px]" />
-            <span>FAMILIAR</span>
+            <span>MemoCare</span>
           </Link>
           <Link
             href="/how-to-use"
@@ -190,8 +190,8 @@ export default function LoginPage() {
             <div className="flex flex-col gap-gutter-xs">
               <div className="flex items-center justify-center md:justify-start gap-gutter-sm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/logo.png" alt="FAMILIAR logo" className="w-10 h-10 rounded-sm" />
-                <span className="font-headline text-display-lg-mobile text-primary">FAMILIAR</span>
+                <img src="/logo.png" alt="MemoCare logo" className="w-10 h-10 rounded-sm" />
+                <span className="font-headline text-display-lg-mobile text-primary">MemoCare</span>
               </div>
               <p className="font-body text-body-md lg:text-body-lg text-on-surface-muted">
                 Calm memory &amp; routine companion for family caregivers and their loved ones.
@@ -231,7 +231,7 @@ export default function LoginPage() {
               <div className="flex flex-col gap-gutter-md">
                 <div className="flex flex-col gap-gutter-xs">
                   <span className="font-headline text-label-md text-primary">
-                    FAMILIAR · Device Pairing
+                    MemoCare · Device Pairing
                   </span>
                   <h1 className="font-headline text-headline-lg text-on-surface">
                     Which patient is this device for?
@@ -488,7 +488,7 @@ export default function LoginPage() {
                       />
                       <span className="font-body text-body-sm text-on-surface text-pretty">
                         I confirm I have appropriate consent to store family photos and voice
-                        notes, and understand FAMILIAR is not a diagnostic or emergency service.
+                        notes, and understand MemoCare is not a diagnostic or emergency service.
                       </span>
                     </label>
                   )}

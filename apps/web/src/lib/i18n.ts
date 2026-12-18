@@ -68,6 +68,15 @@ export type PatientCopy = {
   memoryMomentsTab: string;
   memoryMomentsSub: string;
   noMomentsYet: string;
+  takeMeHomeTab: string;
+  takeMeHomeSub: string;
+  safePlacesTitle: string;
+  noSafePlacesYet: string;
+  openMapsBtn: string;
+  locatingGpsText: string;
+  walkingRouteTitle: string;
+  anywhereSearchPlaceholder: string;
+  anywhereSearchBtn: string;
 };
 
 const EN_COPY: PatientCopy = {
@@ -138,6 +147,15 @@ const EN_COPY: PatientCopy = {
   memoryMomentsTab: "Memory Moments",
   memoryMomentsSub: "Warm family stories and joyful photos",
   noMomentsYet: "No memory moments added yet.",
+  takeMeHomeTab: "Take Me Home",
+  takeMeHomeSub: "GPS directions to Home or a Safe Place",
+  safePlacesTitle: "Home & Safe Places",
+  noSafePlacesYet: "No safe places marked yet. Ask your caregiver or search any place below.",
+  openMapsBtn: "Open Turn-by-Turn Maps",
+  locatingGpsText: "Finding your GPS location...",
+  walkingRouteTitle: "Walking Directions",
+  anywhereSearchPlaceholder: "Search any place or address...",
+  anywhereSearchBtn: "Find Route",
 };
 
 const HI_COPY: PatientCopy = {
@@ -208,6 +226,15 @@ const HI_COPY: PatientCopy = {
   memoryMomentsTab: "सुखद यादें",
   memoryMomentsSub: "परिवार की प्यारी तस्वीरें और कहानियाँ",
   noMomentsYet: "अभी कोई सुखद याद नहीं जोड़ी गई है।",
+  takeMeHomeTab: "मुझे घर ले चलें",
+  takeMeHomeSub: "घर या सुरक्षित स्थान का GPS रास्ता देखें",
+  safePlacesTitle: "घर और सुरक्षित स्थान",
+  noSafePlacesYet: "अभी कोई सुरक्षित स्थान सहेजा नहीं गया है। नीचे कोई भी जगह खोजें।",
+  openMapsBtn: "मैप्स में रास्ता खोलें",
+  locatingGpsText: "आपकी GPS लोकेशन खोजी जा रही है...",
+  walkingRouteTitle: "पैदल रास्ता",
+  anywhereSearchPlaceholder: "कोई भी जगह या पता खोजें...",
+  anywhereSearchBtn: "रास्ता खोजें",
 };
 
 export function getPatientCopy(lang?: string | null): PatientCopy {

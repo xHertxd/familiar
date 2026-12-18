@@ -11,6 +11,7 @@ import {
   ContactsPanel,
   RemindersPanel,
 } from "@/components/caregiver/RemindersAndContactsPanel";
+import { SafePlacesPanel } from "@/components/caregiver/SafePlacesPanel";
 import { VoicesPanel } from "@/components/caregiver/VoicesPanel";
 import {
   apiFetch,
@@ -41,6 +42,7 @@ type TabId =
   | "moments"
   | "reminders"
   | "contacts"
+  | "places"
   | "audit"
   | "settings";
 
@@ -160,7 +162,7 @@ export default function CaregiverPage() {
     const qTab = params.get("tab") as TabId | null;
     if (
       qTab &&
-      ["people", "voices", "moments", "reminders", "contacts", "audit", "settings"].includes(qTab)
+      ["people", "voices", "moments", "reminders", "contacts", "places", "audit", "settings"].includes(qTab)
     ) {
       queueMicrotask(() => setTab(qTab));
     }
@@ -423,6 +425,8 @@ export default function CaregiverPage() {
     router.push("/");
   }
 
+  const activeSafePlaces = activePatient?.care_preferences?.safe_places ?? [];
+
   const tabs: Array<{
     id: TabId;
     label: string;
@@ -433,6 +437,7 @@ export default function CaregiverPage() {
     { id: "moments", label: `Moments (${moments.length})`, icon: "photo_library" },
     { id: "reminders", label: `Reminders (${reminders.length})`, icon: "event_note" },
     { id: "contacts", label: `Contacts (${contacts.length})`, icon: "call" },
+    { id: "places", label: `Safe Places (${activeSafePlaces.length})`, icon: "home" },
     { id: "audit", label: "Audit & Telemetry", icon: "monitoring" },
     { id: "settings", label: "Settings & Digest", icon: "settings" },
   ];
@@ -467,7 +472,7 @@ export default function CaregiverPage() {
             ))}
           </select>
         ) : (
-          <span className="font-headline text-headline-sm text-primary">FAMILIAR</span>
+          <span className="font-headline text-headline-sm text-primary">MemoCare</span>
         )}
 
         <div className="flex items-center gap-gutter-xs shrink-0">
@@ -536,6 +541,19 @@ export default function CaregiverPage() {
                 >
                   <span className="font-body text-body-lg">Memory Moments ({moments.length})</span>
                   <AppIcon name="photo_library" className="text-[20px] text-on-surface-muted" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab("places");
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-on-surface hover:bg-surface-cream"
+                >
+                  <span className="font-body text-body-lg">
+                    Safe Places GPS ({activeSafePlaces.length})
+                  </span>
+                  <AppIcon name="home" className="text-[20px] text-on-surface-muted" />
                 </button>
                 <button
                   type="button"
@@ -612,7 +630,7 @@ export default function CaregiverPage() {
           </div>
 
           <p className="text-center font-body text-body-sm text-on-surface-muted pt-gutter-lg">
-            FAMILIAR · Caregiver Portal
+            MemoCare · Caregiver Portal
           </p>
         </div>
       )}
@@ -623,7 +641,7 @@ export default function CaregiverPage() {
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm flex-wrap">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.png" alt="FAMILIAR logo" className="w-10 h-10 rounded-md object-cover" />
+              <img src="/logo.png" alt="MemoCare logo" className="w-10 h-10 rounded-md object-cover" />
               <span className="font-headline text-headline-md text-primary mr-gutter-xs">
                 Caregiver Portal
               </span>
@@ -800,11 +818,15 @@ export default function CaregiverPage() {
           </section>
         )}
 
-        {/* Mobile Section Heading when opening Menu-only Views (Moments / Audit) */}
-        {selectedId && (tab === "moments" || tab === "audit") && (
+        {/* Mobile Section Heading when opening Menu-only Views (Moments / Places / Audit) */}
+        {selectedId && (tab === "moments" || tab === "places" || tab === "audit") && (
           <div className="md:hidden flex items-center justify-between gap-gutter-sm">
             <h1 className="font-headline text-headline-md text-on-surface">
-              {tab === "moments" ? "Memory Moments" : "Audit & Telemetry"}
+              {tab === "moments"
+                ? "Memory Moments"
+                : tab === "places"
+                ? "Safe Places (GPS)"
+                : "Audit & Telemetry"}
             </h1>
             <button
               type="button"
@@ -866,6 +888,21 @@ export default function CaregiverPage() {
                 patientId={selectedId}
                 contacts={contacts}
                 onRefresh={() => loadPatientData(selectedId)}
+                onError={(msg) => setError(msg || null)}
+                onNotice={(msg) => setStatusMsg(msg || null)}
+              />
+            )}
+            {tab === "places" && (
+              <SafePlacesPanel
+                patientId={selectedId}
+                safePlaces={activeSafePlaces}
+                onRefresh={async () => {
+                  const res = await apiFetch<{ patients: PatientRow[] }>("/caregiver/patients", {
+                    authMode: "caregiver",
+                  });
+                  setPatients(res.patients);
+                  await loadPatientData(selectedId);
+                }}
                 onError={(msg) => setError(msg || null)}
                 onNotice={(msg) => setStatusMsg(msg || null)}
               />

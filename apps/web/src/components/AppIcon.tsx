@@ -17,13 +17,18 @@ export type AppIconName =
   | "group"
   | "headphones"
   | "help_outline"
+  | "home"
+  | "location_on"
   | "lock"
   | "logout"
   | "mail"
+  | "map"
   | "mark_email_read"
   | "menu"
   | "mic"
   | "monitoring"
+  | "my_location"
+  | "navigation"
   | "notifications"
   | "notifications_active"
   | "passkey"
@@ -35,6 +40,7 @@ export type AppIconName =
   | "radio_button_unchecked"
   | "record_voice_over"
   | "schedule"
+  | "search"
   | "settings"
   | "shield_lock"
   | "snooze"
@@ -440,6 +446,49 @@ function renderIconPaths(name: AppIconName): ReactNode {
           <path d="M21 7H7" />
           <path d="m7 21-4-4 4-4" />
           <path d="M3 17h14" />
+        </>
+      );
+    case "home":
+      return (
+        <>
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+          <path d="M9 21v-6h6v6" />
+        </>
+      );
+    case "location_on":
+      return (
+        <>
+          <path d="M12 21s7-5.3 7-11a7 7 0 1 0-14 0c0 5.7 7 11 7 11Z" />
+          <circle cx="12" cy="10" r="2.5" />
+        </>
+      );
+    case "my_location":
+      return (
+        <>
+          <circle cx="12" cy="12" r="7" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+          <path d="M12 2v3" />
+          <path d="M12 19v3" />
+          <path d="M2 12h3" />
+          <path d="M19 12h3" />
+        </>
+      );
+    case "navigation":
+      return <polygon points="3 11 22 2 13 21 11 13 3 11" />;
+    case "map":
+      return (
+        <>
+          <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6" />
+          <line x1="9" x2="9" y1="3" y2="18" />
+          <line x1="15" x2="15" y1="6" y2="21" />
+        </>
+      );
+    case "search":
+      return (
+        <>
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
         </>
       );
     case "dashboard":

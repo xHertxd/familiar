@@ -292,7 +292,7 @@ export default function OnboardingPage() {
           <aside className="hidden md:flex bg-surface-elevated rounded-md border border-outline-variant p-gutter-lg flex-col gap-gutter-md">
             <span className="font-label text-label-sm text-primary">Live Patient Preview</span>
             <div className="rounded-md bg-surface p-gutter-md flex flex-col gap-gutter-sm">
-              <span className="font-label text-label-sm text-on-surface-muted">FAMILIAR · Online</span>
+              <span className="font-label text-label-sm text-on-surface-muted">MemoCare · Online</span>
               <p className="font-headline text-headline-md text-on-surface">
                 {language === "hi"
                   ? `नमस्ते, ${patientName || "दादाजी"}`

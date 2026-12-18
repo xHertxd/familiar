@@ -1,7 +1,7 @@
-# FAMILIAR — Live Session Handoff
+# MemoCare — Live Session Handoff
 
 **Last Updated:** 2026-12-18  
-**Current Phase:** Stitch Pantone-Matched UI & Responsive Desktop Overhaul Complete (`23/23` pytest, `eslint` 0 errors / 0 warnings, `npm run build` 15/15 static routes)
+**Current Phase:** MemoCare GPS Safe-Places Navigation, Audit Redesign & Mobile/Desktop Stitch UI Complete (`23/23` pytest, `eslint` 0 errors / 0 warnings, `npm run build` 15/15 static routes)
 
 ---
 
@@ -17,7 +17,7 @@
 - [x] **3-State Face Recognition (`apps/api/app/services/face.py`):**
   - InsightFace (`buffalo_sc` ONNX) + OpenCV quality checks + strict `MATCH` / `UNKNOWN` / `UNCERTAIN` / `NO_FACE` / `POOR_QUALITY` states + `recognition_attempts` telemetry.
 - [x] **Patient Mode, Day Clock, Memory Moments, Hindi Localization, SSE Push, Browser Alerts & Voice AI (`apps/api/app/routers/patient.py`, `app/events.py`, `apps/web/src/lib/i18n.ts`):**
-  - **Day Clock** orientation header (`en`/`hi`), **1-tap Calm Reassurance** card, **Memory Moments** view (`GET /patient/moments`, never a quiz), Stitch Living Room Sanctuary shadows/editorial typography, vertical **Gentle Day Timeline** (`RemindersSidebar.tsx`, `due-pulse`), & persistent **Need Help** amber card on sub-screens, resilient `useEffect` webcam mounting + `{ video: true }` fallback (`WhoIsThisScanner.tsx` without below-camera Trusted People list, `PeoplePanel.tsx`), `/patient/stream` Server-Sent Events live push, full English (`en`) & Hindi (`hi`) localization, `RemindersSidebar` portrait/chime/Snooze/browser `Notification` alerts, `/patient/profile`, `/patient/people` (strips `private_notes`), `/patient/recordings`, `/patient/reminders` + `client_event_id` idempotency, `/patient/help-request`, `/patient/recognition`, and `/patient/voice`.
+  - **Day Clock** orientation header (`en`/`hi`), **1-tap Calm Reassurance** card, **Memory Moments** view (`GET /patient/moments`, never a quiz), **GPS Safe-Places & Take Me Home Navigation** (`SafePlaceMap.tsx` + `PatientNavigationView.tsx` + `SafePlacesPanel.tsx` using live browser `navigator.geolocation`, Leaflet/OpenStreetMap, OSRM walking directions, Google Maps turn-by-turn launcher, & `NAVIGATE_HOME` voice command), vertical **Gentle Day Timeline** (`RemindersSidebar.tsx`, `due-pulse`), & persistent **Need Help** amber card on sub-screens, resilient `useEffect` webcam mounting + `{ video: true }` fallback (`WhoIsThisScanner.tsx` without below-camera Trusted People list, `PeoplePanel.tsx`), `/patient/stream` Server-Sent Events live push, full English (`en`) & Hindi (`hi`) localization, `RemindersSidebar` portrait/chime/Snooze/browser `Notification` alerts, `/patient/profile`, `/patient/people` (strips `private_notes`), `/patient/recordings`, `/patient/reminders` + `client_event_id` idempotency, `/patient/help-request`, `/patient/recognition`, and `/patient/voice`.
 - [x] **Frontend & Offline PWA (`apps/web`):**
   - Custom FAMILIAR logo & app icons, `/manifest.webmanifest`, Service Worker (`public/sw.js`), IndexedDB snapshot/audio/moments/outbox offline cache, Cloudflare Workers static export (`wrangler.jsonc` + `output: "export"`).
 - [x] **Persistent Sessions & Direct Patient Sanctuary Redirect (`apps/api/app/config.py`, `apps/web/src/lib/api.ts`, `apps/web/src/app/page.tsx`, `apps/web/src/app/patient/page.tsx`):**

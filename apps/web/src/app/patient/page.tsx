@@ -4,6 +4,7 @@ import { AppIcon } from "@/components/AppIcon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { PatientNavigationView } from "@/components/patient/PatientNavigationView";
 import { RemindersSidebar } from "@/components/patient/RemindersSidebar";
 import { WhoIsThisScanner } from "@/components/patient/WhoIsThisScanner";
 import {
@@ -50,7 +51,7 @@ type PatientProfileResponse = {
   mode: string;
 };
 
-type PatientSection = "home" | "people" | "voices" | "moments";
+type PatientSection = "home" | "people" | "voices" | "moments" | "places";
 
 function getDayClockBanner(lang: "en" | "hi", nowDate: Date): string {
   const hour = nowDate.getHours();
@@ -371,7 +372,7 @@ export default function PatientHomePage() {
     }
     const params = new URLSearchParams(window.location.search);
     const qSec = params.get("section") as PatientSection | null;
-    if (qSec && ["home", "people", "voices", "moments"].includes(qSec)) {
+    if (qSec && ["home", "people", "voices", "moments", "places"].includes(qSec)) {
       queueMicrotask(() => setSection(qSec));
     }
 
@@ -630,6 +631,8 @@ export default function PatientHomePage() {
         setSection("voices");
       } else if (res.intent === "IDENTIFY_PERSON") {
         setSection("people");
+      } else if (res.intent === "NAVIGATE_HOME") {
+        setSection("places");
       } else if (res.intent === "REQUEST_HELP") {
         await openHelpFlow("voice");
       }
@@ -766,12 +769,12 @@ export default function PatientHomePage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/logo.png"
-                alt="FAMILIAR logo"
+                alt="MemoCare logo"
                 className="hidden lg:block w-11 h-11 rounded-md object-cover shrink-0 border border-outline-variant"
               />
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-gutter-sm flex-wrap">
-                  <span className="font-headline text-label-md text-primary">FAMILIAR</span>
+                  <span className="font-headline text-label-md text-primary">MemoCare</span>
                   <span
                     className={`inline-flex items-center gap-gutter-xs font-label text-label-sm ${
                       isOnline
@@ -879,6 +882,8 @@ export default function PatientHomePage() {
                     ? copy.whoIsThisTab
                     : section === "voices"
                     ? copy.familiarVoicesTab
+                    : section === "places"
+                    ? copy.takeMeHomeTab
                     : copy.memoryMomentsTab}
                 </span>
               </div>
@@ -998,6 +1003,34 @@ export default function PatientHomePage() {
                   </div>
                 </button>
 
+                {/* Take Me Home / Safe Places GPS Card */}
+                <button
+                  type="button"
+                  onClick={() => setSection("places")}
+                  className="sm:col-span-2 bg-surface-elevated border border-outline rounded-xl p-gutter-lg sanctuary-shadow flex flex-wrap items-center justify-between gap-gutter-md text-left hover:border-primary transition-colors"
+                >
+                  <div className="flex items-center gap-gutter-md min-w-0 flex-1">
+                    <div className="w-12 h-12 rounded-md bg-tertiary-container flex items-center justify-center shrink-0">
+                      <AppIcon name="navigation" className="text-[26px] text-primary" />
+                    </div>
+                    <div className="flex flex-col gap-gutter-xs min-w-0">
+                      <h2 className="font-headline text-headline-md text-on-surface">
+                        {copy.takeMeHomeTab}
+                      </h2>
+                      <p className={`font-body ${bodyScaleCls} text-on-surface-muted`}>
+                        {copy.takeMeHomeSub}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-tertiary-container rounded-full font-label text-label-sm text-on-tertiary-container shrink-0">
+                    <AppIcon name="map" className="text-[16px] text-primary" />
+                    <span>
+                      {(profile?.patient.care_preferences?.safe_places || []).length}{" "}
+                      {lang === "hi" ? "स्थान" : "saved"}
+                    </span>
+                  </span>
+                </button>
+
                 {/* Block 4 (Desktop Home position): Muted Amber Card — I Need Help */}
                 <button
                   type="button"
@@ -1036,6 +1069,18 @@ export default function PatientHomePage() {
                 autoReadMatch={autoReadMatch}
                 onSpeak={speakText}
                 onPlayRecording={playRecording}
+              />
+            )}
+
+            {/* TAKE ME HOME / SAFE PLACES GPS NAVIGATION */}
+            {section === "places" && (
+              <PatientNavigationView
+                safePlaces={profile?.patient.care_preferences?.safe_places || []}
+                isOnline={isOnline}
+                lang={lang}
+                fontScale={fontScale}
+                onSpeak={speakText}
+                onNeedHelp={() => void openHelpFlow("button")}
               />
             )}
 
@@ -1396,7 +1441,7 @@ export default function PatientHomePage() {
                     <div className="flex items-center justify-between gap-gutter-sm">
                       <div className="flex items-center gap-gutter-xs">
                         <AppIcon name="record_voice_over" className="text-[20px] text-primary" />
-                        <span className="font-label text-label-md text-primary">FAMILIAR</span>
+                        <span className="font-label text-label-md text-primary">MemoCare</span>
                       </div>
                       <button
                         type="button"

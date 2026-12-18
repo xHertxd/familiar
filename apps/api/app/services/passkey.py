@@ -77,7 +77,7 @@ def build_registration_options(
     ]
     options = generate_registration_options(
         rp_id=rp_id,
-        rp_name="FAMILIAR Caregiver",
+        rp_name="MemoCare Caregiver",
         user_id=user_id.bytes,
         user_name=user_label,
         user_display_name=user_label,

@@ -490,6 +490,11 @@ async def handle_patient_voice(
     with get_conn() as conn:
         people, recordings = _load_patient_people_and_recordings(conn, target_patient_id)
         occurrences, next_due = _load_today_reminders(conn, target_patient_id)
+        patient_prefs_row = conn.execute(
+            "SELECT care_preferences FROM patients WHERE id = %s",
+            (target_patient_id,),
+        ).fetchone()
+        safe_places = (patient_prefs_row or {}).get("care_preferences", {}).get("safe_places") or []
         primary_contact = conn.execute(
             """
             SELECT id, name, relationship, phone_number
@@ -562,6 +567,14 @@ async def handle_patient_voice(
         else:
             fallback_speech = "You have no reminders scheduled for today."
         action = {"type": "SHOW_REMINDERS", "count": len(occurrences)}
+    elif intent == "NAVIGATE_HOME":
+        home_place = next((p for p in safe_places if p.get("is_home")), safe_places[0] if safe_places else None)
+        if home_place:
+            addr = f" at {home_place['address']}" if home_place.get("address") else ""
+            fallback_speech = f"Opening directions to {home_place.get('label', 'Home')}{addr}."
+        else:
+            fallback_speech = "Opening GPS maps so we can guide you to a safe place."
+        action = {"type": "OPEN_NAVIGATION", "home_place": home_place}
     elif intent == "REQUEST_HELP":
         requires_confirmation = True
         if primary_contact:

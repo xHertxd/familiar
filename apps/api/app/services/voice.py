@@ -10,6 +10,7 @@ ALLOWED_INTENTS = (
     "PLAY_RECORDING",
     "GET_NEXT_REMINDER",
     "GET_TODAY_ROUTINE",
+    "NAVIGATE_HOME",
     "REQUEST_HELP",
     "UNKNOWN_INTENT",
 )
@@ -20,10 +21,23 @@ _HELP_KEYWORDS = (
     "call",
     "contact",
     "scared",
-    "lost",
     "madad",
     "bachao",
     "phone",
+)
+_NAV_KEYWORDS = (
+    "take me home",
+    "go home",
+    "where is home",
+    "navigate",
+    "directions",
+    "safe place",
+    "i am lost",
+    "i'm lost",
+    "lost",
+    "map",
+    "ghar",
+    "rasta",
 )
 _IDENTIFY_KEYWORDS = (
     "who is",
@@ -157,6 +171,8 @@ def classify_intent_deterministic(
 
     if any(kw in lower for kw in _HELP_KEYWORDS):
         return "REQUEST_HELP", 0.9, matched_person, matched_rec
+    if any(kw in lower for kw in _NAV_KEYWORDS):
+        return "NAVIGATE_HOME", 0.9, matched_person, matched_rec
     if any(kw in lower for kw in _IDENTIFY_KEYWORDS):
         return "IDENTIFY_PERSON", 0.9, matched_person, matched_rec
     if any(kw in lower for kw in _PLAY_KEYWORDS) or matched_rec is not None:
@@ -210,7 +226,7 @@ def classify_intent_with_groq(
     system_prompt = (
         "You are a calm, respectful assistant for an Alzheimer's care app. "
         "Classify the user's message into EXACTLY ONE intent from: "
-        "IDENTIFY_PERSON, PLAY_RECORDING, GET_NEXT_REMINDER, GET_TODAY_ROUTINE, REQUEST_HELP, UNKNOWN_INTENT. "
+        "IDENTIFY_PERSON, PLAY_RECORDING, GET_NEXT_REMINDER, GET_TODAY_ROUTINE, NAVIGATE_HOME, REQUEST_HELP, UNKNOWN_INTENT. "
         "Reply ONLY with valid JSON: "
         '{"intent": "...", "confidence": 0.0-1.0, "recording_id": "uuid or null", "speech_text": "1-2 short calm sentences"}. '
         "CRITICAL RULES: Use ONLY facts provided in the JSON context. Never invent names, memories, or medical advice. "

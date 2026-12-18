@@ -16,7 +16,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FAMILIAR — Assistive Memory & Routine Companion",
+  title: "MemoCare — Assistive Memory & Routine Companion",
   description:
     "A calm memory companion for the people you love. Recognize family faces, hear familiar voices, and follow gentle daily routines.",
   manifest: "/manifest.webmanifest",

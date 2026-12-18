@@ -1,7 +1,18 @@
+export type SafePlace = {
+  id: string;
+  label: string;
+  category: "home" | "safe_place" | "custom";
+  address: string;
+  lat: number;
+  lng: number;
+  is_home?: boolean;
+};
+
 export type CarePreferences = {
   font_scale?: "normal" | "large" | "xlarge";
   tts_rate?: number;
   auto_read_match?: boolean;
+  safe_places?: SafePlace[];
 };
 
 export type PatientRow = {
@@ -163,6 +174,7 @@ export type VoiceCommandResponse = {
     | "PLAY_RECORDING"
     | "GET_NEXT_REMINDER"
     | "GET_TODAY_ROUTINE"
+    | "NAVIGATE_HOME"
     | "REQUEST_HELP"
     | "UNKNOWN_INTENT";
   transcript: string;

@@ -173,6 +173,9 @@ def test_voice_deterministic_fallback_intents() -> None:
     intent_who, _, _, _ = classify_intent_deterministic("Who is this person?", people, recordings)
     assert intent_who == "IDENTIFY_PERSON"
 
+    intent_nav, _, _, _ = classify_intent_deterministic("Take me home please", people, recordings)
+    assert intent_nav == "NAVIGATE_HOME"
+
 
 def test_face_three_state_matching() -> None:
     p1 = str(uuid4())

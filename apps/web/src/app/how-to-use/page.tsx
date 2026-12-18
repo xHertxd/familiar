@@ -15,7 +15,7 @@ export default function HowToUsePage() {
             <span>Back</span>
           </Link>
           <div className="flex items-center gap-gutter-md">
-            <h1 className="font-headline text-headline-md text-on-surface">How to Use FAMILIAR</h1>
+            <h1 className="font-headline text-headline-md text-on-surface">How to Use MemoCare</h1>
             <Link
               href="/login"
               className="min-h-[40px] px-gutter-md bg-primary text-on-primary rounded-full font-label text-label-md inline-flex items-center justify-center"

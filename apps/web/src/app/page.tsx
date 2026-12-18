@@ -39,9 +39,9 @@ export default function HomePage() {
         <header className="flex items-center justify-between gap-gutter-sm">
           <div className="flex items-center gap-gutter-sm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="FAMILIAR logo" className="w-8 h-8 rounded-sm object-cover" />
+            <img src="/logo.png" alt="MemoCare logo" className="w-8 h-8 rounded-sm object-cover" />
             <span className="font-headline text-headline-sm text-primary tracking-tight">
-              FAMILIAR
+              MemoCare
             </span>
           </div>
           <div className="flex items-center gap-gutter-md">
@@ -153,7 +153,7 @@ export default function HomePage() {
             {/* Inset-Grouped Feature List */}
             <div className="flex flex-col gap-gutter-xs">
               <span className="px-gutter-sm font-label text-label-sm text-on-surface-muted">
-                What FAMILIAR includes
+                What MemoCare includes
               </span>
               <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
                 <div className="p-gutter-md flex items-center gap-gutter-md">
@@ -204,7 +204,7 @@ export default function HomePage() {
                 href="/how-to-use"
                 className="min-h-[48px] px-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
               >
-                <span className="font-body text-body-md text-on-surface">How FAMILIAR works</span>
+                <span className="font-body text-body-md text-on-surface">How MemoCare works</span>
                 <AppIcon name="chevron_right" className="text-[18px] text-on-surface-muted" />
               </Link>
               <Link

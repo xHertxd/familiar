@@ -4,8 +4,8 @@ export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "FAMILIAR — Assistive Companion",
-    short_name: "FAMILIAR",
+    name: "MemoCare — Assistive Companion",
+    short_name: "MemoCare",
     description: "Voice-first assistive companion for familiarity, family voices, and daily routines.",
     start_url: "/",
     display: "standalone",

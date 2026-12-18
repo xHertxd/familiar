@@ -107,7 +107,7 @@ export function RemindersSidebar({
     if (dueToNotify.length > 0 && typeof window !== "undefined" && "Notification" in window) {
       for (const occ of dueToNotify) {
         try {
-          new Notification(`FAMILIAR Reminder (${occ.time_of_day})`, {
+          new Notification(`MemoCare Reminder (${occ.time_of_day})`, {
             body: occ.instruction ? `${occ.title} — ${occ.instruction}` : occ.title,
             tag: `familiar-${occ.reminder_id}-${occ.scheduled_for}`,
           });
