@@ -688,7 +688,7 @@ def test_caregiver_delete_person_profile_and_patient_forbidden(monkeypatch) -> N
         def execute(self, sql: str, params=None):
             q = " ".join(sql.split())
             self.queries.append(q)
-            if "FROM caregiver_patient_links" in q:
+            if "FROM caregiver_memberships" in q:
                 return _FakeResult(row={"role": "primary_caregiver"})
             if "SELECT patient_id, display_name, avatar_storage_path FROM person_profiles" in q:
                 return _FakeResult(
@@ -717,22 +717,27 @@ def test_caregiver_delete_person_profile_and_patient_forbidden(monkeypatch) -> N
         lambda path: deleted_storage.append(path),
     )
 
-    cg_token = _make_caregiver_jwt(caregiver_id)
-    with TestClient(app) as client:
-        res = client.delete(
-            f"/api/v1/caregiver/people/{person_id}",
-            headers={"Authorization": f"Bearer {cg_token}"},
-        )
-        assert res.status_code == 200
-        assert res.json() == {"ok": True}
-        assert deleted_storage == [f"{patient_id}/avatar.jpg"]
-        assert any("DELETE FROM person_profiles" in q for q in fake_conn.queries)
+    try:
+        with TestClient(app) as client:
+            app.dependency_overrides[get_auth_context] = lambda: AuthContext(
+                role="caregiver",
+                user_id=caregiver_id,
+                patient_id=None,
+            )
+            res = client.delete(f"/api/v1/caregiver/people/{person_id}")
+            assert res.status_code == 200
+            assert res.json() == {"ok": True}
+            assert deleted_storage == [f"{patient_id}/avatar.jpg"]
+            assert any("DELETE FROM person_profiles" in q for q in fake_conn.queries)
 
-        pt_token = issue_patient_token(patient_id, uuid4(), ttl_hours=1)
-        forbidden = client.delete(
-            f"/api/v1/caregiver/people/{person_id}",
-            headers={"Authorization": f"Bearer {pt_token}"},
-        )
-        assert forbidden.status_code == 403
+            app.dependency_overrides[get_auth_context] = lambda: AuthContext(
+                role="patient",
+                user_id=None,
+                patient_id=patient_id,
+            )
+            forbidden = client.delete(f"/api/v1/caregiver/people/{person_id}")
+            assert forbidden.status_code == 403
+    finally:
+        app.dependency_overrides.clear()
 
 
