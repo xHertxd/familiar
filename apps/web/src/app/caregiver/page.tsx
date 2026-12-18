@@ -512,9 +512,9 @@ export default function CaregiverPage() {
   return (
     <div
       ref={portalRef}
-      className="min-h-screen w-full bg-surface text-on-surface flex flex-col lg:flex-row"
+      className="min-h-screen w-full bg-surface text-on-surface flex flex-col"
     >
-      <aside className="hidden lg:flex lg:w-64 xl:w-72 shrink-0 bg-surface-elevated border-r border-outline-variant px-5 py-5 flex-col justify-between gap-4 sticky top-0 h-screen">
+      <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:w-64 xl:w-72 lg:h-dvh bg-surface-elevated border-r border-outline-variant px-5 py-5 flex-col justify-between gap-4">
         <div className="flex flex-col gap-4 min-h-0 flex-1">
           <Link href="/" className="flex items-center gap-gutter-sm shrink-0">
             <img
@@ -882,7 +882,7 @@ export default function CaregiverPage() {
         </div>
       )}
 
-      <div className="w-full max-w-md md:max-w-full lg:flex-1 lg:min-w-0 mx-auto lg:mx-0 flex-1 flex flex-col">
+      <div className="w-full max-w-md md:max-w-full lg:pl-64 xl:pl-72 mx-auto lg:mx-0 flex-1 flex flex-col min-w-0">
         {selectedId && activePatient && (
           <div className="hidden lg:flex items-center justify-between gap-4 px-8 py-3 bg-surface-elevated/85 backdrop-blur border-b border-outline-variant sticky top-0 z-20">
             <div className="flex items-center gap-3 min-w-0">
