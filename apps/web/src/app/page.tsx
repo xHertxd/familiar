@@ -18,6 +18,18 @@ import { useClientSnapshot } from "@/lib/clientHooks";
 
 type StageTab = "patient" | "voice" | "caregiver";
 
+const HERO_WORD = ["M", "E", "M", "O", "C", "A", "R", "E"];
+const HOVER_PALETTE = [
+  "#174C45",
+  "#247A6C",
+  "#C58D50",
+  "#4C9F38",
+  "#B84A39",
+  "#247A6C",
+  "#C58D50",
+  "#174C45",
+];
+
 export default function HomePage() {
   const router = useRouter();
   const hasPatientSession = useClientSnapshot(() => Boolean(getPatientToken()), false);
@@ -25,6 +37,7 @@ export default function HomePage() {
   const [restoredMode, setRestoredMode] = useState<"patient" | "caregiver" | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [stageTab, setStageTab] = useState<StageTab>("patient");
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const landingRef = useRef<HTMLDivElement | null>(null);
 
   const activeMode = hasPatientSession
@@ -105,9 +118,51 @@ export default function HomePage() {
       });
 
       gsap.fromTo(
-        "[data-hero-line]",
+        "[data-hero-char]",
         { yPercent: 108, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: 0.85, stagger: 0.1, ease: "power4.out" }
+        { yPercent: 0, opacity: 1, duration: 0.75, stagger: 0.045, ease: "power4.out" }
+      );
+
+      gsap.fromTo(
+        "[data-hero-wordmark]",
+        { letterSpacing: "-0.045em" },
+        {
+          letterSpacing: "0.055em",
+          ease: "none",
+          scrollTrigger: {
+            trigger: "[data-hero-wordmark]",
+            start: "top 18%",
+            end: "+=420",
+            scrub: 0.45,
+          },
+        }
+      );
+
+      gsap.to("[data-hero-char]", {
+        color: (index: number) => (index % 2 === 0 ? "#C58D50" : "#288072"),
+        ease: "none",
+        stagger: 0.06,
+        scrollTrigger: {
+          trigger: "[data-hero-wordmark]",
+          start: "top 18%",
+          end: "+=420",
+          scrub: 0.45,
+        },
+      });
+
+      gsap.fromTo(
+        "[data-hero-underline]",
+        { scaleX: 0.18 },
+        {
+          scaleX: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "[data-hero-wordmark]",
+            start: "top 18%",
+            end: "+=420",
+            scrub: 0.45,
+          },
+        }
       );
 
       gsap.fromTo(
@@ -475,28 +530,61 @@ export default function HomePage() {
               </span>
             </div>
 
-            <h1 className="font-headline font-bold text-[clamp(2.45rem,6.4vw,5.15rem)] leading-[0.98] tracking-[-0.04em] text-on-surface max-w-4xl">
-              <span className="block overflow-hidden pb-1">
-                <span data-hero-line className="block">
-                  Memory, met with warmth—
-                </span>
-              </span>
-              <span className="block overflow-hidden pb-2">
-                <span
-                  data-hero-line
-                  className="block bg-gradient-to-r from-primary via-[#247669] to-secondary bg-clip-text text-transparent"
-                >
-                  never clinical tests.
-                </span>
-              </span>
-            </h1>
+            <div className="flex flex-col items-center gap-3 w-full">
+              <h1
+                aria-label="MEMOCARE"
+                data-hero-wordmark
+                onMouseLeave={() => setHoveredIdx(null)}
+                className="font-headline font-bold text-[clamp(3.2rem,13.2vw,10.25rem)] leading-[0.88] tracking-[-0.045em] text-primary select-none flex items-center justify-center overflow-hidden py-1 cursor-default"
+              >
+                {HERO_WORD.map((ch, idx) => {
+                  const dist = hoveredIdx === null ? 99 : Math.abs(idx - hoveredIdx);
+                  const activeColor =
+                    dist === 0
+                      ? HOVER_PALETTE[idx]
+                      : dist === 1
+                      ? "#C58D50"
+                      : dist === 2
+                      ? "#2B7A6D"
+                      : undefined;
+                  return (
+                    <span key={idx} data-hero-char className="inline-block">
+                      <span
+                        onMouseEnter={() => setHoveredIdx(idx)}
+                        style={{
+                          color: activeColor,
+                          textShadow:
+                            dist === 0
+                              ? `0 0 28px ${HOVER_PALETTE[idx]}55`
+                              : dist === 1
+                              ? "0 0 18px rgba(197,141,80,0.35)"
+                              : undefined,
+                        }}
+                        className="inline-block transition-colors duration-300"
+                      >
+                        {ch}
+                      </span>
+                    </span>
+                  );
+                })}
+              </h1>
+              <div
+                aria-hidden="true"
+                className="w-48 sm:w-72 h-1 rounded-full bg-outline-variant/60 overflow-hidden"
+              >
+                <div
+                  data-hero-underline
+                  className="h-full w-full origin-center bg-gradient-to-r from-primary via-secondary to-primary"
+                />
+              </div>
+            </div>
 
             <p
               data-hero-stagger
               className="font-body text-body-lg lg:text-headline-sm font-normal text-on-surface-muted max-w-2xl text-pretty"
             >
-              One calm, glare-free screen that recognizes familiar faces, speaks in loved ones&apos;
-              voices, anchors daily routines, and walks your family member home step by step.
+              Calm memory, familiar voices, and safe navigation for the people you love—on one
+              glare-free screen.
             </p>
 
             <div
