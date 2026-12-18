@@ -213,7 +213,7 @@ export function SanctuaryFooter() {
 
           <div className="flex flex-col gap-3 col-span-2 sm:col-span-1">
             <span className="font-label text-label-sm uppercase tracking-wider text-[#C58D50]">
-              Guidance
+              Guidance &amp; Legal
             </span>
             <Link
               href="/how-to-use"
@@ -222,10 +222,16 @@ export function SanctuaryFooter() {
               Step-by-Step Guide
             </Link>
             <Link
-              href="/login"
+              href="/privacy"
               className="font-body text-body-md text-[#FAF8F3]/80 hover:text-white transition-colors"
             >
-              Sign In
+              Privacy Policy
+            </Link>
+            <Link
+              href="/terms"
+              className="font-body text-body-md text-[#FAF8F3]/80 hover:text-white transition-colors"
+            >
+              Terms of Use
             </Link>
           </div>
         </div>

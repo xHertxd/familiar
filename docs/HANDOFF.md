@@ -1,7 +1,7 @@
 # MemoCare — Live Session Handoff
 
 **Last Updated:** 2026-12-18  
-**Current Phase:** Fixed Full-Height Caregiver Sidebar (`lg:fixed lg:inset-y-0 lg:h-dvh`) + GSAP Scroll Animations & Sculptural MEMOCARE Footer Complete (`27/27` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
+**Current Phase:** Dedicated Terms & Privacy Pages (`/privacy`, `/terms`, `/terms-and-privacy`) + Fixed Caregiver Sidebar & Sculptural MEMOCARE Footer Complete (`27/27` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
 
 ---
 

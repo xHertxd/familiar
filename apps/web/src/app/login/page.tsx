@@ -526,8 +526,24 @@ export default function LoginPage() {
                         className="mt-1 w-5 h-5 rounded-sm border-outline text-primary accent-primary shrink-0"
                       />
                       <span className="font-body text-body-sm text-on-surface text-pretty">
-                        I confirm I have appropriate consent to store family photos and voice
-                        notes, and understand MemoCare is not a diagnostic or emergency service.
+                        I agree to the{" "}
+                        <Link
+                          href="/terms"
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-primary font-label underline"
+                        >
+                          Terms of Use
+                        </Link>{" "}
+                        &amp;{" "}
+                        <Link
+                          href="/privacy"
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-primary font-label underline"
+                        >
+                          Privacy Policy
+                        </Link>
+                        , confirm family consent to store photos and voice notes, and understand
+                        MemoCare is not a diagnostic or emergency service.
                       </span>
                     </label>
                   )}
