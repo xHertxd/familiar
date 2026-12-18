@@ -234,6 +234,7 @@ CREATE TABLE voice_interactions (
                          'PLAY_RECORDING',
                          'GET_NEXT_REMINDER',
                          'GET_TODAY_ROUTINE',
+                         'NAVIGATE_HOME',
                          'REQUEST_HELP',
                          'UNKNOWN_INTENT'
                      )),

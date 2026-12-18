@@ -31,6 +31,7 @@
 - [x] **Cross-Domain Persistent Session Bridge & Mobile Wrapping Polish (`apps/api/app/services/session_bridge.py`, `apps/api/app/routers/auth.py`, `apps/api/app/routers/caregiver.py`, `apps/web/src/lib/api.ts`, `apps/web/src/components/SessionBridge.tsx`, `apps/web/src/app/globals.css`):**
   - Added backend cross-domain `HttpOnly` session cookies (`SameSite=None; Secure` over HTTPS, `SameSite=Lax` on localhost), `GET /auth/session/restore`, `POST /auth/session/sync`, `POST /auth/session/handoff`, `POST /auth/session/claim`, `POST /auth/session/logout`, open HTTPS/localhost CORS regex with `allow_credentials=True`, global `<SessionBridge />` auto-restore across domains, 1-click **"Cross-Domain Session Sync"** card in Caregiver Settings, fluid `clamp()` mobile headings + responsive button/card text wrapping across Patient/Caregiver views.
 - [x] `apps/api` tests passing (`26/26` in `tests/test_foundation.py`, `tests/test_caregiver_and_patient.py`, `tests/test_improvements.py`)
+- [x] Live end-to-end API & Playwright browser UI verification complete (`0` console errors, `0` uncaught errors, `0` 5xx errors across Desktop `1280×800` & Mobile `390×844`), including fixing `voice_interactions_mapped_intent_check` in `docs/SCHEMA.sql` and live Postgres to permit `'NAVIGATE_HOME'`.
 - [x] `apps/web` lint (`npm run lint`, 0 errors / 0 warnings) & production build (`npm run build`, 15 static pages including `/onboarding`) passing
 - [x] Docs & summary updated in `docs/` (`UI_UX_HANDOFF.md` for design handoff) and `Familiar.md`
 
