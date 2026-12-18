@@ -3,20 +3,12 @@
 import { AppIcon } from "@/components/AppIcon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { apiFetch, getCaregiverToken, getPatientToken } from "@/lib/api";
+import { useEffect } from "react";
+import { getCaregiverToken, getPatientToken } from "@/lib/api";
 import { useClientSnapshot } from "@/lib/clientHooks";
-
-type HealthResponse = {
-  status: string;
-  database: { connected: boolean; detail: string };
-  storage_backend: string;
-};
 
 export default function HomePage() {
   const router = useRouter();
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [healthError, setHealthError] = useState<string | null>(null);
   const hasPatientSession = useClientSnapshot(() => Boolean(getPatientToken()), false);
   const hasCaregiverSession = useClientSnapshot(() => Boolean(getCaregiverToken()), false);
   const isLoggedIn = hasPatientSession || hasCaregiverSession;
@@ -24,11 +16,7 @@ export default function HomePage() {
   useEffect(() => {
     if (isLoggedIn) {
       router.replace("/patient");
-      return;
     }
-    apiFetch<HealthResponse>("/health")
-      .then(setHealth)
-      .catch((err: Error) => setHealthError(err.message));
   }, [isLoggedIn, router]);
 
   if (isLoggedIn) {
@@ -149,35 +137,6 @@ export default function HomePage() {
                 </Link>
               </div>
             )}
-
-            {/* Live Backend Connectivity Pill */}
-            <div className="bg-surface-elevated rounded-md p-gutter-md border border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
-              {health ? (
-                <>
-                  <span className="inline-flex items-center gap-gutter-sm font-label text-label-md text-on-surface">
-                    <span
-                      className={`w-2.5 h-2.5 rounded-full ${
-                        health.database.connected ? "bg-primary" : "bg-secondary"
-                      }`}
-                      aria-hidden="true"
-                    />
-                    Backend:{" "}
-                    {health.database.connected
-                      ? "Connected"
-                      : `Waiting for DB (${health.database.detail})`}
-                  </span>
-                  <span className="px-gutter-sm py-gutter-xs rounded-sm bg-surface font-mono text-mono-sm text-on-surface-muted">
-                    Storage: {health.storage_backend}
-                  </span>
-                </>
-              ) : (
-                <span className="font-body text-body-sm text-on-surface-muted">
-                  {healthError
-                    ? `Backend unreachable (${healthError}). Start FastAPI on port 8000.`
-                    : "Checking backend status..."}
-                </span>
-              )}
-            </div>
           </section>
 
           {/* Right Column: Artwork (desktop) + Inset Feature List + Quick Links */}
@@ -326,7 +285,7 @@ export default function HomePage() {
                 <AppIcon name="arrow_forward" className="text-[18px]" />
               </span>
               <span className="font-body text-body-sm text-on-surface-muted">
-                {health ? `Storage: ${health.storage_backend}` : "Encrypted Sync"}
+                Encrypted Sync
               </span>
             </div>
           </Link>
