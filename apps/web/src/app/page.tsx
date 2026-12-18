@@ -63,29 +63,47 @@ export default function HomePage() {
             </span>
           </Link>
 
-          <nav aria-label="Primary navigation" className="hidden sm:flex items-center gap-gutter-sm shrink-0">
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-gutter-md lg:gap-gutter-lg shrink-0">
+            <a
+              href="#why-memocare"
+              className="min-h-[44px] inline-flex items-center font-label text-label-md text-on-surface-muted hover:text-on-surface transition-colors whitespace-nowrap"
+            >
+              Why MemoCare
+            </a>
+            <a
+              href="#features"
+              className="min-h-[44px] inline-flex items-center font-label text-label-md text-on-surface-muted hover:text-on-surface transition-colors whitespace-nowrap"
+            >
+              Features
+            </a>
             <a
               href="#how-it-works"
-              className="min-h-[44px] sm:min-h-[48px] px-gutter-md rounded-full bg-surface-elevated border border-outline-variant inline-flex items-center font-label text-label-md text-on-surface hover:bg-surface-cream transition-colors whitespace-nowrap"
+              className="min-h-[44px] inline-flex items-center font-label text-label-md text-on-surface-muted hover:text-on-surface transition-colors whitespace-nowrap"
             >
-              How it works
+              How It Works
             </a>
             <Link
+              href="/how-to-use"
+              className="min-h-[44px] inline-flex items-center font-label text-label-md text-on-surface-muted hover:text-on-surface transition-colors whitespace-nowrap"
+            >
+              Guide
+            </Link>
+            <Link
               href="/login"
-              className="min-h-[44px] sm:min-h-[48px] px-gutter-md rounded-full bg-surface-elevated border border-outline-variant inline-flex items-center font-label text-label-md text-on-surface hover:bg-surface-cream transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-gutter-md rounded-full bg-surface-elevated border border-outline-variant inline-flex items-center font-label text-label-md text-on-surface hover:bg-surface-cream transition-colors whitespace-nowrap"
             >
               Sign In
             </Link>
             <Link
               href="/onboarding"
-              className="min-h-[44px] sm:min-h-[48px] px-gutter-lg rounded-full bg-primary text-on-primary inline-flex items-center font-label text-label-md hover:opacity-95 transition-opacity whitespace-nowrap"
+              className="min-h-[44px] px-gutter-lg rounded-full bg-primary text-on-primary inline-flex items-center font-label text-label-md hover:opacity-95 transition-opacity whitespace-nowrap"
             >
               Get Started
             </Link>
           </nav>
 
           {/* Mobile Hamburger Menu Button + Sign In Pill */}
-          <div className="flex sm:hidden items-center gap-2 shrink-0">
+          <div className="flex md:hidden items-center gap-2 shrink-0">
             <Link
               href="/login"
               className="min-h-[42px] px-4 rounded-full bg-primary text-on-primary inline-flex items-center font-label text-label-sm whitespace-nowrap"
@@ -107,8 +125,24 @@ export default function HomePage() {
         {mobileMenuOpen && (
           <nav
             aria-label="Mobile menu"
-            className="sm:hidden bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden sanctuary-shadow menu-reveal"
+            className="md:hidden bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden sanctuary-shadow menu-reveal"
           >
+            <a
+              href="#why-memocare"
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[48px] px-gutter-md flex items-center justify-between font-body text-body-md text-on-surface hover:bg-surface-cream"
+            >
+              <span>Why MemoCare</span>
+              <AppIcon name="chevron_right" className="text-[18px] text-on-surface-muted" />
+            </a>
+            <a
+              href="#features"
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[48px] px-gutter-md flex items-center justify-between font-body text-body-md text-on-surface hover:bg-surface-cream"
+            >
+              <span>Features</span>
+              <AppIcon name="chevron_right" className="text-[18px] text-on-surface-muted" />
+            </a>
             <a
               href="#how-it-works"
               onClick={() => setMobileMenuOpen(false)}
@@ -210,7 +244,7 @@ export default function HomePage() {
           </section>
 
           {/* 2. Why MemoCare (USPs) */}
-          <section className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
+          <section id="why-memocare" className="flex flex-col gap-gutter-md lg:gap-gutter-lg scroll-mt-6">
             <div className="flex flex-col gap-gutter-xs max-w-2xl">
               <h2 className="font-headline text-headline-md lg:text-editorial-lg text-on-surface text-balance">
                 Designed for dignity, never clinical.
@@ -274,8 +308,8 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-gutter-md lg:gap-gutter-lg">
-              <div className="lg:col-span-2 bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md lg:gap-gutter-lg items-stretch">
+              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
                 <div className="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center shrink-0">
                   <AppIcon name="photo_camera" className="text-[24px]" />
                 </div>
@@ -288,7 +322,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-2 bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow">
+              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
                 <div className="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center shrink-0">
                   <AppIcon name="graphic_eq" className="text-[24px]" />
                 </div>
@@ -303,7 +337,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-2 bg-primary text-on-primary rounded-xl p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow">
+              <div className="bg-primary text-on-primary rounded-xl p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
                 <div className="w-12 h-12 rounded-md bg-surface-elevated/15 text-on-primary flex items-center justify-center shrink-0">
                   <AppIcon name="navigation" className="text-[24px]" />
                 </div>
@@ -316,7 +350,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-3 bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow">
+              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
                 <div className="w-12 h-12 rounded-md bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
                   <AppIcon name="notifications_active" className="text-[24px]" />
                 </div>
@@ -331,7 +365,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-3 bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow">
+              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
                 <div className="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center shrink-0">
                   <AppIcon name="mic" className="text-[24px]" />
                 </div>
@@ -342,6 +376,21 @@ export default function HomePage() {
                   <p className="font-body text-body-md text-on-surface-muted text-pretty">
                     One tap to ask &ldquo;When is Rahul coming over?&rdquo; or &ldquo;What day is
                     it?&rdquo; with calm spoken and written answers.
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg flex items-start gap-gutter-md sanctuary-shadow card-interactive">
+                <div className="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center shrink-0">
+                  <AppIcon name="laptop_mac" className="text-[24px]" />
+                </div>
+                <div className="flex flex-col gap-gutter-xs">
+                  <h3 className="font-headline text-headline-sm text-on-surface">
+                    Desktop Caregiver Portal
+                  </h3>
+                  <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                    Manage trusted people, record voice notes, set home GPS coordinates, and
+                    monitor calm activity from your laptop.
                   </p>
                 </div>
               </div>

@@ -21,6 +21,7 @@ export type AppIconName =
   | "headphones"
   | "help_outline"
   | "home"
+  | "laptop_mac"
   | "location_on"
   | "lock"
   | "logout"
@@ -552,6 +553,13 @@ function renderIconPaths(name: AppIconName): ReactNode {
         <>
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
           <path d="M14.5 9.5a1.8 1.8 0 0 0-2.5 0 1.8 1.8 0 0 0-2.5 0 1.9 1.9 0 0 0 0 2.6L12 14.5l2.5-2.4a1.9 1.9 0 0 0 0-2.6Z" />
+        </>
+      );
+    case "laptop_mac":
+      return (
+        <>
+          <rect width="16" height="11" x="4" y="4" rx="1.5" />
+          <path d="M2 18h20" />
         </>
       );
   }
