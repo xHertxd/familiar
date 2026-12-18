@@ -169,7 +169,7 @@ export function WhoIsThisScanner({
               {copy.whoIsThisTab}
             </span>
             <span className="font-body text-body-sm text-on-secondary-container">
-              Face scan pauses offline. Browse your saved Trusted People below instead.
+              Face scan pauses offline. Reconnect to internet to identify someone with the camera.
             </span>
           </div>
           <AppIcon name="videocam_off" className="text-[24px] text-on-secondary-container shrink-0" />

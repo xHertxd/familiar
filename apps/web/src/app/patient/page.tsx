@@ -843,8 +843,8 @@ export default function PatientHomePage() {
             </div>
             <p className="font-body text-body-md text-on-secondary-container text-pretty">
               {lang === "hi"
-                ? "आप अब भी अपने लोगों के कार्ड, सहेजे गए संदेश और रिमाइंडर देख सकते हैं।"
-                : "You can still browse Trusted People, listen to saved voice notes, read Memory Moments, and confirm reminders. Camera and voice assistant pause until internet returns."}
+                ? "आप अब भी सहेजे गए संदेश, यादगार कहानियाँ और रिमाइंडर देख सकते हैं। इंटरनेट लौटने पर कैमरा और वॉइस असिस्टेंट फिर शुरू होंगे।"
+                : "You can still listen to saved voice notes, read Memory Moments, and confirm reminders. Camera and voice assistant pause until internet returns."}
             </p>
           </section>
         )}
@@ -893,8 +893,8 @@ export default function PatientHomePage() {
                       </h2>
                       <p className={`font-body ${bodyScaleCls} text-on-primary opacity-90`}>
                         {lang === "hi"
-                          ? `कैमरे से चेहरा पहचानें या परिवार के कार्ड देखें (${people.length})`
-                          : `Check a face with camera or browse family (${people.length})`}
+                          ? "कैमरे से चेहरा पहचानें"
+                          : "Check a face with camera"}
                       </p>
                     </div>
                   </div>
@@ -1018,112 +1018,15 @@ export default function PatientHomePage() {
               </section>
             )}
 
-            {/* WHO IS THIS + TRUSTED PEOPLE OFFLINE */}
+            {/* WHO IS THIS CAMERA SCANNER */}
             {section === "people" && (
-              <div className="flex flex-col gap-gutter-lg">
-                <WhoIsThisScanner
-                  isOnline={isOnline}
-                  lang={lang}
-                  autoReadMatch={autoReadMatch}
-                  onSpeak={speakText}
-                  onPlayRecording={playRecording}
-                />
-
-                <section className="flex flex-col gap-gutter-md">
-                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                    <h2 className="font-headline text-headline-md text-on-surface">
-                      {copy.trustedPeopleTab}
-                    </h2>
-                    <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">
-                      <AppIcon name="videocam_off" className="text-[16px]" />
-                      <span>No Camera Needed</span>
-                    </span>
-                  </div>
-
-                  {people.length === 0 ? (
-                    <p className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-lg font-body text-body-md text-on-surface-muted">
-                      {copy.noPeopleYet}
-                    </p>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                      {people.map((p) => {
-                        const summary = `This is ${p.display_name}, your ${p.relationship.toLowerCase()}. ${
-                          p.introduction || ""
-                        } ${p.conversation_prompt || ""}`;
-                        return (
-                          <article
-                            key={p.id}
-                            className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm"
-                          >
-                            <div className="flex flex-col gap-gutter-sm">
-                              <div className="flex items-center gap-gutter-md">
-                                {p.avatar_url ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img
-                                    src={p.avatar_url}
-                                    alt={p.display_name}
-                                    className="w-16 h-16 rounded-md object-cover shrink-0 border border-outline-variant"
-                                  />
-                                ) : (
-                                  <div className="w-16 h-16 rounded-md bg-tertiary-container text-primary flex items-center justify-center font-headline text-headline-md shrink-0">
-                                    {p.display_name.slice(0, 2).toUpperCase()}
-                                  </div>
-                                )}
-                                <div className="flex flex-col gap-gutter-xs min-w-0">
-                                  <h3 className="font-headline text-headline-md text-on-surface truncate">
-                                    {p.display_name}
-                                  </h3>
-                                  <span className="inline-flex self-start px-gutter-sm py-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">
-                                    {p.relationship}
-                                  </span>
-                                </div>
-                              </div>
-
-                              {p.introduction && (
-                                <p className={`font-body ${bodyScaleCls} text-on-surface text-pretty`}>
-                                  &ldquo;{p.introduction}&rdquo;
-                                </p>
-                              )}
-                              {p.conversation_prompt && (
-                                <p className="font-body text-body-sm text-on-surface-muted bg-surface rounded-sm p-gutter-sm">
-                                  {p.conversation_prompt}
-                                </p>
-                              )}
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs pt-gutter-xs">
-                              <button
-                                type="button"
-                                onClick={() => speakText(summary)}
-                                className="min-h-[44px] bg-primary text-on-primary rounded-sm font-label text-label-sm inline-flex items-center justify-center gap-gutter-xs"
-                              >
-                                <AppIcon name="volume_up" className="text-[18px]" />
-                                <span>{copy.readAloudBtn}</span>
-                              </button>
-                              {p.recordings.length > 0 && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    void playRecording(
-                                      p.recordings[0].id,
-                                      p.recordings[0].title,
-                                      p.recordings[0].playback_url
-                                    )
-                                  }
-                                  className="min-h-[44px] bg-surface rounded-sm border border-outline-variant font-label text-label-sm text-on-surface inline-flex items-center justify-center gap-gutter-xs"
-                                >
-                                  <AppIcon name="play_arrow" className="text-[18px] text-primary" />
-                                  <span>Recorded Note</span>
-                                </button>
-                              )}
-                            </div>
-                          </article>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
-              </div>
+              <WhoIsThisScanner
+                isOnline={isOnline}
+                lang={lang}
+                autoReadMatch={autoReadMatch}
+                onSpeak={speakText}
+                onPlayRecording={playRecording}
+              />
             )}
 
             {/* MEMORY MOMENTS (DIGITAL LIFE STORIES) */}
