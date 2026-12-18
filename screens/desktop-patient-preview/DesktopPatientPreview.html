@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MemoCare — Preview Patient Mode (Desktop)</title>
+  <title>MemoCare â€” Preview Patient Mode (Desktop)</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" data-stitch-original-src="cc4273f5a6abe466===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -111,7 +111,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span data-design-text-token="label-md">Back to Overview</span>
         </a>
         <span class="text-outline" aria-hidden="true">|</span>
-        <span data-design-text-token="label-md" class="font-headline text-label-md text-on-surface">MemoCare · Patient Mode Preview</span>
+        <span data-design-text-token="label-md" class="font-headline text-label-md text-on-surface">MemoCare Â· Patient Mode Preview</span>
       </div>
 
       <span data-design-text-token="label-sm" class="px-gutter-md py-gutter-xs rounded-full bg-tertiary-container text-primary font-label text-label-sm">
@@ -128,7 +128,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="flex flex-col gap-gutter-xs">
             <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-surface-muted">
               <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
-              <span data-design-text-token="label-sm">Online · Living Room Tablet</span>
+              <span data-design-text-token="label-sm">Online Â· Living Room Tablet</span>
             </span>
             <h1 data-design-text-token="display-lg" class="font-headline text-display-lg text-on-surface">Hello, Dadaji</h1>
           </div>
@@ -174,7 +174,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <!-- Voice Dock -->
         <div class="bg-surface-elevated border border-outline-variant rounded-xl p-gutter-lg flex items-center gap-gutter-md">
-          <a href="../mobile-basic-speaking/MobileBasicSpeaking.html" class="min-h-[52px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-lg inline-flex items-center gap-gutter-xs shrink-0">
+          <a href="../desktop-speaking/DesktopSpeaking.html" class="min-h-[52px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-lg inline-flex items-center gap-gutter-xs shrink-0">
             <span class="material-symbols-outlined text-[22px]" aria-hidden="true">mic</span>
             <span data-design-text-token="label-lg">Tap to Speak</span>
           </a>
@@ -193,7 +193,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <div id="desk-preview-reminder" class="p-gutter-lg bg-urgent-container rounded-lg flex flex-col gap-gutter-md">
-          <span id="desk-preview-status" data-design-text-token="label-sm" class="font-label text-label-sm text-urgent">Due Now · 09:45 AM</span>
+          <span id="desk-preview-status" data-design-text-token="label-sm" class="font-label text-label-sm text-urgent">Due Now Â· 09:45 AM</span>
           <p data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Morning Hydration</p>
           <div class="grid grid-cols-2 gap-gutter-sm">
             <button type="button" onclick="ackDeskReminder()" class="min-h-[48px] bg-primary text-on-primary rounded-full font-label text-label-md">
@@ -207,7 +207,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <div class="p-gutter-lg bg-surface rounded-lg border border-outline-variant flex items-center justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
-            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Upcoming · 01:00 PM</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Upcoming Â· 01:00 PM</span>
             <p data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Lunch with Ananya</p>
           </div>
           <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">schedule</span>
@@ -229,7 +229,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       card.classList.add('bg-tertiary-container');
       status.classList.remove('text-urgent');
       status.classList.add('text-primary');
-      status.textContent = 'Seen · Thank you, Dadaji';
+      status.textContent = 'Seen Â· Thank you, Dadaji';
     }
     function snoozeDeskReminder() {
       const card = document.getElementById('desk-preview-reminder');

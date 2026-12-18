@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MemoCare — Walk Home GPS (Desktop)</title>
+  <title>MemoCare â€” Walk Home GPS (Desktop)</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config" data-stitch-original-src="cc4273f5a6abe466===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -139,7 +139,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <main class="flex-1 flex flex-col items-center justify-center text-center gap-gutter-lg py-gutter-md">
       <div class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-surface-elevated/15">
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">my_location</span>
-        <span id="desk-gps-step" data-design-text-token="label-md" class="font-label text-label-md text-on-primary">Step 1 of 3 · GPS Active</span>
+        <span id="desk-gps-step" data-design-text-token="label-md" class="font-label text-label-md text-on-primary">Step 1 of 3 Â· GPS Active</span>
       </div>
 
       <div class="relative w-72 h-72 rounded-full bg-surface-elevated/15 border border-on-primary/25 flex items-center justify-center">
@@ -190,9 +190,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <script>
     const DESK_DIRS = {
-      left: { angle: -90, title: 'Turn Left', cue: 'Turn left in 20 m onto Oak Tree Lane toward Home.', step: 'Step 2 of 3 · GPS Active', distance: '190 m to Home (14 Rose Garden)' },
-      straight: { angle: 0, title: 'Go Straight', cue: 'Walk straight ahead for 120 m along Rose Garden Path.', step: 'Step 1 of 3 · GPS Active', distance: '350 m to Home (14 Rose Garden)' },
-      right: { angle: 90, title: 'Turn Right', cue: 'Turn right onto 14 Rose Garden. Your home gate is ahead.', step: 'Step 3 of 3 · Almost Home', distance: '45 m to Home (14 Rose Garden)' }
+      left: { angle: -90, title: 'Turn Left', cue: 'Turn left in 20 m onto Oak Tree Lane toward Home.', step: 'Step 2 of 3 Â· GPS Active', distance: '190 m to Home (14 Rose Garden)' },
+      straight: { angle: 0, title: 'Go Straight', cue: 'Walk straight ahead for 120 m along Rose Garden Path.', step: 'Step 1 of 3 Â· GPS Active', distance: '350 m to Home (14 Rose Garden)' },
+      right: { angle: 90, title: 'Turn Right', cue: 'Turn right onto 14 Rose Garden. Your home gate is ahead.', step: 'Step 3 of 3 Â· Almost Home', distance: '45 m to Home (14 Rose Garden)' }
     };
     let deskMuted = false;
     function setDeskDir(dir) {

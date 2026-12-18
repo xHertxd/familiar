@@ -1,6 +1,7 @@
 "use client";
 
 import { AppIcon } from "@/components/AppIcon";
+import { LoadingSplash } from "@/components/LoadingSplash";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -131,6 +132,7 @@ export default function PatientHomePage() {
   const isOnline = useIsOnline();
 
   const [profile, setProfile] = useState<PatientProfileResponse | null>(null);
+  const [initialLoaded, setInitialLoaded] = useState(false);
   const [people, setPeople] = useState<PatientPerson[]>([]);
   const [recordings, setRecordings] = useState<RecordingItem[]>([]);
   const [reassuranceRec, setReassuranceRec] = useState<RecordingItem | null>(null);
@@ -363,6 +365,8 @@ export default function PatientHomePage() {
           setReminders(cached.reminders);
         }
       }
+    } finally {
+      setInitialLoaded(true);
     }
   }, [flushOfflineOutbox]);
 
@@ -717,6 +721,10 @@ export default function PatientHomePage() {
   const activeDropInPerson = activeDropIn
     ? people.find((p) => p.display_name.toLowerCase() === activeDropIn.sender_name.toLowerCase())
     : null;
+
+  if (!initialLoaded && !profile) {
+    return <LoadingSplash statusText="Preparing your family circle" />;
+  }
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col">
