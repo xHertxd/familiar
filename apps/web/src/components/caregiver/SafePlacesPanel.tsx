@@ -234,7 +234,7 @@ export function SafePlacesPanel({
         </button>
 
         <form onSubmit={handleAddSafePlace} className="flex flex-col gap-gutter-sm border-t border-outline-variant pt-gutter-md">
-          <div className="grid grid-cols-3 gap-gutter-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-xs">
             {(
               [
                 { id: "home", text: "Home", homeFlag: true },
@@ -379,7 +379,7 @@ export function SafePlacesPanel({
                           {place.label}
                         </span>
                       </div>
-                      <span className="font-body text-body-sm text-on-surface-muted truncate">
+                      <span className="font-body text-body-sm text-on-surface-muted break-words">
                         {place.address}
                       </span>
                     </div>

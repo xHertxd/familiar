@@ -10,6 +10,7 @@ import { WhoIsThisScanner } from "@/components/patient/WhoIsThisScanner";
 import {
   API_BASE_URL,
   apiFetch,
+  ensureCrossDomainSession,
   ensureFreshCaregiverToken,
   getCaregiverToken,
   getPairedPatientId,
@@ -366,10 +367,7 @@ export default function PatientHomePage() {
   }, [flushOfflineOutbox]);
 
   useEffect(() => {
-    if (!getPatientToken() && !getCaregiverToken()) {
-      router.replace("/login?mode=patient");
-      return;
-    }
+    let active = true;
     const params = new URLSearchParams(window.location.search);
     const qSec = params.get("section") as PatientSection | null;
     if (qSec && ["home", "people", "voices", "moments", "places"].includes(qSec)) {
@@ -377,31 +375,10 @@ export default function PatientHomePage() {
     }
 
     const clockTimer = window.setInterval(() => setClockNow(new Date()), 60_000);
-
     const onOnline = () => {
       void refreshPatientData();
     };
     window.addEventListener("online", onOnline);
-    queueMicrotask(() => {
-      if (!getPatientToken() && getCaregiverToken() && !getPairedPatientId()) {
-        void apiFetch<{ patients: Array<{ id: string }> }>("/caregiver/patients", {
-          authMode: "caregiver",
-        })
-          .then((res) => {
-            if (res.patients?.[0]?.id) {
-              setPairedPatientId(res.patients[0].id);
-            }
-          })
-          .catch(() => {
-            // Fall through to refreshPatientData / offline snapshot
-          })
-          .finally(() => {
-            void refreshPatientData();
-          });
-      } else {
-        void refreshPatientData();
-      }
-    });
 
     const streamController = new AbortController();
     let reconnectTimer: number | null = null;
@@ -413,6 +390,7 @@ export default function PatientHomePage() {
       const qs = !getPatientToken() && pairedId ? `?patient_id=${encodeURIComponent(pairedId)}` : "";
       try {
         const res = await fetch(`${API_BASE_URL}/patient/stream${qs}`, {
+          credentials: "include",
           headers: { Authorization: `Bearer ${token}` },
           signal: streamController.signal,
         });
@@ -444,7 +422,36 @@ export default function PatientHomePage() {
       }
     }
 
-    void connectPatientStream();
+    async function bootPatient() {
+      if (!getPatientToken() && !getCaregiverToken()) {
+        await ensureCrossDomainSession();
+      }
+      if (!active || streamController.signal.aborted) return;
+
+      if (!getPatientToken() && !getCaregiverToken()) {
+        router.replace("/login?mode=patient");
+        return;
+      }
+
+      if (!getPatientToken() && getCaregiverToken() && !getPairedPatientId()) {
+        try {
+          const res = await apiFetch<{ patients: Array<{ id: string }> }>("/caregiver/patients", {
+            authMode: "caregiver",
+          });
+          if (res.patients?.[0]?.id) {
+            setPairedPatientId(res.patients[0].id);
+          }
+        } catch {
+          // Fall through to refreshPatientData / offline snapshot
+        }
+      }
+
+      if (!active || streamController.signal.aborted) return;
+      void refreshPatientData();
+      void connectPatientStream();
+    }
+
+    void bootPatient();
 
     const pollId = setInterval(() => {
       if (typeof navigator === "undefined" || navigator.onLine) {
@@ -453,6 +460,7 @@ export default function PatientHomePage() {
     }, 15000);
 
     return () => {
+      active = false;
       streamController.abort();
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
       clearInterval(pollId);
@@ -790,7 +798,7 @@ export default function PatientHomePage() {
                     <span>{isOnline ? copy.syncLive : copy.syncOffline}</span>
                   </span>
                 </div>
-                <h1 className={`font-headline ${headingScaleCls} text-on-surface truncate`}>
+                <h1 className={`font-headline ${headingScaleCls} text-on-surface break-words leading-tight`}>
                   {profile ? copy.greetingTitle(profile.patient.display_name) : "Hello"}
                 </h1>
               </div>
@@ -799,7 +807,7 @@ export default function PatientHomePage() {
             <div className="flex items-center gap-gutter-xs shrink-0">
               <Link
                 href="/how-to-use"
-                className="hidden lg:inline-flex items-center min-h-[44px] px-gutter-md bg-surface-elevated border border-outline-variant rounded-full font-label text-label-sm text-on-surface-muted hover:text-on-surface"
+                className="hidden lg:inline-flex items-center min-h-[44px] px-gutter-md bg-surface-elevated border border-outline-variant rounded-full font-label text-label-sm text-on-surface-muted hover:text-on-surface whitespace-nowrap"
               >
                 How to Use
               </Link>
@@ -813,10 +821,11 @@ export default function PatientHomePage() {
                   setUnlockError(null);
                   setShowUnlock(true);
                 }}
-                className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md bg-surface-elevated lg:border lg:border-outline-variant rounded-full font-label text-label-sm text-on-surface hover:bg-surface-cream shadow-xs lg:shadow-none"
+                className="inline-flex items-center gap-gutter-xs min-h-[44px] px-3 sm:px-gutter-md bg-surface-elevated lg:border lg:border-outline-variant rounded-full font-label text-label-sm text-on-surface hover:bg-surface-cream shadow-xs lg:shadow-none whitespace-nowrap"
               >
                 <AppIcon name="lock" className="text-[16px]" />
-                <span>{copy.caregiverUnlock}</span>
+                <span className="sm:hidden">{lang === "hi" ? "देखभाल" : "Caregiver"}</span>
+                <span className="hidden sm:inline">{copy.caregiverUnlock}</span>
               </button>
             </div>
           </div>
@@ -1200,7 +1209,7 @@ export default function PatientHomePage() {
                               <span className="font-label text-label-sm text-primary">
                                 {rec.label || "Recorded voice message"}
                               </span>
-                              <h3 className="font-headline text-headline-sm text-on-surface truncate">
+                              <h3 className="font-headline text-headline-sm text-on-surface break-words leading-snug">
                                 {rec.title}
                               </h3>
                               {rec.person_name && (
@@ -1282,7 +1291,7 @@ export default function PatientHomePage() {
                   <h2 className="font-headline text-headline-md text-on-secondary">
                     {copy.needHelp}
                   </h2>
-                  <p className={`font-body ${bodyScaleCls} text-on-secondary truncate`}>
+                  <p className={`font-body ${bodyScaleCls} text-on-secondary break-words`}>
                     {profile?.primary_contact
                       ? lang === "hi"
                         ? `${profile.primary_contact.name} (${profile.primary_contact.relationship}) को कॉल करें`
@@ -1304,7 +1313,7 @@ export default function PatientHomePage() {
                     <h2 className="font-headline text-editorial-md text-on-secondary">
                       {copy.needHelp}
                     </h2>
-                    <p className="font-body text-body-md text-on-secondary truncate">
+                    <p className="font-body text-body-md text-on-secondary break-words">
                       {profile?.primary_contact
                         ? `${profile.primary_contact.name} · ${profile.primary_contact.relationship}`
                         : copy.noContactSaved}
@@ -1356,7 +1365,7 @@ export default function PatientHomePage() {
                     </div>
                     <div className="flex flex-col min-w-0">
                       <span className="font-label text-label-sm text-primary">Now playing</span>
-                      <span className="font-headline text-headline-sm text-on-surface truncate">
+                      <span className="font-headline text-headline-sm text-on-surface break-words line-clamp-1">
                         {playingTitle}
                       </span>
                     </div>

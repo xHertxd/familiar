@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
+import { SessionBridge } from "@/components/SessionBridge";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -34,6 +35,7 @@ export default function RootLayout({
     >
       <body className="min-h-full bg-surface text-on-surface font-body flex flex-col">
         <PwaRegistrar />
+        <SessionBridge />
         {children}
       </body>
     </html>

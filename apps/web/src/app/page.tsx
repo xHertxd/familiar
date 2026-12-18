@@ -3,15 +3,34 @@
 import { AppIcon } from "@/components/AppIcon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { getCaregiverToken, getPatientToken } from "@/lib/api";
+import { useEffect, useState } from "react";
+import {
+  ensureCrossDomainSession,
+  getCaregiverToken,
+  getPatientToken,
+} from "@/lib/api";
 import { useClientSnapshot } from "@/lib/clientHooks";
 
 export default function HomePage() {
   const router = useRouter();
   const hasPatientSession = useClientSnapshot(() => Boolean(getPatientToken()), false);
   const hasCaregiverSession = useClientSnapshot(() => Boolean(getCaregiverToken()), false);
-  const isLoggedIn = hasPatientSession || hasCaregiverSession;
+  const [restoredSession, setRestoredSession] = useState(false);
+  const isLoggedIn = hasPatientSession || hasCaregiverSession || restoredSession;
+
+  useEffect(() => {
+    let active = true;
+    void ensureCrossDomainSession().then((ok) => {
+      if (!active) return;
+      if (ok) {
+        setRestoredSession(true);
+        router.replace("/patient");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   useEffect(() => {
     if (isLoggedIn) {

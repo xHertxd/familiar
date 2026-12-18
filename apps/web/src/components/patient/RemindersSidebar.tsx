@@ -293,11 +293,11 @@ export function RemindersSidebar({
 
                 {/* Action Buttons */}
                 {!isDone ? (
-                  <div className="grid grid-cols-2 gap-gutter-xs pt-gutter-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs pt-gutter-xs">
                     <button
                       type="button"
                       onClick={() => onAction(occ, "acknowledged")}
-                      className="min-h-[44px] bg-primary text-on-primary rounded-sm font-label text-label-md"
+                      className="min-h-[44px] px-3 bg-primary text-on-primary rounded-sm font-label text-label-md leading-snug"
                     >
                       {copy.gotItBtn}
                     </button>
@@ -305,7 +305,7 @@ export function RemindersSidebar({
                       <button
                         type="button"
                         onClick={() => handleSnooze(occ)}
-                        className="min-h-[44px] bg-surface-elevated rounded-sm font-label text-label-md text-on-surface border border-outline-variant"
+                        className="min-h-[44px] px-3 bg-surface-elevated rounded-sm font-label text-label-md text-on-surface border border-outline-variant leading-snug"
                       >
                         {copy.snoozeBtn}
                       </button>
@@ -316,7 +316,7 @@ export function RemindersSidebar({
                           onClick={() =>
                             onSpeak(`${occ.time_of_day}. ${occ.title}. ${occ.instruction || ""}`)
                           }
-                          className="min-h-[44px] bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface border border-outline-variant inline-flex items-center justify-center gap-gutter-xs"
+                          className="min-h-[44px] px-3 bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface border border-outline-variant inline-flex items-center justify-center gap-gutter-xs leading-snug"
                         >
                           <AppIcon name="volume_up" className="text-[16px]" />
                           <span>{copy.readAloudBtn}</span>

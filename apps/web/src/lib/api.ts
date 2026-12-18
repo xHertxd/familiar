@@ -74,6 +74,12 @@ export function clearAllSessions(): void {
   localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
   localStorage.removeItem(PATIENT_TOKEN_KEY);
   localStorage.removeItem(PAIRED_PATIENT_ID_KEY);
+  if (typeof window !== "undefined") {
+    void fetch(`${API_BASE_URL}/auth/session/logout`, {
+      method: "POST",
+      credentials: "include",
+    }).catch(() => undefined);
+  }
 }
 
 function getJwtExpiryEpochSeconds(token: string): number | null {
@@ -98,6 +104,7 @@ async function tryRefreshCaregiverToken(): Promise<string | null> {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/caregiver/refresh`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refresh_token: refreshToken }),
       });
@@ -128,6 +135,132 @@ export async function ensureFreshCaregiverToken(): Promise<string | null> {
     if (refreshed) return refreshed;
   }
   return token;
+}
+
+type RestoreSessionResponse = {
+  authenticated: boolean;
+  mode?: "patient" | "caregiver";
+  patient_token?: string;
+  access_token?: string;
+  refresh_token?: string | null;
+  patient_id?: string | null;
+};
+
+let crossDomainInFlight: Promise<boolean> | null = null;
+let cookieSyncedThisLoad = false;
+
+function applyRestoredSession(data: RestoreSessionResponse): boolean {
+  if (!data.authenticated) return false;
+  if (data.mode === "patient" && data.patient_token && data.patient_id) {
+    enterPatientSession(data.patient_token, data.patient_id);
+    window.dispatchEvent(new Event("memocare:session-restored"));
+    return true;
+  }
+  if (data.mode === "caregiver" && data.access_token) {
+    setCaregiverSession(data.access_token, data.patient_id, data.refresh_token);
+    window.dispatchEvent(new Event("memocare:session-restored"));
+    return true;
+  }
+  return false;
+}
+
+export async function syncLocalSessionToBackend(): Promise<void> {
+  if (typeof window === "undefined" || cookieSyncedThisLoad) return;
+  const patientTok = getPatientToken();
+  const caregiverTok = getCaregiverToken();
+  const activeTok = patientTok || caregiverTok;
+  if (!activeTok) return;
+
+  cookieSyncedThisLoad = true;
+  try {
+    await fetch(`${API_BASE_URL}/auth/session/sync`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${activeTok}`,
+      },
+      body: JSON.stringify({
+        refresh_token: !patientTok ? getCaregiverRefreshToken() : null,
+        patient_id: getPairedPatientId(),
+      }),
+    });
+  } catch {
+    cookieSyncedThisLoad = false;
+  }
+}
+
+export async function ensureCrossDomainSession(): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  if (crossDomainInFlight) return crossDomainInFlight;
+
+  crossDomainInFlight = (async () => {
+    try {
+      const url = new URL(window.location.href);
+      const handoff = url.searchParams.get("handoff");
+      if (handoff) {
+        url.searchParams.delete("handoff");
+        window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+        const claimRes = await fetch(`${API_BASE_URL}/auth/session/claim`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: handoff }),
+        });
+        if (claimRes.ok) {
+          const data = (await claimRes.json()) as RestoreSessionResponse;
+          if (applyRestoredSession(data)) return true;
+        }
+      }
+
+      if (getPatientToken() || getCaregiverToken()) {
+        void syncLocalSessionToBackend();
+        return true;
+      }
+
+      const restoreRes = await fetch(`${API_BASE_URL}/auth/session/restore`, {
+        method: "GET",
+        credentials: "include",
+      });
+      if (!restoreRes.ok) return false;
+      const data = (await restoreRes.json()) as RestoreSessionResponse;
+      return applyRestoredSession(data);
+    } catch {
+      return Boolean(getPatientToken() || getCaregiverToken());
+    } finally {
+      crossDomainInFlight = null;
+    }
+  })();
+
+  return crossDomainInFlight;
+}
+
+export async function createDomainHandoffUrl(targetOrigin: string): Promise<string> {
+  const cleanOrigin = targetOrigin.trim().replace(/\/+$/, "");
+  const patientTok = getPatientToken();
+  const caregiverTok = getCaregiverToken();
+  const activeTok = patientTok || caregiverTok;
+  if (!activeTok) {
+    throw new Error("No active session to transfer.");
+  }
+
+  const res = await fetch(`${API_BASE_URL}/auth/session/handoff`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${activeTok}`,
+    },
+    body: JSON.stringify({
+      refresh_token: !patientTok ? getCaregiverRefreshToken() : null,
+      patient_id: getPairedPatientId(),
+    }),
+  });
+  if (!res.ok) {
+    throw new Error("Could not generate cross-domain session link.");
+  }
+  const data = (await res.json()) as { handoff_token: string };
+  return `${cleanOrigin}/?handoff=${encodeURIComponent(data.handoff_token)}`;
 }
 
 export async function apiFetch<T>(
@@ -170,6 +303,7 @@ export async function apiFetch<T>(
 
   let res = await fetch(`${API_BASE_URL}${effectivePath}`, {
     ...rest,
+    credentials: "include",
     headers: buildHeaders(),
   });
 
@@ -178,6 +312,7 @@ export async function apiFetch<T>(
     if (refreshed) {
       res = await fetch(`${API_BASE_URL}${effectivePath}`, {
         ...rest,
+        credentials: "include",
         headers: buildHeaders(refreshed),
       });
     }

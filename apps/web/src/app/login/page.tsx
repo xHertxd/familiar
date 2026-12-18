@@ -4,7 +4,12 @@ import { AppIcon } from "@/components/AppIcon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
-import { apiFetch, enterPatientSession, setCaregiverSession } from "@/lib/api";
+import {
+  apiFetch,
+  ensureCrossDomainSession,
+  enterPatientSession,
+  setCaregiverSession,
+} from "@/lib/api";
 import type { PatientRow } from "@/lib/types";
 
 type AuthResponse = {
@@ -37,6 +42,12 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    let active = true;
+    void ensureCrossDomainSession().then((ok) => {
+      if (active && ok) {
+        router.replace("/patient");
+      }
+    });
     const params = new URLSearchParams(window.location.search);
     const mode = params.get("mode");
     const signup = params.get("signup");
@@ -51,7 +62,10 @@ export default function LoginPage() {
       if (name) setPatientName(name);
       if (lang === "hi" || lang === "en") setPreferredLanguage(lang);
     });
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   async function launchPatientModeFor(caregiverJwt: string, patientId: string) {
     const res = await apiFetch<{ patient_token: string; patient_id: string }>(

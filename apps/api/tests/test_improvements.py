@@ -559,3 +559,58 @@ def test_structured_error_codes_and_exceptions():
         assert "secret-db-password-never-leaks" not in body_500["message"]
 
 
+def test_cross_domain_session_bridge_handoff_and_cookies(monkeypatch):
+    from app.security import issue_caregiver_unlock_jwt
+
+    caregiver_id = uuid4()
+    patient_id = uuid4()
+    cg_jwt = issue_caregiver_unlock_jwt(caregiver_id, patient_id)
+
+    with TestClient(app) as client:
+        # 1. Sync existing caregiver token to backend cookie
+        sync_res = client.post(
+            "/api/v1/auth/session/sync",
+            headers={"Authorization": f"Bearer {cg_jwt}"},
+            json={"patient_id": str(patient_id)},
+        )
+        assert sync_res.status_code == 200
+        assert sync_res.json()["synced"] is True
+        assert sync_res.json()["mode"] == "caregiver"
+
+        # 2. Simulate visiting a brand new domain (browser sends cookie from backend)
+        restore_res = client.get("/api/v1/auth/session/restore")
+        assert restore_res.status_code == 200
+        body = restore_res.json()
+        assert body["authenticated"] is True
+        assert body["mode"] == "caregiver"
+        assert body["access_token"] == cg_jwt
+        assert body["patient_id"] == str(patient_id)
+
+        # 3. Issue a signed cross-domain transfer handoff & claim on another client
+        handoff_res = client.post(
+            "/api/v1/auth/session/handoff",
+            headers={"Authorization": f"Bearer {cg_jwt}"},
+            json={"patient_id": str(patient_id)},
+        )
+        assert handoff_res.status_code == 200
+        handoff_tok = handoff_res.json()["handoff_token"]
+
+        with TestClient(app) as fresh_client:
+            claim_res = fresh_client.post(
+                "/api/v1/auth/session/claim",
+                json={"token": handoff_tok},
+            )
+            assert claim_res.status_code == 200
+            claimed = claim_res.json()
+            assert claimed["authenticated"] is True
+            assert claimed["mode"] == "caregiver"
+            assert claimed["access_token"] == cg_jwt
+
+        # 4. Explicit logout clears cookies cleanly
+        logout_res = client.post("/api/v1/auth/session/logout")
+        assert logout_res.status_code == 200
+        after_logout = client.get("/api/v1/auth/session/restore")
+        assert after_logout.json()["authenticated"] is False
+
+
+

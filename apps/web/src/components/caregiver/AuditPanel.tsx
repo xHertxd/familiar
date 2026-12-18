@@ -214,7 +214,7 @@ export function AuditPanel({ events, telemetry }: Props) {
 
         {telemetry && totalScans > 0 ? (
           <>
-            <div className="grid grid-cols-3 gap-gutter-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
               <div className="p-gutter-md bg-surface rounded-md border border-outline-variant">
                 <div className="font-headline text-headline-md tabular-nums text-on-surface">
                   {totalScans}
@@ -324,7 +324,7 @@ export function AuditPanel({ events, telemetry }: Props) {
                       <h3 className="font-headline text-label-md text-on-surface">{info.title}</h3>
                     </div>
                     {info.detail && (
-                      <p className="font-body text-body-sm text-on-surface-muted truncate">
+                      <p className="font-body text-body-sm text-on-surface-muted break-words">
                         {info.detail}
                       </p>
                     )}

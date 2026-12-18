@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 import httpx
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, EmailStr, Field
 
@@ -20,6 +20,7 @@ from app.security import (
 )
 from app.services.face import analyze_single_face_frame
 from app.services.reminders import build_today_occurrences
+from app.services.session_bridge import set_patient_cookies
 from app.storage import StorageError, storage_service
 
 router = APIRouter(prefix="/caregiver", tags=["caregiver"])
@@ -470,6 +471,8 @@ def list_patient_sessions(patient_id: UUID, ctx: AuthContext = Depends(require_c
 def create_patient_session(
     patient_id: UUID,
     body: PatientSessionRequest,
+    request: Request,
+    response: Response,
     ctx: AuthContext = Depends(require_caregiver),
 ) -> dict:
     verify_caregiver_patient_access(ctx, patient_id)
@@ -496,6 +499,13 @@ def create_patient_session(
             resource_id=session["id"],
             change_summary={"device_label": body.device_label.strip()},
         )
+
+    set_patient_cookies(
+        response,
+        request,
+        patient_token=raw_token,
+        patient_id=str(patient_id),
+    )
 
     return {
         "session_id": str(session["id"]),

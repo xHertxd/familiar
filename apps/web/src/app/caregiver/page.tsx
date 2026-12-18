@@ -16,6 +16,8 @@ import { VoicesPanel } from "@/components/caregiver/VoicesPanel";
 import {
   apiFetch,
   clearAllSessions,
+  createDomainHandoffUrl,
+  ensureCrossDomainSession,
   enterPatientSession,
   getCaregiverToken,
   getPairedPatientId,
@@ -71,6 +73,8 @@ export default function CaregiverPage() {
   const webauthnReady = useClientSnapshot(() => isWebAuthnSupported(), false);
   const [registeringPasskey, setRegisteringPasskey] = useState(false);
   const [showPasskeyPrompt, setShowPasskeyPrompt] = useState(false);
+  const [targetDomainInput, setTargetDomainInput] = useState("https://familiar.xhertxd.me");
+  const [handoffCopied, setHandoffCopied] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -154,11 +158,7 @@ export default function CaregiverPage() {
   }, []);
 
   useEffect(() => {
-    if (!getCaregiverToken()) {
-      router.replace("/login");
-      return;
-    }
-
+    let active = true;
     const params = new URLSearchParams(window.location.search);
     const qTab = params.get("tab") as TabId | null;
     if (
@@ -168,14 +168,36 @@ export default function CaregiverPage() {
       queueMicrotask(() => setTab(qTab));
     }
 
-    apiFetch<{ patients: PatientRow[] }>("/caregiver/patients", { authMode: "caregiver" })
-      .then((res) => {
+    async function bootCaregiver() {
+      if (!getCaregiverToken()) {
+        await ensureCrossDomainSession();
+      }
+      if (!active) return;
+      if (!getCaregiverToken()) {
+        router.replace("/login");
+        return;
+      }
+
+      try {
+        const res = await apiFetch<{ patients: PatientRow[] }>("/caregiver/patients", {
+          authMode: "caregiver",
+        });
+        if (!active) return;
         setPatients(res.patients);
         const preferred = getPairedPatientId();
         const found = res.patients.find((p) => p.id === preferred) || res.patients[0];
         if (found) setSelectedId(found.id);
-      })
-      .catch((err: Error) => setError(err.message));
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : "Failed to load patient records.");
+        }
+      }
+    }
+
+    void bootCaregiver();
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   useEffect(() => {
@@ -462,13 +484,13 @@ export default function CaregiverPage() {
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col">
       {/* MOBILE HEADER (md:hidden — Stitch MobileBasicCaregiver.html) */}
-      <header className="md:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur px-gutter-md pt-gutter-md pb-gutter-sm flex items-center justify-between gap-gutter-sm border-b border-outline-variant/60">
+      <header className="md:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur px-gutter-md pt-gutter-md pb-gutter-sm flex items-center justify-between gap-2 border-b border-outline-variant/60">
         {patients.length > 0 ? (
           <select
             aria-label="Select patient"
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="min-h-[44px] max-w-[165px] px-gutter-md bg-surface-elevated border border-outline-variant rounded-full font-label text-label-sm text-on-surface truncate"
+            className="min-h-[44px] flex-1 min-w-0 max-w-[175px] px-3 bg-surface-elevated border border-outline-variant rounded-full font-label text-label-sm text-on-surface truncate"
           >
             {patients.map((p) => (
               <option key={p.id} value={p.id}>
@@ -477,7 +499,7 @@ export default function CaregiverPage() {
             ))}
           </select>
         ) : (
-          <span className="font-headline text-headline-sm text-primary">MemoCare</span>
+          <span className="font-headline text-headline-sm text-primary whitespace-nowrap">MemoCare</span>
         )}
 
         <div className="flex items-center gap-gutter-xs shrink-0">
@@ -485,10 +507,10 @@ export default function CaregiverPage() {
             type="button"
             onClick={handleSwitchToPatientMode}
             disabled={!selectedId}
-            className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md bg-tertiary-container rounded-full font-label text-label-sm text-primary disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3 sm:px-gutter-md bg-tertiary-container rounded-full font-label text-label-sm text-primary disabled:opacity-50 whitespace-nowrap"
           >
             <AppIcon name="visibility" className="text-[16px]" />
-            <span>Patient Mode</span>
+            <span>Patient</span>
           </button>
           <button
             type="button"
@@ -1087,6 +1109,64 @@ export default function CaregiverPage() {
                       </span>
                     </button>
                   </section>
+
+                  {/* Carry Session Across Domains */}
+                  <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="font-headline text-headline-sm text-on-surface">
+                        Cross-Domain Session Sync
+                      </h2>
+                      <span className="px-gutter-sm py-0.5 bg-tertiary-container rounded-full font-label text-label-sm text-on-tertiary-container">
+                        Auto Cookie Sync
+                      </span>
+                    </div>
+                    <p className="font-body text-body-sm text-on-surface-muted">
+                      Your login stays active across MemoCare domains automatically. For Safari or strict private tabs, open or copy a one-tap transfer link below:
+                    </p>
+                    <input
+                      type="url"
+                      aria-label="Target domain URL"
+                      value={targetDomainInput}
+                      onChange={(e) => setTargetDomainInput(e.target.value)}
+                      placeholder="https://familiar.xhertxd.me"
+                      className="min-h-[44px] px-gutter-sm bg-surface border border-outline-variant rounded-sm font-mono text-mono-sm"
+                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setError(null);
+                          try {
+                            const url = await createDomainHandoffUrl(targetDomainInput);
+                            window.open(url, "_blank", "noopener");
+                          } catch (err) {
+                            setError(err instanceof Error ? err.message : "Could not open target domain.");
+                          }
+                        }}
+                        className="min-h-[44px] px-4 bg-primary text-on-primary rounded-full font-label text-label-sm inline-flex items-center justify-center gap-1.5"
+                      >
+                        <AppIcon name="navigation" className="text-[16px]" />
+                        <span>Open Logged In</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setError(null);
+                          try {
+                            const url = await createDomainHandoffUrl(targetDomainInput);
+                            await navigator.clipboard.writeText(url);
+                            setHandoffCopied(true);
+                            setTimeout(() => setHandoffCopied(false), 2500);
+                          } catch (err) {
+                            setError(err instanceof Error ? err.message : "Failed to copy transfer link.");
+                          }
+                        }}
+                        className="min-h-[44px] px-4 bg-surface border border-outline-variant rounded-full font-label text-label-sm text-on-surface"
+                      >
+                        {handoffCopied ? "Copied Login Link!" : "Copy Login Link"}
+                      </button>
+                    </div>
+                  </section>
                 </div>
 
                 {/* Right Column: Daily Digest, Paired Devices, Co-Caregivers & Danger Zone */}
@@ -1282,10 +1362,10 @@ export default function CaregiverPage() {
 
       {/* MOBILE FLOATING PILL BOTTOM DOCK (md:hidden — Stitch MobileBasicCaregiver.html) */}
       {selectedId && (
-        <div className="md:hidden sticky bottom-0 z-30 px-gutter-md pb-gutter-md pt-gutter-xs pointer-events-none">
+        <div className="md:hidden sticky bottom-0 z-30 px-2 pb-gutter-md pt-gutter-xs pointer-events-none">
           <nav
             aria-label="Caregiver mobile bottom sections"
-            className="pointer-events-auto max-w-md mx-auto bg-surface-elevated border border-outline-variant rounded-full p-gutter-xs shadow-md grid grid-cols-5 items-center gap-gutter-xs"
+            className="pointer-events-auto max-w-md mx-auto bg-surface-elevated border border-outline-variant rounded-full p-1 shadow-md grid grid-cols-5 items-center gap-0.5"
           >
             {mobileDockTabs.map((item) => {
               const active = tab === item.id;
@@ -1294,14 +1374,16 @@ export default function CaregiverPage() {
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`min-h-[50px] rounded-full flex flex-col items-center justify-center gap-0.5 font-label text-label-sm transition-colors ${
+                  className={`min-h-[50px] px-1 rounded-full flex flex-col items-center justify-center gap-0.5 font-label text-label-sm transition-colors min-w-0 ${
                     active
                       ? "bg-tertiary-container text-primary"
                       : "text-on-surface-muted hover:text-on-surface"
                   }`}
                 >
                   <AppIcon name={item.icon} className="text-[20px]" />
-                  <span className="text-[11px] leading-tight">{item.shortLabel}</span>
+                  <span className="text-[11px] leading-tight whitespace-nowrap truncate max-w-full">
+                    {item.shortLabel}
+                  </span>
                 </button>
               );
             })}

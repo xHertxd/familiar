@@ -2,7 +2,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, EmailStr, Field
 
 from app.audit import record_audit_event
@@ -11,7 +12,9 @@ from app.db import get_conn
 from app.ratelimit import rate_limit
 from app.security import (
     AuthContext,
+    get_auth_context,
     hash_secret,
+    hash_token,
     issue_caregiver_unlock_jwt,
     require_caregiver,
     verify_caregiver_patient_access,
@@ -22,6 +25,17 @@ from app.services.passkey import (
     build_unlock_options,
     verify_registration_payload,
     verify_unlock_payload,
+)
+from app.services.session_bridge import (
+    CAREGIVER_REFRESH_COOKIE,
+    CAREGIVER_TOKEN_COOKIE,
+    PATIENT_ID_COOKIE,
+    PATIENT_TOKEN_COOKIE,
+    clear_all_session_cookies,
+    decode_domain_handoff_token,
+    issue_domain_handoff_token,
+    set_caregiver_cookies,
+    set_patient_cookies,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -91,7 +105,7 @@ def _require_supabase_auth_config() -> tuple[str, str]:
 
 
 @router.post("/caregiver/signup", dependencies=[Depends(rate_limit("caregiver_signup", 10, 60))])
-def caregiver_signup(body: SignupRequest) -> dict:
+def caregiver_signup(body: SignupRequest, request: Request, response: Response) -> dict:
     sb_url, sb_anon = _require_supabase_auth_config()
     with httpx.Client(timeout=15.0) as client:
         resp = client.post(
@@ -131,17 +145,28 @@ def caregiver_signup(body: SignupRequest) -> dict:
                 (patient["id"], user_id),
             )
 
+    access_tok = session.get("access_token") if session else None
+    refresh_tok = session.get("refresh_token") if session else None
+    if access_tok:
+        set_caregiver_cookies(
+            response,
+            request,
+            access_token=access_tok,
+            refresh_token=refresh_tok,
+            patient_id=patient_id,
+        )
+
     return {
         "user": {"id": user_id_raw, "email": user.get("email")},
-        "access_token": session.get("access_token") if session else None,
-        "refresh_token": session.get("refresh_token") if session else None,
+        "access_token": access_tok,
+        "refresh_token": refresh_tok,
         "patient_id": patient_id,
         "email_confirmation_required": session is None,
     }
 
 
 @router.post("/caregiver/login", dependencies=[Depends(rate_limit("caregiver_login", 15, 60))])
-def caregiver_login(body: LoginRequest) -> dict:
+def caregiver_login(body: LoginRequest, request: Request, response: Response) -> dict:
     sb_url, sb_anon = _require_supabase_auth_config()
     with httpx.Client(timeout=15.0) as client:
         resp = client.post(
@@ -171,6 +196,15 @@ def caregiver_login(body: LoginRequest) -> dict:
             (user_id,),
         ).fetchall()
 
+    first_patient_id = str(patients[0]["id"]) if patients else None
+    set_caregiver_cookies(
+        response,
+        request,
+        access_token=data["access_token"],
+        refresh_token=data.get("refresh_token"),
+        patient_id=first_patient_id,
+    )
+
     return {
         "access_token": data["access_token"],
         "refresh_token": data.get("refresh_token"),
@@ -180,7 +214,7 @@ def caregiver_login(body: LoginRequest) -> dict:
 
 
 @router.post("/caregiver/refresh", dependencies=[Depends(rate_limit("caregiver_refresh", 20, 60))])
-def caregiver_refresh(body: RefreshRequest) -> dict:
+def caregiver_refresh(body: RefreshRequest, request: Request, response: Response) -> dict:
     """Exchange a Supabase refresh_token for a fresh access_token + refresh_token."""
     sb_url, sb_anon = _require_supabase_auth_config()
     with httpx.Client(timeout=15.0) as client:
@@ -199,9 +233,16 @@ def caregiver_refresh(body: RefreshRequest) -> dict:
             detail=data.get("error_description") or data.get("msg") or "Session expired. Please sign in again.",
         )
     user = data.get("user") or {}
+    new_refresh = data.get("refresh_token") or body.refresh_token
+    set_caregiver_cookies(
+        response,
+        request,
+        access_token=data["access_token"],
+        refresh_token=new_refresh,
+    )
     return {
         "access_token": data["access_token"],
-        "refresh_token": data.get("refresh_token") or body.refresh_token,
+        "refresh_token": new_refresh,
         "user": {"id": str(user.get("id", "")), "email": user.get("email")},
     }
 
@@ -256,7 +297,7 @@ def set_caregiver_pin(body: SetPinRequest, ctx: AuthContext = Depends(require_ca
 
 
 @router.post("/caregiver/unlock", dependencies=[Depends(rate_limit("caregiver_unlock", 12, 60))])
-def unlock_caregiver_with_pin(body: PinUnlockRequest) -> dict:
+def unlock_caregiver_with_pin(body: PinUnlockRequest, request: Request, response: Response) -> dict:
     now = datetime.now(timezone.utc)
     with get_conn() as conn:
         memberships = conn.execute(
@@ -315,6 +356,12 @@ def unlock_caregiver_with_pin(body: PinUnlockRequest) -> dict:
         )
 
     token = issue_caregiver_unlock_jwt(matched["user_id"], body.patient_id)
+    set_caregiver_cookies(
+        response,
+        request,
+        access_token=token,
+        patient_id=str(body.patient_id),
+    )
     return {"access_token": token, "patient_id": str(body.patient_id), "unlock_method": "pin"}
 
 
@@ -425,6 +472,7 @@ def webauthn_unlock_options(
 @router.post("/webauthn/unlock/verify")
 def webauthn_unlock_verify(
     request: Request,
+    response: Response,
     body: WebAuthnUnlockVerifyRequest,
 ) -> dict:
     raw_id = body.credential.get("rawId")
@@ -474,4 +522,201 @@ def webauthn_unlock_verify(
         )
 
     token = issue_caregiver_unlock_jwt(row["user_id"], body.patient_id)
+    set_caregiver_cookies(
+        response,
+        request,
+        access_token=token,
+        patient_id=str(body.patient_id),
+    )
     return {"access_token": token, "patient_id": str(body.patient_id), "unlock_method": "webauthn"}
+
+
+class SessionSyncRequest(BaseModel):
+    refresh_token: str | None = None
+    patient_id: str | None = None
+
+
+class HandoffClaimRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=4096)
+
+
+@router.post("/session/sync")
+def sync_session_cookies(
+    request: Request,
+    response: Response,
+    body: SessionSyncRequest | None = None,
+) -> dict:
+    """Persist the caller's active localStorage token into cross-domain backend cookies."""
+    auth_header = request.headers.get("authorization") or ""
+    if not auth_header.lower().startswith("bearer "):
+        return {"synced": False}
+    raw_token = auth_header.split(" ", 1)[1].strip()
+    if not raw_token:
+        return {"synced": False}
+
+    ctx = get_auth_context(HTTPAuthorizationCredentials(scheme="Bearer", credentials=raw_token))
+    if ctx.role == "patient" and ctx.patient_id is not None:
+        set_patient_cookies(
+            response,
+            request,
+            patient_token=raw_token,
+            patient_id=str(ctx.patient_id),
+        )
+        return {"synced": True, "mode": "patient", "patient_id": str(ctx.patient_id)}
+
+    set_caregiver_cookies(
+        response,
+        request,
+        access_token=raw_token,
+        refresh_token=body.refresh_token if body else None,
+        patient_id=(body.patient_id if body and body.patient_id else (str(ctx.patient_id) if ctx.patient_id else None)),
+    )
+    return {"synced": True, "mode": "caregiver"}
+
+
+@router.get("/session/restore")
+def restore_cross_domain_session(request: Request, response: Response) -> dict:
+    """Restore an active patient or caregiver session from backend HttpOnly cookies."""
+    patient_tok = request.cookies.get(PATIENT_TOKEN_COOKIE)
+    patient_id_cookie = request.cookies.get(PATIENT_ID_COOKIE)
+    caregiver_tok = request.cookies.get(CAREGIVER_TOKEN_COOKIE)
+    caregiver_ref = request.cookies.get(CAREGIVER_REFRESH_COOKIE)
+
+    if patient_tok:
+        try:
+            ctx = get_auth_context(HTTPAuthorizationCredentials(scheme="Bearer", credentials=patient_tok))
+            if ctx.role == "patient" and ctx.patient_id is not None:
+                return {
+                    "authenticated": True,
+                    "mode": "patient",
+                    "patient_token": patient_tok,
+                    "patient_id": str(ctx.patient_id),
+                }
+        except HTTPException:
+            pass
+
+    if caregiver_tok:
+        try:
+            ctx = get_auth_context(HTTPAuthorizationCredentials(scheme="Bearer", credentials=caregiver_tok))
+            if ctx.role == "caregiver":
+                return {
+                    "authenticated": True,
+                    "mode": "caregiver",
+                    "access_token": caregiver_tok,
+                    "refresh_token": caregiver_ref,
+                    "patient_id": patient_id_cookie or (str(ctx.patient_id) if ctx.patient_id else None),
+                }
+        except HTTPException:
+            pass
+
+    if caregiver_ref:
+        settings = get_settings()
+        if settings.supabase_url and settings.supabase_anon_key:
+            try:
+                with httpx.Client(timeout=12.0) as client:
+                    resp = client.post(
+                        f"{settings.supabase_url.rstrip('/')}/auth/v1/token?grant_type=refresh_token",
+                        headers={"apikey": settings.supabase_anon_key, "Content-Type": "application/json"},
+                        json={"refresh_token": caregiver_ref},
+                    )
+                if resp.status_code < 400:
+                    data = resp.json()
+                    if data.get("access_token"):
+                        new_ref = data.get("refresh_token") or caregiver_ref
+                        set_caregiver_cookies(
+                            response,
+                            request,
+                            access_token=data["access_token"],
+                            refresh_token=new_ref,
+                            patient_id=patient_id_cookie,
+                        )
+                        return {
+                            "authenticated": True,
+                            "mode": "caregiver",
+                            "access_token": data["access_token"],
+                            "refresh_token": new_ref,
+                            "patient_id": patient_id_cookie,
+                        }
+            except httpx.HTTPError:
+                pass
+
+    return {"authenticated": False}
+
+
+@router.post("/session/handoff")
+def create_domain_handoff(
+    request: Request,
+    body: SessionSyncRequest | None = None,
+) -> dict:
+    """Create a 15-minute signed cross-domain transfer token for another URL."""
+    auth_header = request.headers.get("authorization") or ""
+    if not auth_header.lower().startswith("bearer "):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
+    raw_token = auth_header.split(" ", 1)[1].strip()
+    ctx = get_auth_context(HTTPAuthorizationCredentials(scheme="Bearer", credentials=raw_token))
+
+    if ctx.role == "patient":
+        handoff = issue_domain_handoff_token(
+            mode="patient",
+            patient_id=ctx.patient_id,
+            patient_token=raw_token,
+        )
+    else:
+        handoff = issue_domain_handoff_token(
+            mode="caregiver",
+            patient_id=(body.patient_id if body and body.patient_id else ctx.patient_id),
+            access_token=raw_token,
+            refresh_token=body.refresh_token if body else None,
+        )
+    return {"handoff_token": handoff}
+
+
+@router.post("/session/claim")
+def claim_domain_handoff(
+    body: HandoffClaimRequest,
+    request: Request,
+    response: Response,
+) -> dict:
+    """Validate a cross-domain handoff token, bind cookies on this origin, and return session data."""
+    payload = decode_domain_handoff_token(body.token)
+    mode = payload["mode"]
+    patient_id = payload.get("patient_id")
+
+    if mode == "patient":
+        p_tok = payload.get("patient_token")
+        if not p_tok:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing patient token.")
+        ctx = get_auth_context(HTTPAuthorizationCredentials(scheme="Bearer", credentials=p_tok))
+        resolved_pid = str(ctx.patient_id or patient_id or "")
+        set_patient_cookies(response, request, patient_token=p_tok, patient_id=resolved_pid)
+        return {
+            "authenticated": True,
+            "mode": "patient",
+            "patient_token": p_tok,
+            "patient_id": resolved_pid,
+        }
+
+    c_tok = payload.get("access_token")
+    c_ref = payload.get("refresh_token")
+    if not c_tok:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing caregiver token.")
+    set_caregiver_cookies(
+        response,
+        request,
+        access_token=c_tok,
+        refresh_token=c_ref,
+        patient_id=patient_id,
+    )
+    return {
+        "authenticated": True,
+        "mode": "caregiver",
+        "access_token": c_tok,
+        "refresh_token": c_ref,
+        "patient_id": patient_id,
+    }
+
+
+@router.post("/session/logout")
+def logout_all_sessions(request: Request, response: Response) -> dict:
+    clear_all_session_cookies(response, request)
+    return {"ok": True}
