@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/AppIcon";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import type { CaregiverPerson } from "@/lib/types";
@@ -549,9 +550,7 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
                 {/* Action Grid (Stitch mobile_basic_caregiver_portal) */}
                 <div className="flex flex-wrap gap-gutter-xs pt-gutter-xs">
                   <label className="cursor-pointer min-h-[40px] px-gutter-md bg-tertiary-container text-on-tertiary-container rounded-sm font-label text-label-sm inline-flex items-center justify-center gap-gutter-xs">
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                      upload
-                    </span>
+                    <AppIcon name="upload" className="text-[16px]" />
                     <span>
                       {enrollingId === p.id ? "Enrolling..." : "Add Photo (1-3)"}
                     </span>
@@ -573,9 +572,7 @@ export function PeoplePanel({ patientId, people, onRefresh, onError, onNotice }:
                     onClick={() => void openWebcamEnrol(p)}
                     className="min-h-[40px] px-gutter-md bg-surface rounded-sm border border-outline-variant font-label text-label-sm text-on-surface inline-flex items-center justify-center gap-gutter-xs"
                   >
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                      photo_camera
-                    </span>
+                    <AppIcon name="photo_camera" className="text-[16px]" />
                     <span>Snap Webcam</span>
                   </button>
                   <button

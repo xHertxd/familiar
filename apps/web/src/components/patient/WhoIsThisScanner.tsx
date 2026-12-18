@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/AppIcon";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { getPatientCopy } from "@/lib/i18n";
@@ -145,23 +146,13 @@ export function WhoIsThisScanner({
               Face scan pauses offline. Browse your saved Trusted People below instead.
             </span>
           </div>
-          <span
-            className="material-symbols-outlined text-[24px] text-on-secondary-container shrink-0"
-            aria-hidden="true"
-          >
-            videocam_off
-          </span>
+          <AppIcon name="videocam_off" className="text-[24px] text-on-secondary-container shrink-0" />
         </div>
       )}
 
       {cameraError && (
         <div className="bg-secondary-container rounded-sm p-gutter-md flex items-start gap-gutter-sm">
-          <span
-            className="material-symbols-outlined text-[20px] text-secondary shrink-0 mt-0.5"
-            aria-hidden="true"
-          >
-            wb_twilight
-          </span>
+          <AppIcon name="wb_twilight" className="text-[20px] text-secondary shrink-0 mt-0.5" />
           <p className="font-body text-body-sm text-on-secondary-container">{cameraError}</p>
         </div>
       )}
@@ -170,9 +161,7 @@ export function WhoIsThisScanner({
       <div className="flex flex-col gap-gutter-md">
         {!cameraReady ? (
           <div className="w-full h-52 sm:h-64 bg-surface rounded-md border border-outline-variant flex flex-col items-center justify-center gap-gutter-xs text-center px-gutter-md">
-            <span className="material-symbols-outlined text-[36px] text-primary" aria-hidden="true">
-              photo_camera
-            </span>
+            <AppIcon name="photo_camera" className="text-[36px] text-primary" />
             <span className="font-body text-body-md text-on-surface-muted">
               {lang === "hi" ? "कैमरे को चेहरे की ओर रखें" : "Point camera at a face"}
             </span>
@@ -194,9 +183,7 @@ export function WhoIsThisScanner({
               onClick={startCamera}
               className="flex-1 min-h-[56px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-lg inline-flex items-center justify-center gap-gutter-xs disabled:opacity-50"
             >
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                photo_camera
-              </span>
+              <AppIcon name="photo_camera" className="text-[22px]" />
               <span>{copy.startCameraBtn}</span>
             </button>
           ) : (
@@ -206,17 +193,13 @@ export function WhoIsThisScanner({
               onClick={captureSingleFrame}
               className="flex-1 min-h-[56px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-lg inline-flex items-center justify-center gap-gutter-xs disabled:opacity-50"
             >
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                face
-              </span>
+              <AppIcon name="face" className="text-[22px]" />
               <span>{scanning ? copy.scanningFaceBtn : copy.scanFaceBtn}</span>
             </button>
           )}
 
           <label className="sm:w-auto min-h-[56px] px-gutter-lg bg-surface border border-outline-variant rounded-full font-label text-label-md text-primary inline-flex items-center justify-center gap-gutter-xs cursor-pointer hover:bg-surface-cream">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              photo_library
-            </span>
+            <AppIcon name="photo_library" className="text-[20px]" />
             <span>{lang === "hi" ? "फ़ोटो चुनें" : "Choose Photo"}</span>
             <input
               type="file"
@@ -261,9 +244,7 @@ export function WhoIsThisScanner({
                 onClick={() => onSpeak(buildMatchSpeech(result))}
                 className="min-h-[40px] px-gutter-md bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface inline-flex items-center gap-gutter-xs shrink-0"
               >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  volume_up
-                </span>
+                <AppIcon name="volume_up" className="text-[18px]" />
                 <span>{copy.readAloudBtn}</span>
               </button>
             </div>
@@ -288,9 +269,7 @@ export function WhoIsThisScanner({
                     onClick={() => onPlayRecording(rec.id, rec.title, rec.playback_url)}
                     className="w-full sm:w-auto min-h-[48px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-md inline-flex items-center justify-center gap-gutter-xs"
                   >
-                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                      play_arrow
-                    </span>
+                    <AppIcon name="play_arrow" className="text-[20px]" />
                     <span>
                       {copy.playMessageBtn}: {rec.title}
                     </span>
@@ -303,12 +282,7 @@ export function WhoIsThisScanner({
           <article className="bg-surface rounded-md border border-outline p-gutter-lg flex flex-col gap-gutter-xs">
             <div className="flex items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-gutter-xs">
-                <span
-                  className="material-symbols-outlined text-[20px] text-secondary"
-                  aria-hidden="true"
-                >
-                  wb_twilight
-                </span>
+                <AppIcon name="wb_twilight" className="text-[20px] text-secondary" />
                 <span className="font-label text-label-sm text-on-surface-muted">
                   {result.state}
                 </span>
@@ -318,9 +292,7 @@ export function WhoIsThisScanner({
                 onClick={() => onSpeak(result.message)}
                 className="min-h-[36px] px-gutter-sm bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface inline-flex items-center gap-gutter-xs"
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  volume_up
-                </span>
+                <AppIcon name="volume_up" className="text-[16px]" />
                 <span>{copy.readAloudBtn}</span>
               </button>
             </div>

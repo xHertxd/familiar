@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/AppIcon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
@@ -813,9 +814,7 @@ export default function CaregiverPage() {
                       onClick={() => void handleRegisterBiometrics()}
                       className="w-full min-h-[44px] bg-surface border border-outline-variant rounded-full font-label text-label-md text-on-surface inline-flex items-center justify-center gap-gutter-xs disabled:opacity-50"
                     >
-                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                        fingerprint
-                      </span>
+                      <AppIcon name="fingerprint" className="text-[20px]" />
                       <span>
                         {registeringPasskey
                           ? "Registering Biometrics..."

@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/AppIcon";
 import { useEffect, useRef, useState } from "react";
 import { useClientSnapshot } from "@/lib/clientHooks";
 import { getPatientCopy } from "@/lib/i18n";
@@ -162,17 +163,13 @@ export function RemindersSidebar({
                 onClick={() => void requestBrowserNotifications()}
                 className="inline-flex items-center gap-gutter-xs min-h-[36px] px-gutter-sm bg-tertiary-container rounded-full font-label text-label-sm text-on-tertiary-container"
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  notifications_active
-                </span>
+                <AppIcon name="notifications_active" className="text-[16px]" />
                 <span>{lang === "hi" ? "अलर्ट चालू करें" : "Enable Alerts"}</span>
               </button>
             )}
             {notifPermission === "granted" && (
               <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-tertiary-container rounded-full font-label text-label-sm text-primary">
-                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                  notifications_active
-                </span>
+                <AppIcon name="notifications_active" className="text-[14px]" />
                 <span>{lang === "hi" ? "अलर्ट चालू" : "Alerts On"}</span>
               </span>
             )}
@@ -226,26 +223,17 @@ export function RemindersSidebar({
                     </span>
                   ) : isSnoozed ? (
                     <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-secondary-container">
-                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                        snooze
-                      </span>
+                      <AppIcon name="snooze" className="text-[16px]" />
                       <span>{copy.snoozedBadge(snoozeTimeStr)}</span>
                     </span>
                   ) : isDone ? (
                     <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-tertiary-container">
-                      <span
-                        className="material-symbols-outlined text-[18px] text-primary"
-                        aria-hidden="true"
-                      >
-                        check_circle
-                      </span>
+                      <AppIcon name="check_circle" className="text-[18px] text-primary" />
                       <span>{copy.completedBadge}</span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-surface-muted">
-                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                        schedule
-                      </span>
+                      <AppIcon name="schedule" className="text-[16px]" />
                       <span>{copy.dueSoonBadge}</span>
                     </span>
                   )}
@@ -307,9 +295,7 @@ export function RemindersSidebar({
                           }
                           className="min-h-[44px] bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface border border-outline-variant inline-flex items-center justify-center gap-gutter-xs"
                         >
-                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                            volume_up
-                          </span>
+                          <AppIcon name="volume_up" className="text-[16px]" />
                           <span>{copy.readAloudBtn}</span>
                         </button>
                       )
@@ -322,9 +308,7 @@ export function RemindersSidebar({
                         }
                         className="min-h-[40px] bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface border border-outline-variant inline-flex items-center justify-center gap-gutter-xs"
                       >
-                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                          volume_up
-                        </span>
+                        <AppIcon name="volume_up" className="text-[16px]" />
                         <span>{copy.readAloudBtn}</span>
                       </button>
                     )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/AppIcon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -66,9 +67,7 @@ export default function OnboardingPage() {
                 href="/"
                 className="inline-flex items-center gap-gutter-xs min-h-[40px] font-label text-label-md text-primary"
               >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  arrow_back
-                </span>
+                <AppIcon name="arrow_back" className="text-[20px]" />
                 <span>Welcome</span>
               </Link>
             ) : (
@@ -77,9 +76,7 @@ export default function OnboardingPage() {
                 onClick={() => setStep((s) => Math.max(1, s - 1))}
                 className="inline-flex items-center gap-gutter-xs min-h-[40px] font-label text-label-md text-primary"
               >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  arrow_back
-                </span>
+                <AppIcon name="arrow_back" className="text-[20px]" />
                 <span>Back</span>
               </button>
             )}
@@ -143,14 +140,7 @@ export default function OnboardingPage() {
                             {opt.subtitle}
                           </span>
                         </div>
-                        <span
-                          className={`material-symbols-outlined text-[22px] ${
-                            active ? "text-primary" : "text-outline"
-                          }`}
-                          aria-hidden="true"
-                        >
-                          {active ? "check_circle" : "radio_button_unchecked"}
-                        </span>
+                        <AppIcon name={active ? "check_circle" : "radio_button_unchecked"} className={`text-[22px] ${ active ? "text-primary" : "text-outline" }`} />
                       </button>
                     );
                   })}
@@ -234,14 +224,7 @@ export default function OnboardingPage() {
                         Large clear text &amp; calm voice
                       </span>
                     </div>
-                    <span
-                      className={`material-symbols-outlined text-[22px] ${
-                        language === "en" ? "text-primary" : "text-outline"
-                      }`}
-                      aria-hidden="true"
-                    >
-                      {language === "en" ? "check_circle" : "radio_button_unchecked"}
-                    </span>
+                    <AppIcon name={language === "en" ? "check_circle" : "radio_button_unchecked"} className={`text-[22px] ${ language === "en" ? "text-primary" : "text-outline" }`} />
                   </button>
 
                   <button
@@ -259,14 +242,7 @@ export default function OnboardingPage() {
                         बड़े अक्षर और शांत आवाज़
                       </span>
                     </div>
-                    <span
-                      className={`material-symbols-outlined text-[22px] ${
-                        language === "hi" ? "text-primary" : "text-outline"
-                      }`}
-                      aria-hidden="true"
-                    >
-                      {language === "hi" ? "check_circle" : "radio_button_unchecked"}
-                    </span>
+                    <AppIcon name={language === "hi" ? "check_circle" : "radio_button_unchecked"} className={`text-[22px] ${ language === "hi" ? "text-primary" : "text-outline" }`} />
                   </button>
                 </div>
               </section>
@@ -303,14 +279,7 @@ export default function OnboardingPage() {
                             {opt.subtitle}
                           </span>
                         </div>
-                        <span
-                          className={`material-symbols-outlined text-[22px] ${
-                            active ? "text-primary" : "text-outline"
-                          }`}
-                          aria-hidden="true"
-                        >
-                          {active ? "check_circle" : "radio_button_unchecked"}
-                        </span>
+                        <AppIcon name={active ? "check_circle" : "radio_button_unchecked"} className={`text-[22px] ${ active ? "text-primary" : "text-outline" }`} />
                       </button>
                     );
                   })}
@@ -342,9 +311,7 @@ export default function OnboardingPage() {
                   {language === "hi" ? "कैमरे से चेहरा पहचानें" : "Check a face with camera"}
                 </p>
               </div>
-              <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
-                photo_camera
-              </span>
+              <AppIcon name="photo_camera" className="text-[28px]" />
             </div>
             <p className="font-body text-body-sm text-on-surface-muted">
               Next: create your caregiver sign-in so only you can edit profiles, voices, and
@@ -362,9 +329,7 @@ export default function OnboardingPage() {
               className="w-full sm:w-auto sm:min-w-[240px] min-h-[52px] px-gutter-xl bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs"
             >
               <span>Continue</span>
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                arrow_forward
-              </span>
+              <AppIcon name="arrow_forward" className="text-[20px]" />
             </button>
           ) : (
             <button
@@ -373,9 +338,7 @@ export default function OnboardingPage() {
               className="w-full sm:w-auto sm:min-w-[280px] min-h-[52px] px-gutter-xl bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs"
             >
               <span>Create Caregiver Account</span>
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                arrow_forward
-              </span>
+              <AppIcon name="arrow_forward" className="text-[20px]" />
             </button>
           )}
         </footer>

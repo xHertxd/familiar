@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/AppIcon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
@@ -170,9 +171,7 @@ export default function LoginPage() {
             href="/"
             className="inline-flex items-center gap-gutter-xs min-h-[40px] font-label text-label-md text-primary"
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              arrow_back
-            </span>
+            <AppIcon name="arrow_back" className="text-[20px]" />
             <span>FAMILIAR</span>
           </Link>
           <Link
@@ -200,9 +199,7 @@ export default function LoginPage() {
 
             <div className="hidden md:flex flex-col gap-gutter-sm pt-gutter-sm">
               <div className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md flex items-start gap-gutter-sm">
-                <span className="material-symbols-outlined text-[22px] text-primary mt-0.5" aria-hidden="true">
-                  shield_lock
-                </span>
+                <AppIcon name="shield_lock" className="text-[22px] text-primary mt-0.5" />
                 <div>
                   <p className="font-label text-label-md text-on-surface">Strict Mode Separation</p>
                   <p className="font-body text-body-sm text-on-surface-muted">
@@ -212,9 +209,7 @@ export default function LoginPage() {
                 </div>
               </div>
               <div className="bg-tertiary-container rounded-md p-gutter-md flex items-start gap-gutter-sm">
-                <span className="material-symbols-outlined text-[22px] text-primary mt-0.5" aria-hidden="true">
-                  devices
-                </span>
+                <AppIcon name="devices" className="text-[22px] text-primary mt-0.5" />
                 <div>
                   <p className="font-label text-label-md text-on-tertiary-container">
                     Pair Any Phone or Tablet
@@ -270,12 +265,7 @@ export default function LoginPage() {
                           {p.preferred_language === "hi" ? "Hindi" : "English"} · {p.timezone}
                         </p>
                       </div>
-                      <span
-                        className="material-symbols-outlined text-[24px] text-primary shrink-0"
-                        aria-hidden="true"
-                      >
-                        chevron_right
-                      </span>
+                      <AppIcon name="chevron_right" className="text-[24px] text-primary shrink-0" />
                     </button>
                   ))}
                 </div>
@@ -301,9 +291,7 @@ export default function LoginPage() {
               /* Forgot Password Sent State (Stitch mobile_basic_forgot_password) */
               <div className="bg-tertiary-container rounded-md p-gutter-lg flex flex-col gap-gutter-md">
                 <div className="w-12 h-12 rounded-md bg-surface-elevated flex items-center justify-center text-primary">
-                  <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
-                    mark_email_read
-                  </span>
+                  <AppIcon name="mark_email_read" className="text-[28px]" />
                 </div>
                 <div className="flex flex-col gap-gutter-xs">
                   <h1 className="font-headline text-headline-md text-on-tertiary-container">

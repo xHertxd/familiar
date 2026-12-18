@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/AppIcon";
 import { FormEvent, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import type { CaregiverPerson, RecordingItem } from "@/lib/types";
@@ -193,9 +194,7 @@ export function VoicesPanel({
               className="w-20 h-20 rounded-full bg-urgent text-on-urgent flex items-center justify-center shadow-md hover:opacity-95 transition-opacity"
               aria-label="Start recording voice note"
             >
-              <span className="material-symbols-outlined text-[36px]" aria-hidden="true">
-                mic
-              </span>
+              <AppIcon name="mic" className="text-[36px]" />
             </button>
           ) : (
             <button
@@ -204,9 +203,7 @@ export function VoicesPanel({
               className="w-20 h-20 rounded-full bg-charcoal text-on-charcoal flex items-center justify-center shadow-md animate-pulse"
               aria-label="Stop recording voice note"
             >
-              <span className="material-symbols-outlined text-[36px]" aria-hidden="true">
-                stop
-              </span>
+              <AppIcon name="stop" className="text-[36px]" />
             </button>
           )}
           <div className="flex flex-col gap-gutter-xs">
@@ -221,9 +218,7 @@ export function VoicesPanel({
           </div>
 
           <label className="w-full min-h-[40px] bg-surface-elevated border border-outline-variant rounded-sm font-label text-label-sm text-on-surface flex items-center justify-center gap-gutter-xs cursor-pointer hover:bg-surface-cream">
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              upload_file
-            </span>
+            <AppIcon name="upload_file" className="text-[18px]" />
             <span>{selectedFile ? selectedFile.name : "Upload Audio File"}</span>
             <input
               type="file"

@@ -1,3 +1,4 @@
+import { AppIcon } from "@/components/AppIcon";
 import Link from "next/link";
 
 export default function HowToUsePage() {
@@ -10,9 +11,7 @@ export default function HowToUsePage() {
             href="/"
             className="inline-flex items-center gap-gutter-xs min-h-[40px] font-label text-label-md text-primary"
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              arrow_back
-            </span>
+            <AppIcon name="arrow_back" className="text-[20px]" />
             <span>Back</span>
           </Link>
           <div className="flex items-center gap-gutter-md">
@@ -104,9 +103,7 @@ export default function HowToUsePage() {
 
           <aside className="bg-secondary-container rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
             <div className="flex items-center gap-gutter-xs text-on-secondary-container">
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                verified_user
-              </span>
+              <AppIcon name="verified_user" className="text-[22px]" />
               <h2 className="font-headline text-headline-sm">Safety &amp; Privacy Commitments</h2>
             </div>
             <ul className="list-disc pl-5 space-y-2 font-body text-body-sm text-on-secondary-container">

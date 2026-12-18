@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/AppIcon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -687,12 +688,7 @@ export default function PatientHomePage() {
             className="bg-surface-elevated rounded-md p-gutter-md shadow-lg border border-outline flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm"
           >
             <div className="flex items-start gap-gutter-sm">
-              <span
-                className="material-symbols-outlined text-[22px] text-urgent mt-0.5 shrink-0"
-                aria-hidden="true"
-              >
-                notifications_active
-              </span>
+              <AppIcon name="notifications_active" className="text-[22px] text-urgent mt-0.5 shrink-0" />
               <div className="flex flex-col gap-gutter-xs">
                 <span className="font-label text-label-sm text-urgent">
                   {copy.urgentBadge} · {urgentReminderForBanner.time_of_day}
@@ -725,9 +721,7 @@ export default function PatientHomePage() {
                 }}
                 className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-sm bg-surface text-on-surface-muted hover:text-on-surface"
               >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  close
-                </span>
+                <AppIcon name="close" className="text-[20px]" />
               </button>
             </div>
           </section>
@@ -758,9 +752,7 @@ export default function PatientHomePage() {
                     {isOnline ? (
                       <span className="w-2 h-2 rounded-full bg-primary" aria-hidden="true" />
                     ) : (
-                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                        wifi_off
-                      </span>
+                      <AppIcon name="wifi_off" className="text-[15px]" />
                     )}
                     <span>{isOnline ? copy.syncLive : copy.syncOffline}</span>
                   </span>
@@ -786,9 +778,7 @@ export default function PatientHomePage() {
                 }}
                 className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md bg-surface-elevated border border-outline-variant rounded-full font-label text-label-sm text-on-surface hover:bg-surface-cream"
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  lock
-                </span>
+                <AppIcon name="lock" className="text-[16px]" />
                 <span>{copy.caregiverUnlock}</span>
               </button>
             </div>
@@ -797,9 +787,7 @@ export default function PatientHomePage() {
           {/* Clinical Day Clock Orientation Pill */}
           <div className="bg-surface-elevated border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-xs">
             <span className="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface">
-              <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
-                today
-              </span>
+              <AppIcon name="today" className="text-[18px] text-primary" />
               <span>{getDayClockBanner(lang, clockNow)}</span>
             </span>
             <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">
@@ -814,9 +802,7 @@ export default function PatientHomePage() {
               onClick={stopSpeaking}
               className="w-full min-h-[48px] bg-urgent text-on-urgent rounded-sm font-label text-label-lg flex items-center justify-center gap-gutter-xs shadow-sm"
             >
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                volume_off
-              </span>
+              <AppIcon name="volume_off" className="text-[22px]" />
               <span>{copy.stopAudioBtn}</span>
             </button>
           )}
@@ -826,12 +812,7 @@ export default function PatientHomePage() {
         {!isOnline && (
           <section className="bg-secondary-container rounded-md p-gutter-md flex flex-col gap-gutter-xs">
             <div className="flex items-center gap-gutter-xs">
-              <span
-                className="material-symbols-outlined text-[20px] text-on-secondary-container"
-                aria-hidden="true"
-              >
-                cloud_off
-              </span>
+              <AppIcon name="cloud_off" className="text-[20px] text-on-secondary-container" />
               <h2 className="font-headline text-headline-sm text-on-secondary-container">
                 {lang === "hi" ? "इंटरनेट अभी बंद है" : "Wi-Fi is currently off"}
               </h2>
@@ -856,9 +837,7 @@ export default function PatientHomePage() {
                   onClick={() => setSection("home")}
                   className="inline-flex items-center gap-gutter-xs min-h-[44px] font-label text-label-md text-primary"
                 >
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                    arrow_back
-                  </span>
+                  <AppIcon name="arrow_back" className="text-[20px]" />
                   <span>{lang === "hi" ? "होम पर वापस जाएं" : "Back to Home"}</span>
                 </button>
                 <span className="font-headline text-headline-sm text-on-surface">
@@ -890,12 +869,7 @@ export default function PatientHomePage() {
                         : `Check a face with camera or browse family (${people.length})`}
                     </p>
                   </div>
-                  <span
-                    className="material-symbols-outlined text-[34px] shrink-0"
-                    aria-hidden="true"
-                  >
-                    photo_camera
-                  </span>
+                  <AppIcon name="photo_camera" className="text-[34px] shrink-0" />
                 </button>
 
                 {/* 1-Tap Calm Reassurance Audio Card when configured */}
@@ -925,9 +899,7 @@ export default function PatientHomePage() {
                       )}
                     </div>
                     <div className="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
-                        play_arrow
-                      </span>
+                      <AppIcon name="play_arrow" className="text-[28px]" />
                     </div>
                   </button>
                 )}
@@ -948,12 +920,7 @@ export default function PatientHomePage() {
                         : `Listen to recorded messages (${recordings.length})`}
                     </p>
                   </div>
-                  <span
-                    className="material-symbols-outlined text-[30px] text-primary shrink-0"
-                    aria-hidden="true"
-                  >
-                    headphones
-                  </span>
+                  <AppIcon name="headphones" className="text-[30px] text-primary shrink-0" />
                 </button>
 
                 {/* Memory Moments Card */}
@@ -974,12 +941,7 @@ export default function PatientHomePage() {
                         : "Warm family stories & photos"}
                     </p>
                   </div>
-                  <span
-                    className="material-symbols-outlined text-[30px] text-primary shrink-0"
-                    aria-hidden="true"
-                  >
-                    photo_library
-                  </span>
+                  <AppIcon name="photo_library" className="text-[30px] text-primary shrink-0" />
                 </button>
 
                 {/* Block 4: Muted Amber Card — I Need Help */}
@@ -1000,12 +962,7 @@ export default function PatientHomePage() {
                         : copy.noContactSaved}
                     </p>
                   </div>
-                  <span
-                    className="material-symbols-outlined text-[30px] shrink-0"
-                    aria-hidden="true"
-                  >
-                    call
-                  </span>
+                  <AppIcon name="call" className="text-[30px] shrink-0" />
                 </button>
               </section>
             )}
@@ -1027,9 +984,7 @@ export default function PatientHomePage() {
                       {copy.trustedPeopleTab}
                     </h2>
                     <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">
-                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                        videocam_off
-                      </span>
+                      <AppIcon name="videocam_off" className="text-[16px]" />
                       <span>No Camera Needed</span>
                     </span>
                   </div>
@@ -1091,12 +1046,7 @@ export default function PatientHomePage() {
                                 onClick={() => speakText(summary)}
                                 className="min-h-[44px] bg-primary text-on-primary rounded-sm font-label text-label-sm inline-flex items-center justify-center gap-gutter-xs"
                               >
-                                <span
-                                  className="material-symbols-outlined text-[18px]"
-                                  aria-hidden="true"
-                                >
-                                  volume_up
-                                </span>
+                                <AppIcon name="volume_up" className="text-[18px]" />
                                 <span>{copy.readAloudBtn}</span>
                               </button>
                               {p.recordings.length > 0 && (
@@ -1111,12 +1061,7 @@ export default function PatientHomePage() {
                                   }
                                   className="min-h-[44px] bg-surface rounded-sm border border-outline-variant font-label text-label-sm text-on-surface inline-flex items-center justify-center gap-gutter-xs"
                                 >
-                                  <span
-                                    className="material-symbols-outlined text-[18px] text-primary"
-                                    aria-hidden="true"
-                                  >
-                                    play_arrow
-                                  </span>
+                                  <AppIcon name="play_arrow" className="text-[18px] text-primary" />
                                   <span>Recorded Note</span>
                                 </button>
                               )}
@@ -1179,12 +1124,7 @@ export default function PatientHomePage() {
                             onClick={() => speakText(`${m.title}. ${m.story_text}`)}
                             className="flex-1 min-h-[44px] bg-surface border border-outline-variant rounded-sm font-label text-label-sm text-on-surface inline-flex items-center justify-center gap-gutter-xs"
                           >
-                            <span
-                              className="material-symbols-outlined text-[18px]"
-                              aria-hidden="true"
-                            >
-                              volume_up
-                            </span>
+                            <AppIcon name="volume_up" className="text-[18px]" />
                             <span>{copy.readAloudBtn}</span>
                           </button>
                           {m.recording_id && m.playback_url && (
@@ -1199,12 +1139,7 @@ export default function PatientHomePage() {
                               }
                               className="flex-1 min-h-[44px] bg-primary text-on-primary rounded-sm font-label text-label-sm inline-flex items-center justify-center gap-gutter-xs"
                             >
-                              <span
-                                className="material-symbols-outlined text-[18px]"
-                                aria-hidden="true"
-                              >
-                                play_arrow
-                              </span>
+                              <AppIcon name="play_arrow" className="text-[18px]" />
                               <span>{m.recording_title || copy.playMessageBtn}</span>
                             </button>
                           )}
@@ -1247,12 +1182,7 @@ export default function PatientHomePage() {
                               />
                             ) : (
                               <div className="w-14 h-14 rounded-full bg-tertiary-container text-primary flex items-center justify-center shrink-0">
-                                <span
-                                  className="material-symbols-outlined text-[24px]"
-                                  aria-hidden="true"
-                                >
-                                  headphones
-                                </span>
+                                <AppIcon name="headphones" className="text-[24px]" />
                               </div>
                             )}
                             <div className="flex flex-col gap-gutter-xs min-w-0">
@@ -1306,12 +1236,7 @@ export default function PatientHomePage() {
                               }
                               className="w-full min-h-[48px] bg-primary text-on-primary rounded-full font-label text-label-md flex items-center justify-center gap-gutter-xs"
                             >
-                              <span
-                                className="material-symbols-outlined text-[22px]"
-                                aria-hidden="true"
-                              >
-                                play_arrow
-                              </span>
+                              <AppIcon name="play_arrow" className="text-[22px]" />
                               <span>Play Message</span>
                             </button>
                           )}
@@ -1382,9 +1307,7 @@ export default function PatientHomePage() {
               {(isListening || voiceBusy) && (
                 <div className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-lg flex flex-col items-center text-center gap-gutter-sm">
                   <div className="w-16 h-16 rounded-full bg-primary text-on-primary flex items-center justify-center animate-pulse">
-                    <span className="material-symbols-outlined text-[32px]" aria-hidden="true">
-                      graphic_eq
-                    </span>
+                    <AppIcon name="graphic_eq" className="text-[32px]" />
                   </div>
                   <h2 className="font-headline text-headline-md text-on-surface">
                     {isListening
@@ -1424,12 +1347,7 @@ export default function PatientHomePage() {
                   <article className="bg-tertiary-container rounded-md p-gutter-lg flex flex-col gap-gutter-md">
                     <div className="flex items-center justify-between gap-gutter-sm">
                       <div className="flex items-center gap-gutter-xs">
-                        <span
-                          className="material-symbols-outlined text-[20px] text-primary"
-                          aria-hidden="true"
-                        >
-                          record_voice_over
-                        </span>
+                        <AppIcon name="record_voice_over" className="text-[20px] text-primary" />
                         <span className="font-label text-label-md text-primary">FAMILIAR</span>
                       </div>
                       <button
@@ -1437,9 +1355,7 @@ export default function PatientHomePage() {
                         onClick={() => speakText(voiceReply)}
                         className="min-h-[36px] px-gutter-sm bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface inline-flex items-center gap-gutter-xs"
                       >
-                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                          volume_up
-                        </span>
+                        <AppIcon name="volume_up" className="text-[16px]" />
                         <span>Play Again</span>
                       </button>
                     </div>
@@ -1466,9 +1382,7 @@ export default function PatientHomePage() {
                       : "bg-primary text-on-primary hover:opacity-95"
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                    mic
-                  </span>
+                  <AppIcon name="mic" className="text-[22px]" />
                   <span>
                     {isListening
                       ? copy.listeningText
@@ -1598,9 +1512,7 @@ export default function PatientHomePage() {
                   }
                   className="w-28 h-28 rounded-full bg-surface text-primary flex items-center justify-center shadow-2xl hover:scale-[1.03] transition-transform"
                 >
-                  <span className="material-symbols-outlined text-[56px]" aria-hidden="true">
-                    play_arrow
-                  </span>
+                  <AppIcon name="play_arrow" className="text-[56px]" />
                 </button>
               )}
             </div>
@@ -1629,9 +1541,7 @@ export default function PatientHomePage() {
                   onClick={() => setShowUnlock(false)}
                   className="inline-flex items-center gap-gutter-xs min-h-[40px] font-label text-label-md text-primary"
                 >
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                    arrow_back
-                  </span>
+                  <AppIcon name="arrow_back" className="text-[20px]" />
                   <span>Back</span>
                 </button>
                 <span className="font-label text-label-sm text-on-surface-muted">
@@ -1686,9 +1596,7 @@ export default function PatientHomePage() {
                   onClick={() => void handleBiometricUnlock()}
                   className="w-full min-h-[48px] bg-surface border border-outline-variant rounded-sm font-label text-label-md text-on-surface flex items-center justify-center gap-gutter-xs"
                 >
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                    fingerprint
-                  </span>
+                  <AppIcon name="fingerprint" className="text-[20px]" />
                   <span>{copy.usePasskeyBtn}</span>
                 </button>
               )}
@@ -1716,9 +1624,7 @@ export default function PatientHomePage() {
                 <>
                   <div className="flex items-center justify-between">
                     <div className="w-12 h-12 rounded-md bg-secondary-container flex items-center justify-center text-on-secondary-container">
-                      <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
-                        call
-                      </span>
+                      <AppIcon name="call" className="text-[28px]" />
                     </div>
                     <span className="font-label text-label-sm text-on-surface-muted">
                       2-Step Safety Check · Step 1 of 2
@@ -1760,9 +1666,7 @@ export default function PatientHomePage() {
                 <>
                   <div className="flex items-center justify-between">
                     <div className="w-12 h-12 rounded-md bg-tertiary-container flex items-center justify-center text-primary">
-                      <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
-                        phone_in_talk
-                      </span>
+                      <AppIcon name="phone_in_talk" className="text-[28px]" />
                     </div>
                     <span className="font-label text-label-sm text-primary">
                       Step 2 of 2 · Confirmed
@@ -1789,9 +1693,7 @@ export default function PatientHomePage() {
                       href={`tel:${helpConfirmedContact.phone_number}`}
                       className="w-full min-h-[56px] bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs"
                     >
-                      <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-                        call
-                      </span>
+                      <AppIcon name="call" className="text-[24px]" />
                       <span>
                         {copy.callNowBtn} · {helpConfirmedContact.name}
                       </span>

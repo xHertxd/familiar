@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/AppIcon";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiFetch, getCaregiverToken, getPatientToken } from "@/lib/api";
@@ -96,9 +97,7 @@ export default function HomePage() {
                 className="flex-1 min-h-[52px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs hover:opacity-95 transition-opacity"
               >
                 <span>Get Started</span>
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  arrow_forward
-                </span>
+                <AppIcon name="arrow_forward" className="text-[20px]" />
               </Link>
               <Link
                 href="/login"
@@ -126,9 +125,7 @@ export default function HomePage() {
                   className="min-h-[44px] px-gutter-md bg-primary text-on-primary rounded-full font-label text-label-md inline-flex items-center justify-center gap-gutter-xs shrink-0"
                 >
                   <span>{hasCaregiverSession ? "Open Portal" : "Open Patient Home"}</span>
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    arrow_forward
-                  </span>
+                  <AppIcon name="arrow_forward" className="text-[18px]" />
                 </Link>
               </div>
             )}
@@ -182,9 +179,7 @@ export default function HomePage() {
               <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
                 <div className="p-gutter-md flex items-center gap-gutter-md">
                   <div className="w-10 h-10 rounded-sm bg-tertiary-container flex items-center justify-center text-primary shrink-0">
-                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                      photo_camera
-                    </span>
+                    <AppIcon name="photo_camera" className="text-[20px]" />
                   </div>
                   <div className="flex flex-col">
                     <span className="font-label text-label-md text-on-surface">Who is this?</span>
@@ -196,9 +191,7 @@ export default function HomePage() {
 
                 <div className="p-gutter-md flex items-center gap-gutter-md">
                   <div className="w-10 h-10 rounded-sm bg-tertiary-container flex items-center justify-center text-primary shrink-0">
-                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                      headphones
-                    </span>
+                    <AppIcon name="headphones" className="text-[20px]" />
                   </div>
                   <div className="flex flex-col">
                     <span className="font-label text-label-md text-on-surface">
@@ -212,9 +205,7 @@ export default function HomePage() {
 
                 <div className="p-gutter-md flex items-center gap-gutter-md">
                   <div className="w-10 h-10 rounded-sm bg-secondary-container flex items-center justify-center text-on-secondary-container shrink-0">
-                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                      notifications_active
-                    </span>
+                    <AppIcon name="notifications_active" className="text-[20px]" />
                   </div>
                   <div className="flex flex-col">
                     <span className="font-label text-label-md text-on-surface">
@@ -235,9 +226,7 @@ export default function HomePage() {
                 className="min-h-[48px] px-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-surface-cream transition-colors"
               >
                 <span className="font-body text-body-md text-on-surface">How FAMILIAR works</span>
-                <span className="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">
-                  chevron_right
-                </span>
+                <AppIcon name="chevron_right" className="text-[18px] text-on-surface-muted" />
               </Link>
               <Link
                 href={hasPatientSession ? "/patient" : "/login?mode=patient"}
@@ -246,9 +235,7 @@ export default function HomePage() {
                 <span className="font-body text-body-md text-on-surface">
                   {hasPatientSession ? "Open paired Patient Mode" : "Pair a Patient Device"}
                 </span>
-                <span className="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">
-                  chevron_right
-                </span>
+                <AppIcon name="chevron_right" className="text-[18px] text-on-surface-muted" />
               </Link>
               <Link
                 href={hasCaregiverSession ? "/caregiver" : "/login?mode=caregiver"}
@@ -257,9 +244,7 @@ export default function HomePage() {
                 <span className="font-body text-body-md text-on-surface">
                   {hasCaregiverSession ? "Open Caregiver Portal" : "Caregiver Sign-In"}
                 </span>
-                <span className="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">
-                  chevron_right
-                </span>
+                <AppIcon name="chevron_right" className="text-[18px] text-on-surface-muted" />
               </Link>
             </div>
           </section>
