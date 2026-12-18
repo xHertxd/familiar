@@ -9,16 +9,16 @@ export default function HowToUsePage() {
         <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <Link
             href="/"
-            className="inline-flex items-center gap-gutter-xs min-h-[40px] font-label text-label-md text-primary"
+            className="inline-flex items-center gap-gutter-xs min-h-[40px] font-label text-label-md text-primary whitespace-nowrap"
           >
             <AppIcon name="arrow_back" className="text-[20px]" />
             <span>Back</span>
           </Link>
-          <div className="flex items-center gap-gutter-md">
+          <div className="flex flex-wrap items-center gap-gutter-sm">
             <h1 className="font-headline text-headline-md text-on-surface">How to Use MemoCare</h1>
             <Link
               href="/login"
-              className="min-h-[40px] px-gutter-md bg-primary text-on-primary rounded-full font-label text-label-md inline-flex items-center justify-center"
+              className="min-h-[40px] px-gutter-md bg-primary text-on-primary rounded-full font-label text-label-md inline-flex items-center justify-center whitespace-nowrap"
             >
               Sign In
             </Link>

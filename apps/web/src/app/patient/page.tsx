@@ -1531,7 +1531,7 @@ export default function PatientHomePage() {
                         f.append("language", lang);
                         void runVoiceCommand(f, chip.label);
                       }}
-                      className="min-h-[36px] px-gutter-md bg-surface rounded-full border border-outline-variant font-label text-label-sm text-on-surface hover:bg-tertiary-container disabled:opacity-50"
+                      className="min-h-[40px] py-1.5 px-gutter-md bg-surface rounded-full border border-outline-variant font-label text-label-sm text-on-surface text-left leading-snug hover:bg-tertiary-container disabled:opacity-50"
                     >
                       {chip.label}
                     </button>
@@ -1658,11 +1658,11 @@ export default function PatientHomePage() {
                   {activeDropIn.sender_name.slice(0, 2).toUpperCase()}
                 </div>
               )}
-              <div className="flex flex-col gap-gutter-xs">
-                <h2 className="font-headline text-display-lg-mobile lg:text-display-lg text-on-primary">
+              <div className="flex flex-col gap-gutter-xs w-full px-1">
+                <h2 className="font-headline text-display-lg-mobile lg:text-display-lg text-on-primary text-balance break-words">
                   {copy.voiceMessageFrom(activeDropIn.sender_name)}
                 </h2>
-                <p className="font-body text-body-lg text-on-primary opacity-90">
+                <p className="font-body text-body-lg text-on-primary opacity-90 text-pretty break-words">
                   &ldquo;{activeDropIn.title}&rdquo;
                 </p>
               </div>
