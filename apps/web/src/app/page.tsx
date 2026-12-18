@@ -1,7 +1,6 @@
 "use client";
 
 import { AppIcon } from "@/components/AppIcon";
-import { LoadingSplash } from "@/components/LoadingSplash";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -94,13 +93,22 @@ export default function HomePage() {
 
   if (isLoggedIn) {
     return (
-      <LoadingSplash
-        statusText={
-          activeMode === "caregiver"
-            ? "Opening Caregiver Portal..."
-            : "Opening Patient Sanctuary..."
-        }
-      />
+      <div className="min-h-screen bg-surface flex items-center justify-center p-gutter-lg">
+        <div className="bg-surface-elevated border border-outline-variant rounded-xl px-gutter-xl py-gutter-lg sanctuary-shadow flex items-center gap-gutter-md">
+          <Image
+            src="/logo.png"
+            alt="MemoCare"
+            width={36}
+            height={36}
+            className="w-9 h-9 rounded-full object-cover border border-outline-variant"
+          />
+          <span className="font-headline text-headline-sm text-primary">
+            {activeMode === "caregiver"
+              ? "Opening Caregiver Portal..."
+              : "Opening Patient Sanctuary..."}
+          </span>
+        </div>
+      </div>
     );
   }
 

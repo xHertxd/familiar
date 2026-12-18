@@ -1,6 +1,7 @@
 "use client";
 
 import { AppIcon } from "@/components/AppIcon";
+import { LoadingSplash } from "@/components/LoadingSplash";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import gsap from "gsap";
 import Link from "next/link";
@@ -57,6 +58,7 @@ export default function CaregiverPage() {
   const [tab, setTab] = useState<TabId>("people");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [menuSwitchOpen, setMenuSwitchOpen] = useState(false);
+  const [booting, setBooting] = useState(true);
   const portalRef = useRef<HTMLDivElement | null>(null);
   const isOnline = useIsOnline();
 
@@ -195,6 +197,8 @@ export default function CaregiverPage() {
         if (active) {
           setError(err instanceof Error ? err.message : "Failed to load patient records.");
         }
+      } finally {
+        if (active) setBooting(false);
       }
     }
 
@@ -503,6 +507,10 @@ export default function CaregiverPage() {
     { id: "contacts", shortLabel: "Calls", icon: "call" },
     { id: "settings", shortLabel: "Settings", icon: "settings" },
   ];
+
+  if (booting) {
+    return <LoadingSplash statusText="Opening Caregiver Portal" />;
+  }
 
   return (
     <div ref={portalRef} className="min-h-screen bg-surface text-on-surface flex flex-col">

@@ -7,10 +7,7 @@ const THEME_STORAGE_KEY = "memocare_theme";
 
 function readIsDark(): boolean {
   if (typeof window === "undefined") return false;
-  const saved = localStorage.getItem(THEME_STORAGE_KEY);
-  if (saved === "dark") return true;
-  if (saved === "light") return false;
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+  return localStorage.getItem(THEME_STORAGE_KEY) === "dark";
 }
 
 export function ThemeToggle({ compact = false }: { compact?: boolean }) {

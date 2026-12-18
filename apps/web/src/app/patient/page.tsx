@@ -1,7 +1,6 @@
 "use client";
 
 import { AppIcon } from "@/components/AppIcon";
-import { LoadingSplash } from "@/components/LoadingSplash";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import gsap from "gsap";
 import Link from "next/link";
@@ -134,7 +133,6 @@ export default function PatientHomePage() {
   const isOnline = useIsOnline();
 
   const [profile, setProfile] = useState<PatientProfileResponse | null>(null);
-  const [initialLoaded, setInitialLoaded] = useState(false);
   const sanctuaryRef = useRef<HTMLDivElement | null>(null);
   const [people, setPeople] = useState<PatientPerson[]>([]);
   const [recordings, setRecordings] = useState<RecordingItem[]>([]);
@@ -368,8 +366,6 @@ export default function PatientHomePage() {
           setReminders(cached.reminders);
         }
       }
-    } finally {
-      setInitialLoaded(true);
     }
   }, [flushOfflineOutbox]);
 
@@ -478,7 +474,6 @@ export default function PatientHomePage() {
   }, [router, refreshPatientData]);
 
   useEffect(() => {
-    if (!initialLoaded && !profile) return;
     const root = sanctuaryRef.current;
     if (!root) return;
     const prefersReduced =
@@ -494,7 +489,7 @@ export default function PatientHomePage() {
       );
     }, root);
     return () => ctx.revert();
-  }, [initialLoaded, profile, section]);
+  }, [profile, section]);
 
   async function handleUnlock(e: FormEvent) {
     e.preventDefault();
@@ -743,10 +738,6 @@ export default function PatientHomePage() {
   const activeDropInPerson = activeDropIn
     ? people.find((p) => p.display_name.toLowerCase() === activeDropIn.sender_name.toLowerCase())
     : null;
-
-  if (!initialLoaded && !profile) {
-    return <LoadingSplash statusText="Preparing your family circle" />;
-  }
 
   return (
     <div ref={sanctuaryRef} className="min-h-screen bg-surface text-on-surface flex flex-col">
