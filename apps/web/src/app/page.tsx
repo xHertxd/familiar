@@ -541,16 +541,6 @@ export default function HomePage() {
 
         <main className="flex flex-col gap-20 lg:gap-32">
           <section className="flex flex-col items-center text-center gap-7 lg:gap-9 pt-2 lg:pt-6">
-            <div
-              data-hero-stagger
-              className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-surface-elevated border border-outline-variant shadow-xs"
-            >
-              <span className="w-2 h-2 rounded-full bg-[#4C9F38] animate-pulse" aria-hidden="true" />
-              <span className="font-mono text-[12px] tracking-wide text-on-surface-muted">
-                ALZHEIMER&apos;S MEMORY SANCTUARY · EN &amp; हिन्दी · SDG GOAL 3
-              </span>
-            </div>
-
             <div className="flex flex-col items-center gap-3 w-full">
               <h1
                 aria-label="MEMOCARE"

@@ -1,7 +1,7 @@
 # MemoCare — Live Session Handoff
 
 **Last Updated:** 2026-12-18  
-**Current Phase:** Editorial Terms & Privacy Pages (2-Column Sticky TOC, No Tab Toggle & Clause Highlights) + Montserrat Black MEMOCARE Hero Complete (`27/27` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
+**Current Phase:** Clean Hero Wordmark Staging (Removed Top Hero Eyebrow Badge) + Editorial Terms & Privacy Complete (`27/27` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
 
 ---
 
