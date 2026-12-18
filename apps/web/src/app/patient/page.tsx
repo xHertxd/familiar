@@ -138,7 +138,7 @@ export default function PatientHomePage() {
   const [clockNow, setClockNow] = useState<Date>(() => new Date());
   const [dismissedNotifKeys, setDismissedNotifKeys] = useState<Record<string, boolean>>({});
 
-  // Caregiver PIN + Biometric unlock modal
+  // Caregiver PIN + Passkey unlock modal
   const [showUnlock, setShowUnlock] = useState(false);
   const [pin, setPin] = useState("");
   const [showPin, setShowPin] = useState(false);
@@ -481,7 +481,7 @@ export default function PatientHomePage() {
     }
   }
 
-  async function handleBiometricUnlock() {
+  async function handlePasskeyUnlock() {
     const patientId = profile?.patient.id || getPairedPatientId();
     if (!patientId) return;
     setUnlockError(null);
@@ -508,7 +508,7 @@ export default function PatientHomePage() {
       setCaregiverSession(res.access_token, res.patient_id);
       router.push("/caregiver");
     } catch (err) {
-      setUnlockError(err instanceof Error ? err.message : "Biometric unlock failed.");
+      setUnlockError(err instanceof Error ? err.message : "Passkey unlock failed.");
     }
   }
 
@@ -1760,10 +1760,10 @@ export default function PatientHomePage() {
               {webauthnSupported && isOnline && (
                 <button
                   type="button"
-                  onClick={() => void handleBiometricUnlock()}
+                  onClick={() => void handlePasskeyUnlock()}
                   className="w-full min-h-[48px] bg-surface border border-outline-variant rounded-sm font-label text-label-md text-on-surface flex items-center justify-center gap-gutter-xs"
                 >
-                  <AppIcon name="fingerprint" className="text-[20px]" />
+                  <AppIcon name="passkey" className="text-[20px]" />
                   <span>{copy.usePasskeyBtn}</span>
                 </button>
               )}

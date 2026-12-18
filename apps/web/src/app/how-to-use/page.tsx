@@ -45,7 +45,7 @@ export default function HowToUsePage() {
             <span className="font-label text-label-sm text-primary">Step 1</span>
             <h2 className="font-headline text-headline-md text-on-surface">Caregiver Setup</h2>
             <p className="font-body text-body-md text-on-surface-muted text-pretty">
-              Create a caregiver account, set a 4–6 digit PIN (and optional biometric passkey), add
+              Create a caregiver account, set a 4–6 digit PIN (and optional passkey), add
               family photos, record voice messages, curate Memory Moments, and schedule daily
               reminders.
             </p>

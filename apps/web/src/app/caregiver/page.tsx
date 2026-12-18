@@ -338,7 +338,7 @@ export default function CaregiverPage() {
     }
   }
 
-  async function handleRegisterBiometrics() {
+  async function handleRegisterPasskey() {
     if (!selectedId) return;
     setRegisteringPasskey(true);
     setError(null);
@@ -367,10 +367,10 @@ export default function CaregiverPage() {
         prev.map((p) => ({ ...p, passkey_count: (p.passkey_count || 0) + 1 }))
       );
       setStatusMsg(
-        "Device biometrics registered! You can now use Fingerprint / Face ID / Windows Hello from Patient Mode Caregiver Unlock."
+        "Passkey registered! You can now unlock Patient Mode using your passkey."
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Biometric registration failed.");
+      setError(err instanceof Error ? err.message : "Passkey registration failed.");
     } finally {
       setRegisteringPasskey(false);
     }
@@ -875,7 +875,7 @@ export default function CaregiverPage() {
             {/* SETTINGS & DIGEST TAB (Stitch mobile_basic_caregiver_settings_digest scaled to desktop grid) */}
             {tab === "settings" && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
-                {/* Left Column: Patient Accessibility + Quick PIN & Biometrics */}
+                {/* Left Column: Patient Accessibility + Quick PIN & Passkey */}
                 <div className="flex flex-col gap-gutter-md">
                   <form
                     onSubmit={handleUpdatePatient}
@@ -970,11 +970,11 @@ export default function CaregiverPage() {
                     </button>
                   </form>
 
-                  {/* Quick PIN & Biometrics */}
+                  {/* Quick PIN & Passkey */}
                   <section className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md">
                     <div className="flex items-center justify-between gap-gutter-sm">
                       <h2 className="font-headline text-headline-sm text-on-surface">
-                        Quick PIN &amp; Biometrics
+                        Quick PIN &amp; Passkey
                       </h2>
                       <div className="flex items-center gap-gutter-xs">
                         <span
@@ -1032,16 +1032,16 @@ export default function CaregiverPage() {
                     <button
                       type="button"
                       disabled={!selectedId || !webauthnReady || registeringPasskey}
-                      onClick={() => void handleRegisterBiometrics()}
+                      onClick={() => void handleRegisterPasskey()}
                       className="w-full min-h-[44px] bg-surface border border-outline-variant rounded-full font-label text-label-md text-on-surface inline-flex items-center justify-center gap-gutter-xs disabled:opacity-50"
                     >
-                      <AppIcon name="fingerprint" className="text-[20px]" />
+                      <AppIcon name="passkey" className="text-[20px]" />
                       <span>
                         {registeringPasskey
-                          ? "Registering Biometrics..."
+                          ? "Adding Passkey..."
                           : webauthnReady
-                          ? "Enable Biometrics (Passkey)"
-                          : "Biometrics Unavailable"}
+                          ? "Add a Passkey"
+                          : "Passkeys Unavailable"}
                       </span>
                     </button>
                   </section>

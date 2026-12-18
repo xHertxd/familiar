@@ -205,7 +205,7 @@ export default function LoginPage() {
                   <p className="font-label text-label-md text-on-surface">Strict Mode Separation</p>
                   <p className="font-body text-body-sm text-on-surface-muted">
                     Caregivers sign in once to manage profiles. Patient Mode locks edits behind your
-                    4–6 digit PIN or biometrics.
+                    4–6 digit PIN or passkey.
                   </p>
                 </div>
               </div>

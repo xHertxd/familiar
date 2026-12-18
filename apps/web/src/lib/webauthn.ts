@@ -43,7 +43,7 @@ export async function createPasskeyCredential(optionsJson: Record<string, unknow
 
   const cred = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null;
   if (!cred) {
-    throw new Error("Biometric registration was cancelled.");
+    throw new Error("Passkey setup was cancelled.");
   }
   const resp = cred.response as AuthenticatorAttestationResponse;
   return {
@@ -69,7 +69,7 @@ export async function getPasskeyAssertion(optionsJson: Record<string, unknown>):
 
   const cred = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential | null;
   if (!cred) {
-    throw new Error("Biometric unlock was cancelled.");
+    throw new Error("Passkey unlock was cancelled.");
   }
   const resp = cred.response as AuthenticatorAssertionResponse;
   return {

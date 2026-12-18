@@ -26,6 +26,7 @@ export type AppIconName =
   | "monitoring"
   | "notifications"
   | "notifications_active"
+  | "passkey"
   | "pause"
   | "phone_in_talk"
   | "photo_camera"
@@ -341,6 +342,14 @@ function renderIconPaths(name: AppIconName): ReactNode {
           <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
           <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
           <path d="m2 2 20 20" />
+        </>
+      );
+    case "passkey":
+      return (
+        <>
+          <circle cx="7.5" cy="15.5" r="4.5" />
+          <path d="m21 2-9.6 9.6" />
+          <path d="m15.5 7.5 3 3L22 7l-3-3" />
         </>
       );
     case "pause":
