@@ -613,4 +613,73 @@ def test_cross_domain_session_bridge_handoff_and_cookies(monkeypatch):
         assert after_logout.json()["authenticated"] is False
 
 
+def test_caregiver_login_issues_long_lived_persistent_jwt(monkeypatch):
+    import jwt as pyjwt
+    from app.routers import auth as auth_router
+
+    caregiver_id = uuid4()
+    patient_id = uuid4()
+
+    class _FakeResp:
+        status_code = 200
+
+        def json(self):
+            return {
+                "access_token": "short-lived-supabase-token",
+                "refresh_token": "sb-refresh-tok",
+                "user": {"id": str(caregiver_id), "email": "caregiver@example.com"},
+            }
+
+    class _FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, *args, **kwargs):
+            return _FakeResp()
+
+    monkeypatch.setattr(auth_router, "_require_supabase_auth_config", lambda: ("https://sb.local", "anon"))
+    monkeypatch.setattr(auth_router.httpx, "Client", _FakeClient)
+    monkeypatch.setattr(
+        auth_router,
+        "get_conn",
+        lambda: _ScriptedConn([
+            _FakeResult(
+                rows=[
+                    {
+                        "id": patient_id,
+                        "display_name": "Dadaji",
+                        "timezone": "Asia/Kolkata",
+                        "preferred_language": "en",
+                        "role": "primary_caregiver",
+                        "has_pin": True,
+                    }
+                ]
+            )
+        ]),
+    )
+
+    _BUCKETS.clear()
+    with TestClient(app) as client:
+        res = client.post(
+            "/api/v1/auth/caregiver/login",
+            json={"email": "caregiver@example.com", "password": "secretpassword123"},
+        )
+        assert res.status_code == 200
+        data = res.json()
+        assert data["access_token"] != "short-lived-supabase-token"
+        claims = pyjwt.decode(data["access_token"], options={"verify_signature": False})
+        assert claims["iss"] == "familiar-api"
+        assert claims["sub"] == str(caregiver_id)
+        assert claims["role"] == "caregiver"
+        # Persistent login TTL exceeds 1 year
+        assert (claims["exp"] - claims["iat"]) >= 60 * 60 * 24 * 365
+
+
+
 

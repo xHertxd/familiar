@@ -56,6 +56,11 @@
 - **Patient Mode Mobile Card Fix (`apps/web/src/app/patient/page.tsx`):**
   - Switched the Deep Teal **Who is this?** card and Soft Sage **Take Me Home** card from `flex-wrap` with a shrinking middle text column (`flex-1 min-w-0`) to `flex-col sm:flex-row sm:items-center sm:justify-between`, so mobile screens keep full horizontal width for the title/subtitle and place the `Open Camera ->` CTA cleanly below on `< sm`.
   - Verified: `npm run lint` (0 errors, 0 warnings), `npm run build` (15/15 static routes), and `pytest -v` (26/26 passed).
+- **Persistent Login & Cross-Reload Session Hardening (`apps/api/app/routers/auth.py`, `security.py`, `config.py`, `apps/web/src/lib/api.ts`, `offline.ts`, `app/page.tsx`, `app/login/page.tsx`):**
+  - Backend `/auth/caregiver/login`, `/auth/caregiver/signup`, `/auth/caregiver/refresh`, `/auth/session/sync`, and `/auth/session/restore` now issue/upgrade to long-lived `familiar-api` Caregiver JWTs (5-year TTL) instead of 1-hour Supabase access tokens that broke on refresh rotation or Render cold starts.
+  - Client `api.ts` + `offline.ts` now persist sessions across `localStorage`, first-party cookies (`mc_local_*`), IndexedDB (`auth_session`), and cross-domain backend cookies while strictly preserving Caregiver vs Patient isolation.
+  - `/` and `/login` redirect already signed-in users directly to `/caregiver` (Caregiver session) or `/patient` (Patient session).
+  - Verified: `pytest -v` (27/27 passed), `npm run lint` (0 errors, 0 warnings), `npm run build` (15/15 static routes).
 
 ## Ownership Lock (Update when working in parallel)
 - **Teammate A:** _(unassigned)_

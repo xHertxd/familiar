@@ -4,6 +4,7 @@ from uuid import UUID
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials
+import jwt
 from pydantic import BaseModel, EmailStr, Field
 
 from app.audit import record_audit_event
@@ -147,6 +148,11 @@ def caregiver_signup(body: SignupRequest, request: Request, response: Response) 
 
     access_tok = session.get("access_token") if session else None
     refresh_tok = session.get("refresh_token") if session else None
+    if access_tok and user_id_raw:
+        access_tok = issue_caregiver_unlock_jwt(
+            UUID(user_id_raw),
+            UUID(patient_id) if patient_id else None,
+        )
     if access_tok:
         set_caregiver_cookies(
             response,
@@ -196,17 +202,19 @@ def caregiver_login(body: LoginRequest, request: Request, response: Response) ->
             (user_id,),
         ).fetchall()
 
-    first_patient_id = str(patients[0]["id"]) if patients else None
+    first_patient_uuid = patients[0]["id"] if patients else None
+    first_patient_id = str(first_patient_uuid) if first_patient_uuid else None
+    persistent_token = issue_caregiver_unlock_jwt(user_id, first_patient_uuid)
     set_caregiver_cookies(
         response,
         request,
-        access_token=data["access_token"],
+        access_token=persistent_token,
         refresh_token=data.get("refresh_token"),
         patient_id=first_patient_id,
     )
 
     return {
-        "access_token": data["access_token"],
+        "access_token": persistent_token,
         "refresh_token": data.get("refresh_token"),
         "user": {"id": str(user_id), "email": user.get("email")},
         "patients": patients,
@@ -234,14 +242,17 @@ def caregiver_refresh(body: RefreshRequest, request: Request, response: Response
         )
     user = data.get("user") or {}
     new_refresh = data.get("refresh_token") or body.refresh_token
+    refreshed_token = data["access_token"]
+    if user.get("id"):
+        refreshed_token = issue_caregiver_unlock_jwt(UUID(str(user["id"])))
     set_caregiver_cookies(
         response,
         request,
-        access_token=data["access_token"],
+        access_token=refreshed_token,
         refresh_token=new_refresh,
     )
     return {
-        "access_token": data["access_token"],
+        "access_token": refreshed_token,
         "refresh_token": new_refresh,
         "user": {"id": str(user.get("id", "")), "email": user.get("email")},
     }
@@ -564,14 +575,28 @@ def sync_session_cookies(
         )
         return {"synced": True, "mode": "patient", "patient_id": str(ctx.patient_id)}
 
+    resolved_patient_str = body.patient_id if body and body.patient_id else (str(ctx.patient_id) if ctx.patient_id else None)
+    upgraded_token = raw_token
+    try:
+        unverified = jwt.decode(raw_token, options={"verify_signature": False})
+    except jwt.PyJWTError:
+        unverified = {}
+    if unverified.get("iss") != "familiar-api" and ctx.user_id is not None:
+        resolved_uuid = UUID(resolved_patient_str) if resolved_patient_str else None
+        upgraded_token = issue_caregiver_unlock_jwt(ctx.user_id, resolved_uuid)
+
     set_caregiver_cookies(
         response,
         request,
-        access_token=raw_token,
+        access_token=upgraded_token,
         refresh_token=body.refresh_token if body else None,
-        patient_id=(body.patient_id if body and body.patient_id else (str(ctx.patient_id) if ctx.patient_id else None)),
+        patient_id=resolved_patient_str,
     )
-    return {"synced": True, "mode": "caregiver"}
+    return {
+        "synced": True,
+        "mode": "caregiver",
+        "access_token": upgraded_token if upgraded_token != raw_token else None,
+    }
 
 
 @router.get("/session/restore")
@@ -623,17 +648,22 @@ def restore_cross_domain_session(request: Request, response: Response) -> dict:
                     data = resp.json()
                     if data.get("access_token"):
                         new_ref = data.get("refresh_token") or caregiver_ref
+                        user_id_raw = (data.get("user") or {}).get("id")
+                        restored_tok = data["access_token"]
+                        if user_id_raw:
+                            pid_uuid = UUID(patient_id_cookie) if patient_id_cookie else None
+                            restored_tok = issue_caregiver_unlock_jwt(UUID(str(user_id_raw)), pid_uuid)
                         set_caregiver_cookies(
                             response,
                             request,
-                            access_token=data["access_token"],
+                            access_token=restored_tok,
                             refresh_token=new_ref,
                             patient_id=patient_id_cookie,
                         )
                         return {
                             "authenticated": True,
                             "mode": "caregiver",
-                            "access_token": data["access_token"],
+                            "access_token": restored_tok,
                             "refresh_token": new_ref,
                             "patient_id": patient_id_cookie,
                         }

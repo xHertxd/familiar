@@ -47,14 +47,14 @@ def generate_opaque_token() -> str:
     return f"pat_{secrets.token_urlsafe(32)}"
 
 
-def issue_caregiver_unlock_jwt(user_id: UUID, patient_id: UUID) -> str:
+def issue_caregiver_unlock_jwt(user_id: UUID, patient_id: UUID | None = None) -> str:
     settings = get_settings()
     now = datetime.now(timezone.utc)
     payload = {
         "iss": "familiar-api",
         "sub": str(user_id),
         "role": "caregiver",
-        "patient_id": str(patient_id),
+        "patient_id": str(patient_id) if patient_id else None,
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=settings.caregiver_unlock_ttl_minutes)).timestamp()),
     }

@@ -20,30 +20,36 @@ export default function HomePage() {
   const router = useRouter();
   const hasPatientSession = useClientSnapshot(() => Boolean(getPatientToken()), false);
   const hasCaregiverSession = useClientSnapshot(() => Boolean(getCaregiverToken()), false);
-  const [restoredSession, setRestoredSession] = useState(false);
+  const [restoredMode, setRestoredMode] = useState<"patient" | "caregiver" | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const landingRef = useRef<HTMLDivElement | null>(null);
 
-  const isLoggedIn = hasPatientSession || hasCaregiverSession || restoredSession;
+  const activeMode = hasPatientSession
+    ? "patient"
+    : hasCaregiverSession
+    ? "caregiver"
+    : restoredMode;
+  const isLoggedIn = Boolean(activeMode);
 
   useEffect(() => {
-    if (isLoggedIn) {
-      router.replace("/patient");
+    if (activeMode) {
+      router.replace(activeMode === "patient" ? "/patient" : "/caregiver");
       return;
     }
 
     let cancelled = false;
     void ensureCrossDomainSession().then((restored) => {
       if (!cancelled && restored) {
-        setRestoredSession(true);
-        router.replace("/patient");
+        const mode: "patient" | "caregiver" = getPatientToken() ? "patient" : "caregiver";
+        setRestoredMode(mode);
+        router.replace(mode === "patient" ? "/patient" : "/caregiver");
       }
     });
 
     return () => {
       cancelled = true;
     };
-  }, [isLoggedIn, router]);
+  }, [activeMode, router]);
 
   useEffect(() => {
     if (isLoggedIn) return;
@@ -87,7 +93,15 @@ export default function HomePage() {
   }, [isLoggedIn]);
 
   if (isLoggedIn) {
-    return <LoadingSplash statusText="Opening Patient Sanctuary..." />;
+    return (
+      <LoadingSplash
+        statusText={
+          activeMode === "caregiver"
+            ? "Opening Caregiver Portal..."
+            : "Opening Patient Sanctuary..."
+        }
+      />
+    );
   }
 
   return (

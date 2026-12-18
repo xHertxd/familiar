@@ -10,6 +10,8 @@ import {
   apiFetch,
   ensureCrossDomainSession,
   enterPatientSession,
+  getCaregiverToken,
+  getPatientToken,
   setCaregiverSession,
 } from "@/lib/api";
 import type { PatientRow } from "@/lib/types";
@@ -63,16 +65,21 @@ export default function LoginPage() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     let active = true;
-    void ensureCrossDomainSession().then((ok) => {
-      if (active && ok) {
-        router.replace("/patient");
-      }
-    });
     const params = new URLSearchParams(window.location.search);
     const mode = params.get("mode");
     const signup = params.get("signup");
     const name = params.get("name");
     const lang = params.get("lang");
+    void ensureCrossDomainSession().then((ok) => {
+      if (!active || !ok) return;
+      if (getPatientToken()) {
+        router.replace("/patient");
+        return;
+      }
+      if (getCaregiverToken()) {
+        router.replace(mode === "patient" ? "/patient" : "/caregiver");
+      }
+    });
     queueMicrotask(() => {
       if (mode === "patient") setRoleTab("patient");
       if (signup === "1") {

@@ -1,4 +1,9 @@
 import { ApiError, type ApiErrorPayload } from "@/lib/errors";
+import {
+  clearAuthSessionBackup,
+  loadAuthSessionBackup,
+  saveAuthSessionBackup,
+} from "@/lib/offline";
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ||
@@ -12,19 +17,71 @@ const CAREGIVER_REFRESH_TOKEN_KEY = "familiar_caregiver_refresh_token";
 const PATIENT_TOKEN_KEY = "familiar_patient_token";
 const PAIRED_PATIENT_ID_KEY = "familiar_paired_patient_id";
 
+const COOKIE_CAREGIVER_TOKEN = "mc_local_cg_tok";
+const COOKIE_CAREGIVER_REFRESH = "mc_local_cg_ref";
+const COOKIE_PATIENT_TOKEN = "mc_local_pt_tok";
+const COOKIE_PAIRED_PATIENT_ID = "mc_local_pt_id";
+const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
+
 export type ApiErrorShape = ApiErrorPayload;
 export { ApiError };
 
 let refreshInFlight: Promise<string | null> | null = null;
 
-export function getCaregiverToken(): string | null {
+function readFirstPartyCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const prefix = `${name}=`;
+  const parts = document.cookie ? document.cookie.split("; ") : [];
+  for (const part of parts) {
+    if (part.startsWith(prefix)) {
+      try {
+        return decodeURIComponent(part.slice(prefix.length)) || null;
+      } catch {
+        return part.slice(prefix.length) || null;
+      }
+    }
+  }
+  return null;
+}
+
+function writeFirstPartyCookie(name: string, value: string): void {
+  if (typeof document === "undefined") return;
+  const secure = typeof window !== "undefined" && window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${name}=${encodeURIComponent(value)}; Max-Age=${ONE_YEAR_SECONDS}; Path=/; SameSite=Lax${secure}`;
+}
+
+function deleteFirstPartyCookie(name: string): void {
+  if (typeof document === "undefined") return;
+  const secure = typeof window !== "undefined" && window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Lax${secure}`;
+}
+
+function readPersistentItem(storageKey: string, cookieKey: string): string | null {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem(CAREGIVER_TOKEN_KEY);
+  try {
+    const val = localStorage.getItem(storageKey);
+    if (val) return val;
+  } catch {
+    // ignore storage restriction
+  }
+  const fromCookie = readFirstPartyCookie(cookieKey);
+  if (fromCookie) {
+    try {
+      localStorage.setItem(storageKey, fromCookie);
+    } catch {
+      // ignore storage restriction
+    }
+    return fromCookie;
+  }
+  return null;
+}
+
+export function getCaregiverToken(): string | null {
+  return readPersistentItem(CAREGIVER_TOKEN_KEY, COOKIE_CAREGIVER_TOKEN);
 }
 
 export function getCaregiverRefreshToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(CAREGIVER_REFRESH_TOKEN_KEY);
+  return readPersistentItem(CAREGIVER_REFRESH_TOKEN_KEY, COOKIE_CAREGIVER_REFRESH);
 }
 
 export function setCaregiverSession(
@@ -32,49 +89,106 @@ export function setCaregiverSession(
   patientId?: string | null,
   refreshToken?: string | null
 ): void {
-  localStorage.setItem(CAREGIVER_TOKEN_KEY, token);
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(CAREGIVER_TOKEN_KEY, token);
+    if (refreshToken !== undefined) {
+      if (refreshToken) {
+        localStorage.setItem(CAREGIVER_REFRESH_TOKEN_KEY, refreshToken);
+      } else {
+        localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
+      }
+    }
+    localStorage.removeItem(PATIENT_TOKEN_KEY);
+    if (patientId) {
+      localStorage.setItem(PAIRED_PATIENT_ID_KEY, patientId);
+    }
+  } catch {
+    // ignore storage restriction
+  }
+
+  deleteFirstPartyCookie(COOKIE_PATIENT_TOKEN);
+  writeFirstPartyCookie(COOKIE_CAREGIVER_TOKEN, token);
   if (refreshToken !== undefined) {
     if (refreshToken) {
-      localStorage.setItem(CAREGIVER_REFRESH_TOKEN_KEY, refreshToken);
+      writeFirstPartyCookie(COOKIE_CAREGIVER_REFRESH, refreshToken);
     } else {
-      localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
+      deleteFirstPartyCookie(COOKIE_CAREGIVER_REFRESH);
     }
   }
-  localStorage.removeItem(PATIENT_TOKEN_KEY);
   if (patientId) {
-    localStorage.setItem(PAIRED_PATIENT_ID_KEY, patientId);
+    writeFirstPartyCookie(COOKIE_PAIRED_PATIENT_ID, patientId);
   }
+
+  void saveAuthSessionBackup({
+    mode: "caregiver",
+    caregiverToken: token,
+    caregiverRefreshToken:
+      refreshToken !== undefined ? refreshToken ?? null : getCaregiverRefreshToken(),
+    patientToken: null,
+    pairedPatientId: patientId || getPairedPatientId(),
+  });
 }
 
 export function getPatientToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(PATIENT_TOKEN_KEY);
+  return readPersistentItem(PATIENT_TOKEN_KEY, COOKIE_PATIENT_TOKEN);
 }
 
 export function getPairedPatientId(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(PAIRED_PATIENT_ID_KEY);
+  return readPersistentItem(PAIRED_PATIENT_ID_KEY, COOKIE_PAIRED_PATIENT_ID);
 }
 
 export function setPairedPatientId(patientId: string): void {
   if (typeof window === "undefined") return;
-  localStorage.setItem(PAIRED_PATIENT_ID_KEY, patientId);
+  try {
+    localStorage.setItem(PAIRED_PATIENT_ID_KEY, patientId);
+  } catch {
+    // ignore
+  }
+  writeFirstPartyCookie(COOKIE_PAIRED_PATIENT_ID, patientId);
 }
 
 export function enterPatientSession(patientToken: string, patientId: string): void {
+  if (typeof window === "undefined") return;
   // Security boundary: remove caregiver JWT and refresh token before entering Patient Mode
-  localStorage.removeItem(CAREGIVER_TOKEN_KEY);
-  localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
-  localStorage.setItem(PATIENT_TOKEN_KEY, patientToken);
-  localStorage.setItem(PAIRED_PATIENT_ID_KEY, patientId);
+  try {
+    localStorage.removeItem(CAREGIVER_TOKEN_KEY);
+    localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
+    localStorage.setItem(PATIENT_TOKEN_KEY, patientToken);
+    localStorage.setItem(PAIRED_PATIENT_ID_KEY, patientId);
+  } catch {
+    // ignore
+  }
+
+  deleteFirstPartyCookie(COOKIE_CAREGIVER_TOKEN);
+  deleteFirstPartyCookie(COOKIE_CAREGIVER_REFRESH);
+  writeFirstPartyCookie(COOKIE_PATIENT_TOKEN, patientToken);
+  writeFirstPartyCookie(COOKIE_PAIRED_PATIENT_ID, patientId);
+
+  void saveAuthSessionBackup({
+    mode: "patient",
+    caregiverToken: null,
+    caregiverRefreshToken: null,
+    patientToken,
+    pairedPatientId: patientId,
+  });
 }
 
 export function clearAllSessions(): void {
-  localStorage.removeItem(CAREGIVER_TOKEN_KEY);
-  localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
-  localStorage.removeItem(PATIENT_TOKEN_KEY);
-  localStorage.removeItem(PAIRED_PATIENT_ID_KEY);
   if (typeof window !== "undefined") {
+    try {
+      localStorage.removeItem(CAREGIVER_TOKEN_KEY);
+      localStorage.removeItem(CAREGIVER_REFRESH_TOKEN_KEY);
+      localStorage.removeItem(PATIENT_TOKEN_KEY);
+      localStorage.removeItem(PAIRED_PATIENT_ID_KEY);
+    } catch {
+      // ignore
+    }
+    deleteFirstPartyCookie(COOKIE_CAREGIVER_TOKEN);
+    deleteFirstPartyCookie(COOKIE_CAREGIVER_REFRESH);
+    deleteFirstPartyCookie(COOKIE_PATIENT_TOKEN);
+    deleteFirstPartyCookie(COOKIE_PAIRED_PATIENT_ID);
+    void clearAuthSessionBackup();
     void fetch(`${API_BASE_URL}/auth/session/logout`, {
       method: "POST",
       credentials: "include",
@@ -167,13 +281,13 @@ function applyRestoredSession(data: RestoreSessionResponse): boolean {
 export async function syncLocalSessionToBackend(): Promise<void> {
   if (typeof window === "undefined" || cookieSyncedThisLoad) return;
   const patientTok = getPatientToken();
-  const caregiverTok = getCaregiverToken();
+  const caregiverTok = !patientTok ? await ensureFreshCaregiverToken() : null;
   const activeTok = patientTok || caregiverTok;
   if (!activeTok) return;
 
   cookieSyncedThisLoad = true;
   try {
-    await fetch(`${API_BASE_URL}/auth/session/sync`, {
+    const syncRes = await fetch(`${API_BASE_URL}/auth/session/sync`, {
       method: "POST",
       credentials: "include",
       headers: {
@@ -185,6 +299,16 @@ export async function syncLocalSessionToBackend(): Promise<void> {
         patient_id: getPairedPatientId(),
       }),
     });
+    if (syncRes.ok) {
+      const data = (await syncRes.json()) as {
+        synced?: boolean;
+        mode?: string;
+        access_token?: string | null;
+      };
+      if (data.mode === "caregiver" && data.access_token && !getPatientToken()) {
+        setCaregiverSession(data.access_token, undefined, getCaregiverRefreshToken());
+      }
+    }
   } catch {
     cookieSyncedThisLoad = false;
   }
@@ -216,6 +340,27 @@ export async function ensureCrossDomainSession(): Promise<boolean> {
       if (getPatientToken() || getCaregiverToken()) {
         void syncLocalSessionToBackend();
         return true;
+      }
+
+      // Restore from durable IndexedDB backup before calling network (works offline & across PWA restarts)
+      const backup = await loadAuthSessionBackup();
+      if (backup) {
+        if (backup.mode === "patient" && backup.patientToken && backup.pairedPatientId) {
+          enterPatientSession(backup.patientToken, backup.pairedPatientId);
+          window.dispatchEvent(new Event("memocare:session-restored"));
+          void syncLocalSessionToBackend();
+          return true;
+        }
+        if (backup.mode === "caregiver" && backup.caregiverToken) {
+          setCaregiverSession(
+            backup.caregiverToken,
+            backup.pairedPatientId,
+            backup.caregiverRefreshToken
+          );
+          window.dispatchEvent(new Event("memocare:session-restored"));
+          void syncLocalSessionToBackend();
+          return true;
+        }
       }
 
       const restoreRes = await fetch(`${API_BASE_URL}/auth/session/restore`, {

@@ -7,10 +7,21 @@ import type {
 } from "./types";
 
 const DB_NAME = "familiar_offline_v1";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const CACHE_STORE = "patient_cache";
 const OUTBOX_STORE = "reminder_outbox";
 const AUDIO_STORE = "audio_blobs";
+const AUTH_STORE = "auth_session";
+
+export type OfflineAuthSessionBackup = {
+  id: "active";
+  mode: "caregiver" | "patient";
+  caregiverToken: string | null;
+  caregiverRefreshToken: string | null;
+  patientToken: string | null;
+  pairedPatientId: string | null;
+  updatedAt: string;
+};
 
 export type OfflinePatientSnapshot = {
   patientId: string;
@@ -51,6 +62,9 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(AUDIO_STORE)) {
         db.createObjectStore(AUDIO_STORE, { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains(AUTH_STORE)) {
+        db.createObjectStore(AUTH_STORE, { keyPath: "id" });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -173,5 +187,54 @@ export async function loadCachedAudioUrl(recordingId: string): Promise<string | 
     return null;
   } catch {
     return null;
+  }
+}
+
+export async function saveAuthSessionBackup(
+  session: Omit<OfflineAuthSessionBackup, "id" | "updatedAt">
+): Promise<void> {
+  try {
+    const db = await openDb();
+    const record: OfflineAuthSessionBackup = {
+      id: "active",
+      ...session,
+      updatedAt: new Date().toISOString(),
+    };
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(AUTH_STORE, "readwrite");
+      tx.objectStore(AUTH_STORE).put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export async function loadAuthSessionBackup(): Promise<OfflineAuthSessionBackup | null> {
+  try {
+    const db = await openDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(AUTH_STORE, "readonly");
+      const req = tx.objectStore(AUTH_STORE).get("active");
+      req.onsuccess = () => resolve((req.result as OfflineAuthSessionBackup) || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function clearAuthSessionBackup(): Promise<void> {
+  try {
+    const db = await openDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(AUTH_STORE, "readwrite");
+      tx.objectStore(AUTH_STORE).delete("active");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // ignore storage errors
   }
 }
