@@ -54,6 +54,7 @@ export default function CaregiverPage() {
   const [selectedId, setSelectedId] = useState<string>("");
   const [tab, setTab] = useState<TabId>("people");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [menuSwitchOpen, setMenuSwitchOpen] = useState(false);
   const isOnline = useIsOnline();
 
   // Add / Edit patient forms
@@ -514,10 +515,13 @@ export default function CaregiverPage() {
           </button>
           <button
             type="button"
-            onClick={() => setMobileMenuOpen(true)}
+            onClick={() => {
+              setMenuSwitchOpen(false);
+              setMobileMenuOpen(true);
+            }}
             aria-label="Open menu"
             aria-expanded={mobileMenuOpen}
-            className="w-11 h-11 bg-surface-elevated border border-outline-variant rounded-full inline-flex items-center justify-center text-on-surface shrink-0"
+            className="w-11 h-11 bg-surface-elevated border border-outline-variant rounded-full inline-flex items-center justify-center text-on-surface shrink-0 card-interactive"
           >
             <AppIcon name="menu" className="text-[20px]" />
           </button>
@@ -530,69 +534,105 @@ export default function CaregiverPage() {
           role="dialog"
           aria-modal="true"
           aria-label="Caregiver menu"
-          className="md:hidden fixed inset-0 z-50 bg-surface flex flex-col justify-between px-gutter-lg py-gutter-lg overflow-y-auto"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setMobileMenuOpen(false);
+          }}
+          className="md:hidden fixed inset-0 z-50 bg-surface max-w-md mx-auto flex flex-col justify-between px-gutter-lg py-gutter-lg overflow-y-auto menu-reveal shadow-2xl"
         >
           <div className="flex flex-col gap-gutter-lg">
             <div className="flex items-center justify-between gap-gutter-sm">
-              <h2 className="font-headline text-headline-lg text-on-surface">Menu</h2>
+              <div className="flex items-center gap-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/logo.png" alt="MemoCare" className="w-8 h-8 rounded-lg object-cover border border-outline-variant" />
+                <h2 className="font-headline text-headline-lg text-on-surface">Menu</h2>
+              </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close menu"
-                className="w-11 h-11 bg-surface-elevated border border-outline-variant rounded-full inline-flex items-center justify-center text-on-surface shrink-0"
+                className="w-11 h-11 bg-surface-elevated border border-outline-variant rounded-full inline-flex items-center justify-center text-on-surface shrink-0 card-interactive"
               >
                 <AppIcon name="close" className="text-[20px]" />
               </button>
             </div>
 
             <nav aria-label="Caregiver full menu" className="flex flex-col gap-gutter-md">
-              <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+              {/* Group 1: Portal · Switch Patient · Open Patient Mode (Stitch MobileBasicCaregiver) */}
+              <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden sanctuary-shadow">
                 <button
                   type="button"
                   onClick={() => {
                     setTab("people");
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-primary bg-tertiary-container/40"
+                  className={`w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left transition-colors ${
+                    ["people", "voices", "reminders", "contacts"].includes(tab)
+                      ? "text-primary bg-tertiary-container/40 font-semibold"
+                      : "text-on-surface hover:bg-surface-cream"
+                  }`}
                 >
                   <span className="font-body text-body-lg">Caregiver Portal</span>
-                  <AppIcon name="dashboard" className="text-[20px] text-primary" />
+                  <AppIcon
+                    name="dashboard"
+                    className={`text-[20px] ${
+                      ["people", "voices", "reminders", "contacts"].includes(tab)
+                        ? "text-primary"
+                        : "text-on-surface-muted"
+                    }`}
+                  />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTab("moments");
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-on-surface hover:bg-surface-cream"
-                >
-                  <span className="font-body text-body-lg">Memory Moments ({moments.length})</span>
-                  <AppIcon name="photo_library" className="text-[20px] text-on-surface-muted" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTab("places");
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-on-surface hover:bg-surface-cream"
-                >
-                  <span className="font-body text-body-lg">
-                    Safe Places GPS ({activeSafePlaces.length})
-                  </span>
-                  <AppIcon name="home" className="text-[20px] text-on-surface-muted" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAddPatient((v) => !v);
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-on-surface hover:bg-surface-cream"
-                >
-                  <span className="font-body text-body-lg">+ Add New Patient</span>
-                  <AppIcon name="swap_horiz" className="text-[20px] text-on-surface-muted" />
-                </button>
+
+                <div>
+                  <button
+                    type="button"
+                    aria-expanded={menuSwitchOpen}
+                    onClick={() => setMenuSwitchOpen((v) => !v)}
+                    className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-on-surface hover:bg-surface-cream transition-colors"
+                  >
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-body text-body-lg">Switch Patient</span>
+                      {activePatient && (
+                        <span className="font-label text-label-sm text-on-surface-muted">
+                          Active: {activePatient.display_name} ({activePatient.preferred_language.toUpperCase()})
+                        </span>
+                      )}
+                    </div>
+                    <AppIcon name="swap_horiz" className="text-[20px] text-on-surface-muted shrink-0" />
+                  </button>
+                  {menuSwitchOpen && (
+                    <div className="bg-surface px-gutter-lg py-gutter-sm flex flex-col gap-2 border-t border-outline-variant surface-enter">
+                      {patients.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedId(p.id);
+                            setMobileMenuOpen(false);
+                          }}
+                          className={`min-h-[42px] px-4 rounded-full font-label text-label-md flex items-center justify-between transition-colors ${
+                            p.id === selectedId
+                              ? "bg-primary text-on-primary"
+                              : "bg-surface-elevated border border-outline-variant text-on-surface"
+                          }`}
+                        >
+                          <span>{p.display_name}</span>
+                          <span className="text-[12px] opacity-80">{p.preferred_language.toUpperCase()}</span>
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowAddPatient(true);
+                          setMobileMenuOpen(false);
+                        }}
+                        className="min-h-[42px] px-4 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm inline-flex items-center justify-center gap-1.5"
+                      >
+                        <span>+ Add New Patient</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <button
                   type="button"
                   disabled={!selectedId}
@@ -600,24 +640,68 @@ export default function CaregiverPage() {
                     setMobileMenuOpen(false);
                     void handleSwitchToPatientMode();
                   }}
-                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-primary hover:bg-surface-cream disabled:opacity-50"
+                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-primary hover:bg-surface-cream disabled:opacity-50 transition-colors"
                 >
                   <span className="font-body text-body-lg">Open Patient Mode</span>
                   <AppIcon name="visibility" className="text-[20px] text-primary" />
                 </button>
               </div>
 
-              <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+              {/* Group 2: Secondary Views (Moments · GPS · Audit · Settings · How to Use) */}
+              <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden sanctuary-shadow">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab("moments");
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left transition-colors ${
+                    tab === "moments"
+                      ? "text-primary bg-tertiary-container/40 font-semibold"
+                      : "text-on-surface hover:bg-surface-cream"
+                  }`}
+                >
+                  <span className="font-body text-body-lg">Memory Moments</span>
+                  <AppIcon
+                    name="photo_library"
+                    className={`text-[20px] ${tab === "moments" ? "text-primary" : "text-on-surface-muted"}`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab("places");
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left transition-colors ${
+                    tab === "places"
+                      ? "text-primary bg-tertiary-container/40 font-semibold"
+                      : "text-on-surface hover:bg-surface-cream"
+                  }`}
+                >
+                  <span className="font-body text-body-lg">Safe Places &amp; GPS</span>
+                  <AppIcon
+                    name="home"
+                    className={`text-[20px] ${tab === "places" ? "text-primary" : "text-on-surface-muted"}`}
+                  />
+                </button>
                 <button
                   type="button"
                   onClick={() => {
                     setTab("audit");
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-on-surface hover:bg-surface-cream"
+                  className={`w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left transition-colors ${
+                    tab === "audit"
+                      ? "text-primary bg-tertiary-container/40 font-semibold"
+                      : "text-on-surface hover:bg-surface-cream"
+                  }`}
                 >
                   <span className="font-body text-body-lg">Audit &amp; Telemetry</span>
-                  <AppIcon name="monitoring" className="text-[20px] text-on-surface-muted" />
+                  <AppIcon
+                    name="monitoring"
+                    className={`text-[20px] ${tab === "audit" ? "text-primary" : "text-on-surface-muted"}`}
+                  />
                 </button>
                 <button
                   type="button"
@@ -625,29 +709,37 @@ export default function CaregiverPage() {
                     setTab("settings");
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-on-surface hover:bg-surface-cream"
+                  className={`w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left transition-colors ${
+                    tab === "settings"
+                      ? "text-primary bg-tertiary-container/40 font-semibold"
+                      : "text-on-surface hover:bg-surface-cream"
+                  }`}
                 >
                   <span className="font-body text-body-lg">Full Settings &amp; Digest</span>
-                  <AppIcon name="tune" className="text-[20px] text-on-surface-muted" />
+                  <AppIcon
+                    name="tune"
+                    className={`text-[20px] ${tab === "settings" ? "text-primary" : "text-on-surface-muted"}`}
+                  />
                 </button>
                 <Link
                   href="/how-to-use"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="min-h-[56px] px-gutter-lg flex items-center justify-between text-on-surface hover:bg-surface-cream"
+                  className="min-h-[56px] px-gutter-lg flex items-center justify-between text-on-surface hover:bg-surface-cream transition-colors"
                 >
                   <span className="font-body text-body-lg">How to Use</span>
                   <AppIcon name="help_outline" className="text-[20px] text-on-surface-muted" />
                 </Link>
               </div>
 
-              <div className="bg-surface-elevated rounded-md border border-outline-variant overflow-hidden">
+              {/* Group 3: Sign Out */}
+              <div className="bg-surface-elevated rounded-md border border-outline-variant overflow-hidden sanctuary-shadow">
                 <button
                   type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
                     handleSignOut();
                   }}
-                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-urgent hover:bg-urgent-container"
+                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-urgent hover:bg-urgent-container transition-colors"
                 >
                   <span className="font-body text-body-lg">Sign Out</span>
                   <AppIcon name="logout" className="text-[20px]" />
@@ -867,7 +959,7 @@ export default function CaregiverPage() {
 
         {/* Active Tab Content */}
         {selectedId && (
-          <main className="flex-1">
+          <main key={tab} className="flex-1 surface-enter">
             {tab === "people" && (
               <PeoplePanel
                 patientId={selectedId}
@@ -1397,9 +1489,9 @@ export default function CaregiverPage() {
           role="dialog"
           aria-modal="true"
           aria-label="Add a Passkey"
-          className="fixed inset-0 z-50 bg-charcoal/50 flex items-center justify-center p-gutter-md"
+          className="fixed inset-0 z-50 bg-charcoal/50 backdrop-blur-[2px] flex items-center justify-center p-gutter-md"
         >
-          <div className="bg-surface-elevated border border-outline rounded-xl p-gutter-lg max-w-md w-full shadow-xl flex flex-col gap-gutter-md">
+          <div className="bg-surface-elevated border border-outline rounded-xl p-gutter-lg max-w-md w-full shadow-xl flex flex-col gap-gutter-md surface-enter">
             <div className="flex items-center justify-between gap-gutter-sm">
               <div className="w-12 h-12 rounded-full bg-tertiary-container text-primary flex items-center justify-center">
                 <AppIcon name="passkey" className="text-[24px]" />

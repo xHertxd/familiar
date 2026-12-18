@@ -730,7 +730,7 @@ export default function PatientHomePage() {
     <div className="min-h-screen bg-surface text-on-surface flex flex-col">
       {/* Top-Sliding Notification Banner (Stitch mobile_basic_notifications) */}
       {urgentReminderForBanner && (
-        <div className="sticky top-0 z-40 w-full max-w-6xl mx-auto px-gutter-md sm:px-gutter-lg pt-gutter-sm">
+        <div className="sticky top-0 z-40 w-full max-w-6xl mx-auto px-gutter-md sm:px-gutter-lg pt-gutter-sm banner-slide-down">
           <section
             role="alert"
             aria-live="polite"
@@ -908,12 +908,12 @@ export default function PatientHomePage() {
 
             {/* HOME BLOCKS (Stitch PatientModeDesktop + PatientSanctuaryDesktop) */}
             {section === "home" && (
-              <section className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <section className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md surface-enter">
                 {/* Block 1: Hero Deep Teal Sanctuary Card — Who is this? */}
                 <button
                   type="button"
                   onClick={() => setSection("people")}
-                  className="sm:col-span-2 bg-primary text-on-primary rounded-2xl p-gutter-lg sm:p-gutter-xl sanctuary-shadow flex flex-wrap items-center justify-between gap-gutter-md min-h-[120px] text-left hover:opacity-95 transition-opacity"
+                  className="sm:col-span-2 bg-primary text-on-primary rounded-2xl p-gutter-lg sm:p-gutter-xl sanctuary-shadow flex flex-wrap items-center justify-between gap-gutter-md min-h-[120px] text-left hover:opacity-95 card-interactive"
                 >
                   <div className="flex items-center gap-gutter-md min-w-0 flex-1">
                     <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-surface-elevated/15 flex items-center justify-center shrink-0">
@@ -947,7 +947,7 @@ export default function PatientHomePage() {
                         reassuranceRec.playback_url
                       )
                     }
-                    className="sm:col-span-2 bg-tertiary-container text-on-tertiary-container border border-tertiary rounded-xl p-gutter-lg flex items-center justify-between gap-gutter-md text-left hover:opacity-95 transition-opacity"
+                    className="sm:col-span-2 bg-tertiary-container text-on-tertiary-container border border-tertiary rounded-xl p-gutter-lg flex items-center justify-between gap-gutter-md text-left hover:opacity-95 card-interactive"
                   >
                     <div className="flex flex-col gap-gutter-xs min-w-0">
                       <span className="font-label text-label-sm text-primary">
@@ -972,7 +972,7 @@ export default function PatientHomePage() {
                 <button
                   type="button"
                   onClick={() => setSection("voices")}
-                  className="bg-surface-elevated border border-outline rounded-xl p-gutter-lg sanctuary-shadow flex flex-col justify-between gap-gutter-md min-h-[132px] text-left hover:border-primary transition-colors"
+                  className="bg-surface-elevated border border-outline rounded-xl p-gutter-lg sanctuary-shadow flex flex-col justify-between gap-gutter-md min-h-[132px] text-left hover:border-primary card-interactive"
                 >
                   <div className="flex items-start justify-between gap-gutter-sm w-full">
                     <div className="w-12 h-12 rounded-md bg-tertiary-container flex items-center justify-center shrink-0">
@@ -998,7 +998,7 @@ export default function PatientHomePage() {
                 <button
                   type="button"
                   onClick={() => setSection("moments")}
-                  className="bg-surface-elevated border border-outline rounded-xl p-gutter-lg sanctuary-shadow flex flex-col justify-between gap-gutter-md min-h-[132px] text-left hover:border-primary transition-colors"
+                  className="bg-surface-elevated border border-outline rounded-xl p-gutter-lg sanctuary-shadow flex flex-col justify-between gap-gutter-md min-h-[132px] text-left hover:border-primary card-interactive"
                 >
                   <div className="flex items-start justify-between gap-gutter-sm w-full">
                     <div className="w-12 h-12 rounded-md bg-tertiary-container flex items-center justify-center shrink-0">
@@ -1024,7 +1024,7 @@ export default function PatientHomePage() {
                 <button
                   type="button"
                   onClick={() => setSection("places")}
-                  className="sm:col-span-2 bg-tertiary-container text-on-tertiary-container border border-tertiary rounded-xl p-gutter-lg sanctuary-shadow flex flex-wrap items-center justify-between gap-gutter-md text-left hover:opacity-95 transition-opacity"
+                  className="sm:col-span-2 bg-tertiary-container text-on-tertiary-container border border-tertiary rounded-xl p-gutter-lg sanctuary-shadow flex flex-wrap items-center justify-between gap-gutter-md text-left hover:opacity-95 card-interactive"
                 >
                   <div className="flex items-center gap-gutter-md min-w-0 flex-1">
                     <div className="w-12 h-12 rounded-md bg-surface-elevated border border-tertiary flex items-center justify-center shrink-0">
@@ -1052,7 +1052,7 @@ export default function PatientHomePage() {
                 <button
                   type="button"
                   onClick={() => void openHelpFlow("button")}
-                  className="hidden lg:flex sm:col-span-2 bg-secondary-container text-on-secondary-container border border-secondary rounded-xl p-gutter-lg sanctuary-shadow flex-wrap items-center justify-between gap-gutter-md min-h-[104px] text-left hover:opacity-95 transition-opacity"
+                  className="hidden lg:flex sm:col-span-2 bg-secondary-container text-on-secondary-container border border-secondary rounded-xl p-gutter-lg sanctuary-shadow flex-wrap items-center justify-between gap-gutter-md min-h-[104px] text-left hover:opacity-95 card-interactive"
                 >
                   <div className="flex items-center gap-gutter-md min-w-0">
                     <div className="w-12 h-12 rounded-md bg-surface-elevated border border-secondary flex items-center justify-center shrink-0">
@@ -1491,7 +1491,7 @@ export default function PatientHomePage() {
                   className={`w-full min-h-[52px] px-gutter-md rounded-full font-label text-label-lg inline-flex items-center justify-center gap-gutter-xs disabled:opacity-50 transition-all ${
                     isListening
                       ? "bg-urgent text-on-urgent due-pulse"
-                      : "bg-primary text-on-primary sanctuary-orb-glow hover:opacity-95"
+                      : "bg-primary text-on-primary orb-breathe hover:opacity-95"
                   }`}
                 >
                   <AppIcon name="mic" className="text-[22px]" />
@@ -1648,7 +1648,7 @@ export default function PatientHomePage() {
 
         {/* Full-Screen Caregiver Voice Drop-In Overlay (Stitch mobile_basic_voice_drop_in) */}
         {activeDropIn && (
-          <div className="fixed inset-0 z-50 bg-primary text-on-primary flex flex-col items-center justify-between px-gutter-lg py-gutter-xl text-center">
+          <div className="fixed inset-0 z-50 bg-primary text-on-primary flex flex-col items-center justify-between px-gutter-lg py-gutter-xl text-center menu-reveal">
             <span className="px-gutter-md py-gutter-xs bg-surface-elevated/15 rounded-full font-label text-label-md text-on-primary">
               {activeDropIn.label || copy.voiceDropInBadge}
             </span>
@@ -1749,9 +1749,9 @@ export default function PatientHomePage() {
           <div
             role="dialog"
             aria-modal="true"
-            className="fixed inset-0 z-50 bg-charcoal/50 flex items-center justify-center p-gutter-md"
+            className="fixed inset-0 z-50 bg-charcoal/50 backdrop-blur-[2px] flex items-center justify-center p-gutter-md"
           >
-            <div className="bg-surface-elevated rounded-md p-gutter-lg max-w-md w-full flex flex-col gap-gutter-md shadow-xl">
+            <div className="bg-surface-elevated rounded-md p-gutter-lg max-w-md w-full flex flex-col gap-gutter-md shadow-xl surface-enter">
               <div className="flex items-center justify-between">
                 <button
                   type="button"
@@ -1848,9 +1848,9 @@ export default function PatientHomePage() {
           <div
             role="dialog"
             aria-modal="true"
-            className="fixed inset-0 z-50 bg-charcoal/50 flex items-center justify-center p-gutter-md"
+            className="fixed inset-0 z-50 bg-charcoal/50 backdrop-blur-[2px] flex items-center justify-center p-gutter-md"
           >
-            <div className="bg-surface-elevated rounded-md p-gutter-lg max-w-md w-full flex flex-col gap-gutter-md shadow-xl">
+            <div className="bg-surface-elevated rounded-md p-gutter-lg max-w-md w-full flex flex-col gap-gutter-md shadow-xl surface-enter">
               {!helpConfirmedContact ? (
                 <>
                   <div className="flex items-center justify-between">

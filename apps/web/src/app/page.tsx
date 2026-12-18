@@ -18,6 +18,7 @@ export default function HomePage() {
   const hasPatientSession = useClientSnapshot(() => Boolean(getPatientToken()), false);
   const hasCaregiverSession = useClientSnapshot(() => Boolean(getCaregiverToken()), false);
   const [restoredSession, setRestoredSession] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isLoggedIn = hasPatientSession || hasCaregiverSession || restoredSession;
 
@@ -62,7 +63,7 @@ export default function HomePage() {
             </span>
           </Link>
 
-          <nav aria-label="Primary navigation" className="flex items-center gap-gutter-sm shrink-0">
+          <nav aria-label="Primary navigation" className="hidden sm:flex items-center gap-gutter-sm shrink-0">
             <a
               href="#how-it-works"
               className="min-h-[44px] sm:min-h-[48px] px-gutter-md rounded-full bg-surface-elevated border border-outline-variant inline-flex items-center font-label text-label-md text-on-surface hover:bg-surface-cream transition-colors whitespace-nowrap"
@@ -71,21 +72,72 @@ export default function HomePage() {
             </a>
             <Link
               href="/login"
-              className="hidden sm:inline-flex min-h-[44px] sm:min-h-[48px] px-gutter-md rounded-full bg-surface-elevated border border-outline-variant items-center font-label text-label-md text-on-surface hover:bg-surface-cream transition-colors whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-[48px] px-gutter-md rounded-full bg-surface-elevated border border-outline-variant inline-flex items-center font-label text-label-md text-on-surface hover:bg-surface-cream transition-colors whitespace-nowrap"
             >
               Sign In
             </Link>
             <Link
               href="/onboarding"
-              className="hidden md:inline-flex min-h-[48px] px-gutter-lg rounded-full bg-primary text-on-primary items-center font-label text-label-md hover:opacity-95 transition-opacity whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-[48px] px-gutter-lg rounded-full bg-primary text-on-primary inline-flex items-center font-label text-label-md hover:opacity-95 transition-opacity whitespace-nowrap"
             >
               Get Started
             </Link>
           </nav>
+
+          {/* Mobile Hamburger Menu Button + Sign In Pill */}
+          <div className="flex sm:hidden items-center gap-2 shrink-0">
+            <Link
+              href="/login"
+              className="min-h-[42px] px-4 rounded-full bg-primary text-on-primary inline-flex items-center font-label text-label-sm whitespace-nowrap"
+            >
+              Sign In
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+              className="w-11 h-11 rounded-full bg-surface-elevated border border-outline-variant inline-flex items-center justify-center text-on-surface card-interactive"
+            >
+              <AppIcon name={mobileMenuOpen ? "close" : "menu"} className="text-[20px]" />
+            </button>
+          </div>
         </header>
 
+        {mobileMenuOpen && (
+          <nav
+            aria-label="Mobile menu"
+            className="sm:hidden bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden sanctuary-shadow menu-reveal"
+          >
+            <a
+              href="#how-it-works"
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[48px] px-gutter-md flex items-center justify-between font-body text-body-md text-on-surface hover:bg-surface-cream"
+            >
+              <span>How it works</span>
+              <AppIcon name="help_outline" className="text-[18px] text-on-surface-muted" />
+            </a>
+            <Link
+              href="/login"
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[48px] px-gutter-md flex items-center justify-between font-body text-body-md text-on-surface hover:bg-surface-cream"
+            >
+              <span>Sign In</span>
+              <AppIcon name="lock" className="text-[18px] text-on-surface-muted" />
+            </Link>
+            <Link
+              href="/onboarding"
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[48px] px-gutter-md flex items-center justify-between font-label text-label-md text-primary bg-tertiary-container/35"
+            >
+              <span>Get Started Free</span>
+              <AppIcon name="arrow_forward" className="text-[18px] text-primary" />
+            </Link>
+          </nav>
+        )}
+
         {/* Main Full-Length Landing Content */}
-        <main className="flex flex-col gap-gutter-xl lg:gap-section">
+        <main className="flex flex-col gap-gutter-xl lg:gap-section surface-enter">
           {/* 1. Hero Section */}
           <section className="grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] gap-gutter-lg lg:gap-gutter-xl items-center">
             <div className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
