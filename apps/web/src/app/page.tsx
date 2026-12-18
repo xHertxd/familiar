@@ -101,6 +101,35 @@ export default function HomePage() {
         },
       });
 
+      gsap.to("[data-hero-frame]", {
+        y: -36,
+        scale: 0.94,
+        opacity: 0.78,
+        ease: "none",
+        scrollTrigger: {
+          trigger: "[data-hero-section]",
+          start: "top top",
+          end: "bottom top",
+          scrub: 0.6,
+        },
+      });
+
+      gsap.fromTo(
+        "[data-back-to-top]",
+        { y: 16, autoAlpha: 0 },
+        {
+          y: 0,
+          autoAlpha: 1,
+          duration: 0.28,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: root,
+            start: "360 top",
+            toggleActions: "play none none reverse",
+          },
+        }
+      );
+
       gsap.fromTo(
         "[data-hero-stagger]",
         { y: 22, opacity: 0 },
@@ -110,7 +139,7 @@ export default function HomePage() {
       gsap.utils.toArray<HTMLElement>("[data-scroll-heading]").forEach((el) => {
         gsap.fromTo(
           el,
-          { y: 24, opacity: 0 },
+          { y: 36, opacity: 0 },
           {
             y: 0,
             opacity: 1,
@@ -119,7 +148,7 @@ export default function HomePage() {
             scrollTrigger: {
               trigger: el,
               start: "top 88%",
-              once: true,
+              toggleActions: "play none none reverse",
             },
           }
         );
@@ -130,54 +159,90 @@ export default function HomePage() {
         if (items.length === 0) return;
         gsap.fromTo(
           items,
-          { y: 26, scale: 0.97, opacity: 0 },
+          { y: 44, scale: 0.94, opacity: 0 },
           {
             y: 0,
             scale: 1,
             opacity: 1,
-            duration: 0.6,
-            stagger: 0.08,
+            duration: 0.65,
+            stagger: 0.09,
             ease: "power3.out",
             scrollTrigger: {
               trigger: group,
-              start: "top 85%",
-              once: true,
+              start: "top 84%",
+              toggleActions: "play none none reverse",
             },
           }
         );
       });
 
       gsap.fromTo(
+        "[data-steps-line]",
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "[data-steps-track]",
+            start: "top 80%",
+            end: "center 52%",
+            scrub: 0.4,
+          },
+        }
+      );
+
+      gsap.fromTo(
+        "[data-step-badge]",
+        { scale: 0.72, rotate: -18 },
+        {
+          scale: 1,
+          rotate: 0,
+          duration: 0.55,
+          stagger: 0.14,
+          ease: "back.out(1.6)",
+          scrollTrigger: {
+            trigger: "[data-steps-track]",
+            start: "top 82%",
+            toggleActions: "play none none reverse",
+          },
+        }
+      );
+
+      gsap.fromTo(
         "[data-scroll-left]",
-        { x: -28, opacity: 0 },
+        { x: -44, scale: 0.96, opacity: 0 },
         {
           x: 0,
+          scale: 1,
           opacity: 1,
-          duration: 0.7,
+          duration: 0.75,
           ease: "power3.out",
           scrollTrigger: {
             trigger: "[data-scroll-split]",
             start: "top 84%",
-            once: true,
+            toggleActions: "play none none reverse",
           },
         }
       );
 
       gsap.fromTo(
         "[data-scroll-right]",
-        { x: 28, opacity: 0 },
+        { x: 44, scale: 0.96, opacity: 0 },
         {
           x: 0,
+          scale: 1,
           opacity: 1,
-          duration: 0.7,
+          duration: 0.75,
           ease: "power3.out",
           scrollTrigger: {
             trigger: "[data-scroll-split]",
             start: "top 84%",
-            once: true,
+            toggleActions: "play none none reverse",
           },
         }
       );
+
+      requestAnimationFrame(() => ScrollTrigger.refresh());
     }, root);
 
     return () => ctx.revert();
@@ -348,7 +413,10 @@ export default function HomePage() {
         )}
 
         <main className="flex flex-col gap-gutter-xl lg:gap-section">
-          <section className="grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] gap-gutter-lg lg:gap-gutter-xl items-center">
+          <section
+            data-hero-section
+            className="grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] gap-gutter-lg lg:gap-gutter-xl items-center"
+          >
             <div className="flex flex-col gap-gutter-md lg:gap-gutter-lg">
               <div
                 data-hero-stagger
@@ -421,6 +489,7 @@ export default function HomePage() {
 
             <div
               data-hero-stagger
+              data-hero-frame
               className="hidden lg:block bg-surface-elevated rounded-2xl border border-outline-variant overflow-hidden glow-teal"
             >
               <Image
@@ -589,15 +658,29 @@ export default function HomePage() {
           <section
             id="how-it-works"
             data-scroll-group
-            className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col gap-gutter-md lg:gap-gutter-lg scroll-mt-6"
+            data-steps-track
+            className="relative bg-surface-elevated rounded-xl border border-outline-variant p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col gap-gutter-md lg:gap-gutter-lg scroll-mt-6"
           >
             <h2 data-scroll-heading className="font-headline text-headline-md lg:text-editorial-md text-on-surface">
               How MemoCare works
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md lg:gap-gutter-lg">
-              <div data-scroll-item className="flex items-start gap-gutter-md">
-                <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0">
+            <div className="relative grid grid-cols-1 md:grid-cols-3 gap-gutter-md lg:gap-gutter-lg">
+              <div
+                aria-hidden="true"
+                className="hidden md:block absolute top-4 left-12 right-12 h-0.5 bg-outline-variant/60 overflow-hidden"
+              >
+                <div
+                  data-steps-line
+                  className="h-full w-full origin-left bg-gradient-to-r from-primary via-secondary to-primary scale-x-0"
+                />
+              </div>
+
+              <div data-scroll-item className="relative z-10 flex items-start gap-gutter-md">
+                <span
+                  data-step-badge
+                  className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0 shadow-xs"
+                >
                   1
                 </span>
                 <div className="flex flex-col gap-gutter-xs">
@@ -611,8 +694,11 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div data-scroll-item className="flex items-start gap-gutter-md">
-                <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0">
+              <div data-scroll-item className="relative z-10 flex items-start gap-gutter-md">
+                <span
+                  data-step-badge
+                  className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0 shadow-xs"
+                >
                   2
                 </span>
                 <div className="flex flex-col gap-gutter-xs">
@@ -626,8 +712,11 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div data-scroll-item className="flex items-start gap-gutter-md">
-                <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0">
+              <div data-scroll-item className="relative z-10 flex items-start gap-gutter-md">
+                <span
+                  data-step-badge
+                  className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0 shadow-xs"
+                >
                   3
                 </span>
                 <div className="flex flex-col gap-gutter-xs">
@@ -738,6 +827,17 @@ export default function HomePage() {
       </div>
 
       <SanctuaryFooter />
+
+      <button
+        data-back-to-top
+        type="button"
+        aria-label="Scroll back to top"
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        className="fixed bottom-6 right-6 z-40 min-h-[44px] px-4 rounded-full bg-primary text-on-primary border border-white/15 shadow-lg inline-flex items-center gap-1.5 font-label text-label-sm opacity-0 invisible hover:opacity-95 transition-opacity"
+      >
+        <AppIcon name="arrow_upward" className="text-[18px]" />
+        <span className="hidden sm:inline">Top</span>
+      </button>
     </div>
   );
 }
