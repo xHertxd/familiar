@@ -64,6 +64,7 @@ export default function CaregiverPage() {
 
   // Quick-unlock PIN + WebAuthn
   const [pin, setPin] = useState("");
+  const [showPin, setShowPin] = useState(false);
   const webauthnReady = useClientSnapshot(() => isWebAuthnSupported(), false);
   const [registeringPasskey, setRegisteringPasskey] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -788,17 +789,31 @@ export default function CaregiverPage() {
                     </div>
 
                     <form onSubmit={handleSavePin} className="flex gap-gutter-xs">
-                      <input
-                        type="password"
-                        inputMode="numeric"
-                        pattern="\d{4,6}"
-                        maxLength={6}
-                        required
-                        placeholder="4–6 digit PIN"
-                        value={pin}
-                        onChange={(e) => setPin(e.target.value)}
-                        className="flex-1 min-w-0 min-h-[44px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-mono text-body-md text-center"
-                      />
+                      <div className="relative flex-1 min-w-0 flex items-center">
+                        <input
+                          type={showPin ? "text" : "password"}
+                          inputMode="numeric"
+                          pattern="\d{4,6}"
+                          maxLength={6}
+                          required
+                          placeholder="4–6 digit PIN"
+                          value={pin}
+                          onChange={(e) => setPin(e.target.value)}
+                          className="w-full min-w-0 min-h-[44px] pl-gutter-md pr-10 bg-surface border border-outline-variant rounded-sm font-mono text-body-md text-center"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPin((v) => !v)}
+                          aria-label={showPin ? "Hide PIN" : "Show PIN"}
+                          aria-pressed={showPin}
+                          className="absolute right-1 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface"
+                        >
+                          <AppIcon
+                            name={showPin ? "visibility_off" : "visibility"}
+                            className="text-[18px]"
+                          />
+                        </button>
+                      </div>
                       <button
                         type="submit"
                         disabled={!selectedId}

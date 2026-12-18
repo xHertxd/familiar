@@ -32,6 +32,8 @@ export type AppIconName =
   | "upload_file"
   | "verified_user"
   | "videocam_off"
+  | "visibility"
+  | "visibility_off"
   | "volume_off"
   | "volume_up"
   | "wb_twilight"
@@ -303,6 +305,22 @@ function renderIconPaths(name: AppIconName): ReactNode {
           <path d="m2 2 20 20" />
           <path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193" />
           <path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07" />
+        </>
+      );
+    case "visibility":
+      return (
+        <>
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+          <circle cx="12" cy="12" r="3" />
+        </>
+      );
+    case "visibility_off":
+      return (
+        <>
+          <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+          <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+          <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+          <path d="m2 2 20 20" />
         </>
       );
   }

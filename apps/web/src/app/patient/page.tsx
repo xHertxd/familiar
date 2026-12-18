@@ -139,6 +139,7 @@ export default function PatientHomePage() {
   // Caregiver PIN + Biometric unlock modal
   const [showUnlock, setShowUnlock] = useState(false);
   const [pin, setPin] = useState("");
+  const [showPin, setShowPin] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const webauthnSupported = useClientSnapshot(() => isWebAuthnSupported(), false);
 
@@ -1563,17 +1564,31 @@ export default function PatientHomePage() {
                   <span className="font-label text-label-sm text-on-surface-muted">
                     Caregiver PIN
                   </span>
-                  <input
-                    type="password"
-                    inputMode="numeric"
-                    pattern="\d{4,6}"
-                    maxLength={6}
-                    required
-                    placeholder="••••"
-                    value={pin}
-                    onChange={(e) => setPin(e.target.value)}
-                    className="w-full min-h-[52px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-mono text-headline-md tracking-widest text-center"
-                  />
+                  <div className="relative flex items-center">
+                    <input
+                      type={showPin ? "text" : "password"}
+                      inputMode="numeric"
+                      pattern="\d{4,6}"
+                      maxLength={6}
+                      required
+                      placeholder="••••"
+                      value={pin}
+                      onChange={(e) => setPin(e.target.value)}
+                      className="w-full min-h-[52px] pl-gutter-md pr-12 bg-surface border border-outline-variant rounded-sm font-mono text-headline-md tracking-widest text-center"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPin((v) => !v)}
+                      aria-label={showPin ? "Hide PIN" : "Show PIN"}
+                      aria-pressed={showPin}
+                      className="absolute right-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface"
+                    >
+                      <AppIcon
+                        name={showPin ? "visibility_off" : "visibility"}
+                        className="text-[20px]"
+                      />
+                    </button>
+                  </div>
                 </label>
 
                 {unlockError && (

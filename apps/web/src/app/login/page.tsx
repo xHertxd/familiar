@@ -22,6 +22,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [patientName, setPatientName] = useState("Dadaji");
   const [preferredLanguage, setPreferredLanguage] = useState<"en" | "hi">("en");
   const [consentAccepted, setConsentAccepted] = useState(false);
@@ -444,16 +445,30 @@ export default function LoginPage() {
                           </button>
                         )}
                       </div>
-                      <input
-                        id="login-password"
-                        type="password"
-                        required
-                        minLength={8}
-                        placeholder="••••••••"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
-                      />
+                      <div className="relative flex items-center">
+                        <input
+                          id="login-password"
+                          type={showPassword ? "text" : "password"}
+                          required
+                          minLength={8}
+                          placeholder="••••••••"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="w-full min-h-[48px] pl-gutter-md pr-12 bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          aria-pressed={showPassword}
+                          className="absolute right-1.5 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-sm text-on-surface-muted hover:text-on-surface"
+                        >
+                          <AppIcon
+                            name={showPassword ? "visibility_off" : "visibility"}
+                            className="text-[20px]"
+                          />
+                        </button>
+                      </div>
                     </div>
                   )}
 
