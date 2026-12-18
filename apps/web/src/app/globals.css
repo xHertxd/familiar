@@ -83,3 +83,27 @@ body {
   color: #292F2D;
   font-family: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
 }
+
+/* Stitch Living Room Sanctuary depth & calm alert utilities */
+.sanctuary-shadow {
+  box-shadow: 0 14px 36px -12px rgba(23, 76, 69, 0.09), 0 4px 12px -4px rgba(41, 47, 45, 0.04);
+}
+
+.sanctuary-orb-glow {
+  box-shadow: 0 0 0 8px rgba(23, 76, 69, 0.12), 0 10px 24px -6px rgba(23, 76, 69, 0.35);
+}
+
+@keyframes gentleAmberPulse {
+  0%, 100% {
+    border-color: #B84A39;
+    box-shadow: 0 0 0 0 rgba(184, 74, 57, 0.12);
+  }
+  50% {
+    border-color: #C58D50;
+    box-shadow: 0 0 0 6px rgba(197, 141, 80, 0.08);
+  }
+}
+
+.due-pulse {
+  animation: gentleAmberPulse 2.8s ease-in-out infinite;
+}

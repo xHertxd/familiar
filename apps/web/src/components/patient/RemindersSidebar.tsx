@@ -149,11 +149,11 @@ export function RemindersSidebar({
       : "text-body-md";
 
   return (
-    <aside className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg lg:sticky lg:top-6 flex flex-col gap-gutter-md">
-      {/* Header matching Stitch Today's Reminders */}
+    <aside className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg sanctuary-shadow lg:sticky lg:top-6 flex flex-col gap-gutter-md">
+      {/* Header matching Stitch Gentle Day Timeline */}
       <div className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-sm">
         <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
-          <h2 className="font-headline text-headline-md text-on-surface">
+          <h2 className="font-editorial text-editorial-md text-on-surface">
             {copy.todayRemindersTitle}
           </h2>
           <div className="flex items-center gap-gutter-xs">
@@ -173,7 +173,7 @@ export function RemindersSidebar({
                 <span>{lang === "hi" ? "अलर्ट चालू" : "Alerts On"}</span>
               </span>
             )}
-            <span className="px-gutter-sm py-gutter-xs rounded-full bg-surface font-mono text-mono-sm text-on-surface-muted tabular-nums">
+            <span className="px-gutter-sm py-gutter-xs rounded-full bg-surface-cream border border-outline font-mono text-mono-sm text-on-surface-muted tabular-nums">
               {reminders.length}
             </span>
           </div>
@@ -186,7 +186,7 @@ export function RemindersSidebar({
           {copy.remindersEmpty}
         </p>
       ) : (
-        <ul className="flex flex-col gap-gutter-sm">
+        <ul className="flex flex-col gap-gutter-md border-l-2 border-outline-variant pl-gutter-md ml-gutter-sm">
           {reminders.map((occ) => {
             const key = `${occ.reminder_id}:${occ.scheduled_for}`;
             const isDone =
@@ -198,19 +198,42 @@ export function RemindersSidebar({
             const isUrgent = !isDone && !isSnoozed && occ.is_due;
 
             const cardCls = isUrgent
-              ? "bg-urgent-container border border-urgent/40"
+              ? "bg-urgent-container border-2 border-urgent due-pulse"
               : isSnoozed
-              ? "bg-secondary-container"
+              ? "bg-secondary-container border border-secondary/50"
               : isDone
-              ? "bg-tertiary-container"
-              : "bg-surface border border-outline-variant";
+              ? "bg-tertiary-container/60 border border-tertiary"
+              : "bg-surface-cream border border-outline";
 
             const snoozeTimeStr = isSnoozed
               ? new Date(snoozeExp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
               : "";
 
             return (
-              <li key={key} className={`rounded-md p-gutter-md flex flex-col gap-gutter-sm ${cardCls}`}>
+              <li key={key} className="relative flex flex-col gap-gutter-xs">
+                {/* Timeline Status Dot */}
+                <span
+                  aria-hidden="true"
+                  className={`absolute -left-[27px] top-1.5 w-5 h-5 rounded-full flex items-center justify-center ${
+                    isUrgent
+                      ? "bg-urgent text-on-urgent"
+                      : isSnoozed
+                      ? "bg-secondary text-on-secondary"
+                      : isDone
+                      ? "bg-tertiary text-on-tertiary"
+                      : "bg-outline border-2 border-surface-elevated"
+                  }`}
+                >
+                  {isUrgent ? (
+                    <AppIcon name="notifications_active" className="text-[12px]" />
+                  ) : isDone ? (
+                    <AppIcon name="check_circle" className="text-[12px]" />
+                  ) : isSnoozed ? (
+                    <AppIcon name="snooze" className="text-[12px]" />
+                  ) : null}
+                </span>
+
+                <div className={`rounded-xl p-gutter-md flex flex-col gap-gutter-sm ${cardCls}`}>
                 {/* Status + Monospace Time Row */}
                 <div className="flex items-center justify-between gap-gutter-sm">
                   {isUrgent ? (
@@ -321,6 +344,7 @@ export function RemindersSidebar({
                     </button>
                   </div>
                 ) : null}
+                </div>
               </li>
             );
           })}

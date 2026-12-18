@@ -758,7 +758,7 @@ export default function PatientHomePage() {
                     <span>{isOnline ? copy.syncLive : copy.syncOffline}</span>
                   </span>
                 </div>
-                <h1 className={`font-headline ${headingScaleCls} text-on-surface truncate`}>
+                <h1 className={`font-editorial ${headingScaleCls} text-on-surface truncate`}>
                   {profile ? copy.greetingTitle(profile.patient.display_name) : "Hello"}
                 </h1>
               </div>
@@ -854,14 +854,14 @@ export default function PatientHomePage() {
             {/* HOME BLOCKS */}
             {section === "home" && (
               <section className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-                {/* Block 1: Hero Deep Teal Card — Who is this? */}
+                {/* Block 1: Hero Deep Teal Sanctuary Card — Who is this? */}
                 <button
                   type="button"
                   onClick={() => setSection("people")}
-                  className="sm:col-span-2 bg-primary text-on-primary rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md min-h-[104px] text-left hover:opacity-95 transition-opacity"
+                  className="sm:col-span-2 bg-primary text-on-primary rounded-2xl p-gutter-lg sm:p-gutter-xl sanctuary-shadow flex items-center justify-between gap-gutter-md min-h-[112px] text-left hover:opacity-95 transition-opacity"
                 >
                   <div className="flex flex-col gap-gutter-xs min-w-0">
-                    <h2 className="font-headline text-headline-md text-on-primary">
+                    <h2 className="font-editorial text-editorial-md text-on-primary">
                       {copy.whoIsThisTab}
                     </h2>
                     <p className={`font-body ${bodyScaleCls} text-on-primary opacity-90`}>
@@ -1372,15 +1372,15 @@ export default function PatientHomePage() {
               )}
 
               {/* Docked Voice Controls */}
-              <footer className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm sticky bottom-2">
+              <footer className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sanctuary-shadow flex flex-col gap-gutter-sm sticky bottom-2">
                 <button
                   type="button"
                   disabled={!isOnline || voiceBusy}
                   onClick={toggleMicCommand}
-                  className={`w-full min-h-[52px] px-gutter-md rounded-full font-label text-label-lg inline-flex items-center justify-center gap-gutter-xs disabled:opacity-50 transition-colors ${
+                  className={`w-full min-h-[52px] px-gutter-md rounded-full font-label text-label-lg inline-flex items-center justify-center gap-gutter-xs disabled:opacity-50 transition-all ${
                     isListening
-                      ? "bg-urgent text-on-urgent"
-                      : "bg-primary text-on-primary hover:opacity-95"
+                      ? "bg-urgent text-on-urgent due-pulse"
+                      : "bg-primary text-on-primary sanctuary-orb-glow hover:opacity-95"
                   }`}
                 >
                   <AppIcon name="mic" className="text-[22px]" />
