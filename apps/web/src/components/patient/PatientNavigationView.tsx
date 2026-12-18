@@ -1,7 +1,7 @@
 "use client";
 
 import { AppIcon } from "@/components/AppIcon";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SafePlaceMap, type MapPin } from "@/components/maps/SafePlaceMap";
 import type { SupportedLanguage } from "@/lib/i18n";
 import { getPatientCopy } from "@/lib/i18n";
@@ -37,13 +37,6 @@ type OsrmResponse = {
       }>;
     }>;
   }>;
-};
-
-type NominatimHit = {
-  place_id: number;
-  display_name: string;
-  lat: string;
-  lon: string;
 };
 
 function formatDistance(meters: number): string {
@@ -98,11 +91,7 @@ export function PatientNavigationView({
     [safePlaces]
   );
 
-  const [customDest, setCustomDest] = useState<SafePlace | null>(null);
   const [selectedId, setSelectedId] = useState<string>(initialDest?.id || homePlace?.id || "");
-  const [searchText, setSearchText] = useState("");
-  const [searching, setSearching] = useState(false);
-  const [searchErr, setSearchErr] = useState<string | null>(null);
 
   const [gps, setGps] = useState<GpsPoint | null>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
@@ -113,9 +102,9 @@ export function PatientNavigationView({
   );
 
   const activeDest = useMemo(() => {
-    if (customDest && selectedId === customDest.id) return customDest;
+    if (safePlaces.length === 1) return safePlaces[0];
     return safePlaces.find((p) => p.id === selectedId) || initialDest || homePlace || null;
-  }, [customDest, selectedId, safePlaces, initialDest, homePlace]);
+  }, [selectedId, safePlaces, initialDest, homePlace]);
 
   // Live browser GPS watch
   useEffect(() => {
@@ -176,41 +165,6 @@ export function PatientNavigationView({
     };
   }, [gps, activeDest, isOnline]);
 
-  async function handleSearchDestination(e: FormEvent) {
-    e.preventDefault();
-    const q = searchText.trim();
-    if (!q || !isOnline) return;
-    setSearching(true);
-    setSearchErr(null);
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`
-      );
-      if (!res.ok) throw new Error("Could not search maps right now.");
-      const hits = (await res.json()) as NominatimHit[];
-      if (hits.length === 0) {
-        setSearchErr("No matching place found. Try adding a city or landmark name.");
-        return;
-      }
-      const hit = hits[0];
-      const place: SafePlace = {
-        id: `search-${hit.place_id}`,
-        label: hit.display_name.split(",")[0] || q,
-        category: "custom",
-        address: hit.display_name,
-        lat: Number(hit.lat),
-        lng: Number(hit.lon),
-      };
-      setCustomDest(place);
-      setSelectedId(place.id);
-      setSearchText("");
-    } catch (err) {
-      setSearchErr(err instanceof Error ? err.message : "Place search failed.");
-    } finally {
-      setSearching(false);
-    }
-  }
-
   const pins = useMemo<MapPin[]>(() => {
     const out: MapPin[] = [];
     if (gps) {
@@ -261,11 +215,23 @@ export function PatientNavigationView({
           )}
         </div>
 
-        {safePlaces.length === 0 ? (
-          <p className={`font-body ${bodyScaleCls} text-on-surface-muted bg-surface rounded-md p-gutter-md`}>
-            {copy.noSafePlacesYet}
-          </p>
-        ) : (
+        {safePlaces.length === 0 && (
+          <div className="flex flex-col gap-gutter-sm">
+            <p className={`font-body ${bodyScaleCls} text-on-surface-muted bg-surface rounded-md p-gutter-md`}>
+              {copy.noSafePlacesYet}
+            </p>
+            <button
+              type="button"
+              onClick={onNeedHelp}
+              className="w-full min-h-[52px] px-gutter-lg bg-secondary text-on-secondary rounded-full font-label text-label-md flex items-center justify-center gap-gutter-xs"
+            >
+              <AppIcon name="call" className="text-[20px]" />
+              <span>{copy.needHelp}</span>
+            </button>
+          </div>
+        )}
+
+        {safePlaces.length > 1 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
             {safePlaces.map((place) => {
               const selected = activeDest?.id === place.id;
@@ -304,32 +270,6 @@ export function PatientNavigationView({
               );
             })}
           </div>
-        )}
-
-        {/* Anywhere Search Input */}
-        <form onSubmit={handleSearchDestination} className="flex gap-gutter-xs pt-gutter-xs">
-          <input
-            type="text"
-            disabled={!isOnline || searching}
-            placeholder={copy.anywhereSearchPlaceholder}
-            aria-label={copy.anywhereSearchPlaceholder}
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            className="flex-1 min-w-0 min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-full font-body text-body-md disabled:opacity-50"
-          />
-          <button
-            type="submit"
-            disabled={!isOnline || searching || !searchText.trim()}
-            className="min-h-[48px] px-gutter-lg bg-charcoal text-on-charcoal rounded-full font-label text-label-md inline-flex items-center gap-gutter-xs shrink-0 disabled:opacity-50"
-          >
-            <AppIcon name="search" className="text-[18px]" />
-            <span>{searching ? "..." : copy.anywhereSearchBtn}</span>
-          </button>
-        </form>
-        {searchErr && (
-          <p className="font-body text-body-sm text-on-urgent-container bg-urgent-container rounded-sm p-gutter-sm">
-            {searchErr}
-          </p>
         )}
       </div>
 
