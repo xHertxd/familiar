@@ -1,7 +1,7 @@
 # MemoCare — Live Session Handoff
 
 **Last Updated:** 2026-12-18  
-**Current Phase:** Montserrat Black 900 MEMOCARE Hero Wordmark (Chromatic Hover Ripple, Ambient Sanctuary Wave & Multi-Axis ScrollTrigger Scrub) Complete (`27/27` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
+**Current Phase:** Editorial Terms & Privacy Pages (2-Column Sticky TOC, No Tab Toggle & Clause Highlights) + Montserrat Black MEMOCARE Hero Complete (`27/27` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
 
 ---
 
