@@ -291,6 +291,11 @@ html.dark .card-interactive:hover {
   }
 }
 
+.font-hero-black {
+  font-family: var(--font-montserrat), "Montserrat", system-ui, sans-serif;
+  font-weight: 900;
+}
+
 .surface-enter { animation: surfaceEnter 260ms cubic-bezier(0.2, 0, 0, 1) both; }
 .menu-reveal { animation: menuReveal 240ms cubic-bezier(0.2, 0, 0, 1) both; }
 .banner-slide-down { animation: bannerSlideDown 280ms cubic-bezier(0.2, 0, 0, 1) both; }

@@ -119,48 +119,69 @@ export default function HomePage() {
 
       gsap.fromTo(
         "[data-hero-char]",
-        { yPercent: 108, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: 0.75, stagger: 0.045, ease: "power4.out" }
+        { yPercent: 118, scaleY: 1.18, opacity: 0, transformOrigin: "bottom center" },
+        {
+          yPercent: 0,
+          scaleY: 1,
+          opacity: 1,
+          duration: 0.8,
+          stagger: 0.045,
+          ease: "power4.out",
+        }
       );
+
+      gsap.to("[data-hero-wave]", {
+        color: "#C58D50",
+        textShadow: "0 0 26px rgba(197,141,80,0.4)",
+        duration: 0.42,
+        stagger: { each: 0.08, yoyo: true, repeat: 1 },
+        repeat: -1,
+        repeatDelay: 3.4,
+        delay: 1.4,
+        ease: "sine.inOut",
+      });
 
       gsap.fromTo(
         "[data-hero-wordmark]",
-        { letterSpacing: "-0.045em" },
+        { letterSpacing: "-0.045em", scale: 1 },
         {
-          letterSpacing: "0.055em",
+          letterSpacing: "0.075em",
+          scale: 0.92,
+          opacity: 0.55,
           ease: "none",
           scrollTrigger: {
             trigger: "[data-hero-wordmark]",
-            start: "top 18%",
-            end: "+=420",
-            scrub: 0.45,
+            start: "top 16%",
+            end: "+=440",
+            scrub: 0.35,
           },
         }
       );
 
       gsap.to("[data-hero-char]", {
         color: (index: number) => (index % 2 === 0 ? "#C58D50" : "#288072"),
+        y: (index: number) => (index % 2 === 0 ? -8 : 6),
         ease: "none",
         stagger: 0.06,
         scrollTrigger: {
           trigger: "[data-hero-wordmark]",
-          start: "top 18%",
-          end: "+=420",
-          scrub: 0.45,
+          start: "top 16%",
+          end: "+=440",
+          scrub: 0.35,
         },
       });
 
       gsap.fromTo(
         "[data-hero-underline]",
-        { scaleX: 0.18 },
+        { scaleX: 0.16 },
         {
           scaleX: 1,
           ease: "none",
           scrollTrigger: {
             trigger: "[data-hero-wordmark]",
-            start: "top 18%",
-            end: "+=420",
-            scrub: 0.45,
+            start: "top 16%",
+            end: "+=440",
+            scrub: 0.35,
           },
         }
       );
@@ -535,7 +556,7 @@ export default function HomePage() {
                 aria-label="MEMOCARE"
                 data-hero-wordmark
                 onMouseLeave={() => setHoveredIdx(null)}
-                className="font-headline font-bold text-[clamp(3.2rem,13.2vw,10.25rem)] leading-[0.88] tracking-[-0.045em] text-primary select-none flex items-center justify-center overflow-hidden py-1 cursor-default"
+                className="font-hero-black font-black text-[clamp(3.2rem,13.2vw,10.25rem)] leading-[0.88] tracking-[-0.045em] text-primary select-none flex items-center justify-center overflow-visible py-2 cursor-default"
               >
                 {HERO_WORD.map((ch, idx) => {
                   const dist = hoveredIdx === null ? 99 : Math.abs(idx - hoveredIdx);
@@ -547,20 +568,28 @@ export default function HomePage() {
                       : dist === 2
                       ? "#2B7A6D"
                       : undefined;
+                  const lift =
+                    dist === 0
+                      ? "translateY(-8px) scale(1.07)"
+                      : dist === 1
+                      ? "translateY(-4px) scale(1.03)"
+                      : undefined;
                   return (
-                    <span key={idx} data-hero-char className="inline-block">
+                    <span key={idx} data-hero-char className="inline-block overflow-hidden py-1">
                       <span
+                        data-hero-wave
                         onMouseEnter={() => setHoveredIdx(idx)}
                         style={{
                           color: activeColor,
+                          transform: lift,
                           textShadow:
                             dist === 0
-                              ? `0 0 28px ${HOVER_PALETTE[idx]}55`
+                              ? `0 12px 32px ${HOVER_PALETTE[idx]}55`
                               : dist === 1
-                              ? "0 0 18px rgba(197,141,80,0.35)"
+                              ? "0 6px 20px rgba(197,141,80,0.35)"
                               : undefined,
                         }}
-                        className="inline-block transition-colors duration-300"
+                        className="inline-block transition-all duration-300 ease-out"
                       >
                         {ch}
                       </span>
@@ -570,7 +599,7 @@ export default function HomePage() {
               </h1>
               <div
                 aria-hidden="true"
-                className="w-48 sm:w-72 h-1 rounded-full bg-outline-variant/60 overflow-hidden"
+                className="w-52 sm:w-80 h-1.5 rounded-full bg-outline-variant/60 overflow-hidden"
               >
                 <div
                   data-hero-underline
