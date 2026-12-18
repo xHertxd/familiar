@@ -715,33 +715,40 @@ def update_person(
 
 
 @router.delete("/people/{person_id}")
-def deactivate_person(person_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
+def delete_person(person_id: UUID, ctx: AuthContext = Depends(require_caregiver)) -> dict:
     with get_conn() as conn:
         existing = conn.execute(
-            "SELECT patient_id, display_name FROM person_profiles WHERE id = %s",
+            "SELECT patient_id, display_name, avatar_storage_path FROM person_profiles WHERE id = %s",
             (person_id,),
         ).fetchone()
         if not existing:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Person profile not found.")
         verify_caregiver_patient_access(ctx, existing["patient_id"])
 
-        conn.execute(
-            "UPDATE person_profiles SET is_active = false, updated_at = now() WHERE id = %s",
+        deleted = conn.execute(
+            "DELETE FROM person_profiles WHERE id = %s RETURNING id",
             (person_id,),
-        )
-        conn.execute(
-            "UPDATE face_enrolments SET revoked_at = now() WHERE person_profile_id = %s AND revoked_at IS NULL",
-            (person_id,),
-        )
+        ).fetchone()
+        if not deleted:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Person profile not found.")
+
         record_audit_event(
             conn,
             patient_id=existing["patient_id"],
             actor_id=ctx.user_id,
-            action="deactivated",
+            action="deleted",
             resource_type="person_profile",
             resource_id=person_id,
             change_summary={"display_name": existing["display_name"]},
         )
+
+    avatar_path = existing.get("avatar_storage_path")
+    if avatar_path:
+        try:
+            storage_service.delete_object(avatar_path)
+        except StorageError:
+            pass
+
     notify_patient_update(existing["patient_id"], "sync")
     return {"ok": True}
 

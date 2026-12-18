@@ -33,6 +33,8 @@ export function PeoplePanel({
   const [aliasesText, setAliasesText] = useState("");
   const [saving, setSaving] = useState(false);
   const [enrollingId, setEnrollingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [localMsg, setLocalMsg] = useState<string | null>(null);
   const [localErr, setLocalErr] = useState<string | null>(null);
   const [webcamPerson, setWebcamPerson] = useState<CaregiverPerson | null>(null);
@@ -196,23 +198,45 @@ export function PeoplePanel({
   async function handleToggleActive(p: CaregiverPerson) {
     onError("");
     try {
-      if (p.is_active) {
-        await apiFetch(`/caregiver/people/${p.id}`, {
-          method: "DELETE",
-          authMode: "caregiver",
-        });
-        onNotice(`${p.display_name} deactivated (hidden from Patient Mode).`);
-      } else {
-        await apiFetch(`/caregiver/people/${p.id}`, {
-          method: "PATCH",
-          authMode: "caregiver",
-          body: JSON.stringify({ is_active: true }),
-        });
-        onNotice(`${p.display_name} reactivated.`);
-      }
+      await apiFetch(`/caregiver/people/${p.id}`, {
+        method: "PATCH",
+        authMode: "caregiver",
+        body: JSON.stringify({ is_active: !p.is_active }),
+      });
+      onNotice(
+        p.is_active
+          ? `${p.display_name} deactivated (hidden from Patient Mode).`
+          : `${p.display_name} reactivated.`
+      );
       await onRefresh();
     } catch (err) {
       onError(err instanceof Error ? err.message : "Action failed.");
+    }
+  }
+
+  async function handleDeletePerson(p: CaregiverPerson) {
+    setDeletingId(p.id);
+    setLocalErr(null);
+    setLocalMsg(null);
+    onError("");
+    try {
+      await apiFetch(`/caregiver/people/${p.id}`, {
+        method: "DELETE",
+        authMode: "caregiver",
+      });
+      if (editingId === p.id) resetForm();
+      if (previewPerson?.id === p.id) setPreviewPerson(null);
+      setConfirmDeleteId(null);
+      const msg = `Deleted ${p.display_name} from trusted people.`;
+      setLocalMsg(msg);
+      onNotice(msg);
+      await onRefresh();
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : "Delete failed.";
+      setLocalErr(errMsg);
+      onError(errMsg);
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -673,10 +697,38 @@ export function PeoplePanel({
                   <button
                     type="button"
                     onClick={() => handleToggleActive(p)}
-                    className="min-h-[40px] px-gutter-md bg-urgent-container rounded-sm font-label text-label-sm text-on-urgent-container"
+                    className="min-h-[40px] px-gutter-md bg-surface rounded-sm border border-outline-variant font-label text-label-sm text-on-surface"
                   >
                     {p.is_active ? "Deactivate" : "Reactivate"}
                   </button>
+                  {confirmDeleteId === p.id ? (
+                    <div className="inline-flex items-center gap-gutter-xs">
+                      <button
+                        type="button"
+                        disabled={deletingId === p.id}
+                        onClick={() => void handleDeletePerson(p)}
+                        className="min-h-[40px] px-gutter-md bg-urgent text-on-urgent rounded-sm font-label text-label-sm disabled:opacity-50"
+                      >
+                        {deletingId === p.id ? "Deleting..." : "Confirm Delete"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deletingId === p.id}
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="min-h-[40px] px-gutter-sm bg-surface rounded-sm border border-outline-variant font-label text-label-sm text-on-surface-muted"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(p.id)}
+                      className="min-h-[40px] px-gutter-md bg-urgent-container rounded-sm font-label text-label-sm text-on-urgent-container"
+                    >
+                      Delete
+                    </button>
+                  )}
                 </div>
               </article>
             ))}

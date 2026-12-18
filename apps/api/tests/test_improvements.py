@@ -673,6 +673,66 @@ def test_caregiver_login_issues_long_lived_persistent_jwt(monkeypatch):
         assert claims["iss"] == "familiar-api"
         assert claims["sub"] == str(caregiver_id)
         assert claims["role"] == "caregiver"
-        assert (claims["exp"] - claims["iat"]) >= 60 * 60 * 24 * 365
+        assert claims["exp"] - claims["iat"] >= 60 * 60 * 24 * 365
+
+
+def test_caregiver_delete_person_profile_and_patient_forbidden(monkeypatch) -> None:
+    patient_id = uuid4()
+    caregiver_id = uuid4()
+    person_id = uuid4()
+
+    class _FakeDeleteConn:
+        def __init__(self) -> None:
+            self.queries: list[str] = []
+
+        def execute(self, sql: str, params=None):
+            q = " ".join(sql.split())
+            self.queries.append(q)
+            if "FROM caregiver_patient_links" in q:
+                return _FakeResult(row={"role": "primary_caregiver"})
+            if "SELECT patient_id, display_name, avatar_storage_path FROM person_profiles" in q:
+                return _FakeResult(
+                    row={
+                        "patient_id": patient_id,
+                        "display_name": "Rahul",
+                        "avatar_storage_path": f"{patient_id}/avatar.jpg",
+                    }
+                )
+            if "DELETE FROM person_profiles" in q:
+                return _FakeResult(row={"id": person_id})
+            return _FakeResult()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+    deleted_storage: list[str] = []
+    fake_conn = _FakeDeleteConn()
+    monkeypatch.setattr("app.routers.caregiver.get_conn", lambda: fake_conn)
+    monkeypatch.setattr("app.security.get_conn", lambda: fake_conn)
+    monkeypatch.setattr(
+        "app.routers.caregiver.storage_service.delete_object",
+        lambda path: deleted_storage.append(path),
+    )
+
+    cg_token = _make_caregiver_jwt(caregiver_id)
+    with TestClient(app) as client:
+        res = client.delete(
+            f"/api/v1/caregiver/people/{person_id}",
+            headers={"Authorization": f"Bearer {cg_token}"},
+        )
+        assert res.status_code == 200
+        assert res.json() == {"ok": True}
+        assert deleted_storage == [f"{patient_id}/avatar.jpg"]
+        assert any("DELETE FROM person_profiles" in q for q in fake_conn.queries)
+
+        pt_token = issue_patient_token(patient_id, uuid4(), ttl_hours=1)
+        forbidden = client.delete(
+            f"/api/v1/caregiver/people/{person_id}",
+            headers={"Authorization": f"Bearer {pt_token}"},
+        )
+        assert forbidden.status_code == 403
 
 

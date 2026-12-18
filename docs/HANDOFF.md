@@ -1,7 +1,7 @@
 # MemoCare — Live Session Handoff
 
 **Last Updated:** 2026-12-18  
-**Current Phase:** Clean Hero Wordmark Staging (Removed Top Hero Eyebrow Badge) + Editorial Terms & Privacy Complete (`27/27` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
+**Current Phase:** Transparent Favicon/Icon Removal + Permanent Trusted Person Delete (`DELETE /caregiver/people/{id}` + inline confirm) Complete (`28/28` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
 
 ---
 
