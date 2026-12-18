@@ -940,13 +940,13 @@ export default function PatientHomePage() {
                   data-gsap-card
                   type="button"
                   onClick={() => setSection("people")}
-                  className="sm:col-span-2 bg-primary text-on-primary rounded-2xl p-gutter-lg sm:p-gutter-xl glow-teal flex flex-wrap items-center justify-between gap-gutter-md min-h-[120px] text-left hover:opacity-95 card-interactive"
+                  className="sm:col-span-2 bg-primary text-on-primary rounded-2xl p-gutter-lg sm:p-gutter-xl glow-teal flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md min-h-[120px] text-left hover:opacity-95 card-interactive"
                 >
-                  <div className="flex items-center gap-gutter-md min-w-0 flex-1">
+                  <div className="flex items-center gap-gutter-md min-w-0 sm:flex-1">
                     <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-surface-elevated/15 flex items-center justify-center shrink-0">
                       <AppIcon name="photo_camera" className="text-[32px] text-on-primary" />
                     </div>
-                    <div className="flex flex-col gap-gutter-xs min-w-0">
+                    <div className="flex flex-col gap-gutter-xs min-w-0 flex-1">
                       <h2 className="font-headline text-editorial-md text-on-primary">
                         {copy.whoIsThisTab}
                       </h2>
@@ -957,7 +957,7 @@ export default function PatientHomePage() {
                       </p>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-lg bg-surface text-primary rounded-full font-label text-label-md shrink-0">
+                  <span className="inline-flex items-center justify-center gap-gutter-xs w-full sm:w-auto min-h-[44px] px-gutter-lg bg-surface text-primary rounded-full font-label text-label-md shrink-0">
                     <span>{lang === "hi" ? "कैमरा खोलें" : "Open Camera"}</span>
                     <AppIcon name="arrow_forward" className="text-[18px]" />
                   </span>
@@ -1051,13 +1051,13 @@ export default function PatientHomePage() {
                 <button
                   type="button"
                   onClick={() => setSection("places")}
-                  className="sm:col-span-2 bg-tertiary-container text-on-tertiary-container border border-tertiary rounded-xl p-gutter-lg sanctuary-shadow flex flex-wrap items-center justify-between gap-gutter-md text-left hover:opacity-95 card-interactive"
+                  className="sm:col-span-2 bg-tertiary-container text-on-tertiary-container border border-tertiary rounded-xl p-gutter-lg sanctuary-shadow flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md text-left hover:opacity-95 card-interactive"
                 >
-                  <div className="flex items-center gap-gutter-md min-w-0 flex-1">
+                  <div className="flex items-center gap-gutter-md min-w-0 sm:flex-1">
                     <div className="w-12 h-12 rounded-md bg-surface-elevated border border-tertiary flex items-center justify-center shrink-0">
                       <AppIcon name="navigation" className="text-[26px] text-primary" />
                     </div>
-                    <div className="flex flex-col gap-gutter-xs min-w-0">
+                    <div className="flex flex-col gap-gutter-xs min-w-0 flex-1">
                       <h2 className="font-headline text-headline-md text-on-tertiary-container">
                         {copy.takeMeHomeTab}
                       </h2>
@@ -1066,7 +1066,7 @@ export default function PatientHomePage() {
                       </p>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-surface-elevated rounded-full font-label text-label-sm text-primary shrink-0">
+                  <span className="inline-flex items-center gap-gutter-xs self-start sm:self-auto px-gutter-md py-gutter-xs bg-surface-elevated rounded-full font-label text-label-sm text-primary shrink-0">
                     <AppIcon name="map" className="text-[16px] text-primary" />
                     <span>
                       {(profile?.patient.care_preferences?.safe_places || []).length}{" "}

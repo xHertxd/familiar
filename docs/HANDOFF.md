@@ -53,6 +53,9 @@
   - Integrated the full 6-section Stitch landing layout (Hero, "Designed for dignity, never clinical" 3 USPs, "Everything in one quiet companion" 5 core feature cards including Walk Home GPS highlight, "How MemoCare works" 3-step card, "Built for two people" Patient Mode & Caregiver Portal interactive cards, Exploration Links to `/how-to-use`, `/patient`, `/onboarding`, and Calm Footer).
   - Preserved `MemoCare` branding, `next/image` `/logo.png` & `/welcome-hero.png`, bundled `<AppIcon />` SVGs (added `arrow_downward`, `favorite`, `psychology_alt`, `shield_with_heart`), responsive desktop scaling (`lg:max-w-6xl` multi-column grids vs single-column mobile stack), and cross-domain session auto-restore/redirect to `/patient`.
   - Verified: `npm run lint` (0 errors, 0 warnings), `npm run build` (15/15 static routes), and `pytest -v` (26/26 passed).
+- **Patient Mode Mobile Card Fix (`apps/web/src/app/patient/page.tsx`):**
+  - Switched the Deep Teal **Who is this?** card and Soft Sage **Take Me Home** card from `flex-wrap` with a shrinking middle text column (`flex-1 min-w-0`) to `flex-col sm:flex-row sm:items-center sm:justify-between`, so mobile screens keep full horizontal width for the title/subtitle and place the `Open Camera ->` CTA cleanly below on `< sm`.
+  - Verified: `npm run lint` (0 errors, 0 warnings), `npm run build` (15/15 static routes), and `pytest -v` (26/26 passed).
 
 ## Ownership Lock (Update when working in parallel)
 - **Teammate A:** _(unassigned)_
