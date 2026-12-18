@@ -149,7 +149,7 @@ export function RemindersSidebar({
       : "text-body-md";
 
   return (
-    <aside className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg sanctuary-shadow lg:sticky lg:top-6 flex flex-col gap-gutter-md">
+    <aside className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg sanctuary-shadow flex flex-col gap-gutter-md">
       {/* Header matching Stitch Gentle Day Timeline */}
       <div className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-sm">
         <div className="flex flex-wrap items-center justify-between gap-gutter-xs">

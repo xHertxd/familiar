@@ -94,7 +94,7 @@ export default function HomePage() {
             <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-gutter-sm">
               <Link
                 href="/onboarding"
-                className="flex-1 min-h-[52px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs hover:opacity-95 transition-opacity"
+                className="flex-1 min-h-[52px] px-gutter-lg bg-primary text-on-primary rounded-full sanctuary-shadow font-label text-label-lg flex items-center justify-center gap-gutter-xs hover:opacity-95 transition-opacity"
               >
                 <span>Get Started</span>
                 <AppIcon name="arrow_forward" className="text-[20px]" />

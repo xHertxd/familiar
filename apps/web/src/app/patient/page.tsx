@@ -1438,14 +1438,48 @@ export default function PatientHomePage() {
             </section>
           </div>
 
-          {/* Right Column: Permanent Reminders Sidebar */}
-          <RemindersSidebar
-            reminders={reminders}
-            onAction={handleReminderAction}
-            onSpeak={speakText}
-            lang={lang}
-            fontScale={fontScale}
-          />
+          {/* Right Column: Permanent Reminders Timeline + Persistent Need Help Card */}
+          <div className="flex flex-col gap-gutter-md lg:sticky lg:top-6">
+            <RemindersSidebar
+              reminders={reminders}
+              onAction={handleReminderAction}
+              onSpeak={speakText}
+              lang={lang}
+              fontScale={fontScale}
+            />
+
+            {section !== "home" && (
+              <section
+                aria-label={copy.needHelp}
+                className="bg-secondary text-on-secondary rounded-2xl p-gutter-lg sanctuary-shadow flex flex-col gap-gutter-md"
+              >
+                <div className="flex items-center justify-between gap-gutter-md">
+                  <div className="flex flex-col gap-gutter-xs min-w-0">
+                    <h2 className="font-editorial text-editorial-md text-on-secondary">
+                      {copy.needHelp}
+                    </h2>
+                    <p className="font-body text-body-md text-on-secondary truncate">
+                      {profile?.primary_contact
+                        ? `${profile.primary_contact.name} · ${profile.primary_contact.relationship}`
+                        : copy.noContactSaved}
+                    </p>
+                  </div>
+                  <div className="w-12 h-12 rounded-full bg-surface-elevated/80 flex items-center justify-center shrink-0">
+                    <AppIcon name="call" className="text-[24px] text-on-secondary" />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void openHelpFlow("button")}
+                  className="w-full min-h-[52px] px-gutter-lg bg-surface-elevated text-on-surface rounded-full font-label text-label-lg hover:bg-surface transition-colors"
+                >
+                  {profile?.primary_contact
+                    ? `${copy.callNowBtn} · ${profile.primary_contact.name}`
+                    : copy.needHelp}
+                </button>
+              </section>
+            )}
+          </div>
         </div>
 
         {/* Full-Screen Caregiver Voice Drop-In Overlay (Stitch mobile_basic_voice_drop_in) */}
