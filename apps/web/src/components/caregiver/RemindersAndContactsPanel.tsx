@@ -158,7 +158,7 @@ export function RemindersPanel({
         </div>
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[380px_1fr] gap-gutter-lg items-start">
       <form
         onSubmit={handleSubmit}
         className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
@@ -479,7 +479,7 @@ export function ContactsPanel({
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-gutter-lg items-start">
+    <div className="grid grid-cols-1 xl:grid-cols-[380px_1fr] gap-gutter-lg items-start">
       <form
         onSubmit={handleSubmit}
         className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"

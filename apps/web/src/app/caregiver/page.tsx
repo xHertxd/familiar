@@ -512,31 +512,33 @@ export default function CaregiverPage() {
   return (
     <div
       ref={portalRef}
-      className="min-h-screen bg-surface text-on-surface flex flex-col lg:flex-row lg:max-w-7xl lg:mx-auto"
+      className="min-h-screen w-full bg-surface text-on-surface flex flex-col lg:flex-row"
     >
-      <aside className="hidden lg:flex lg:w-64 shrink-0 bg-surface-elevated border-r border-outline-variant p-gutter-lg flex-col justify-between gap-gutter-lg sticky top-0 h-screen overflow-y-auto">
-        <div className="flex flex-col gap-gutter-lg">
-          <Link href="/" className="flex items-center gap-gutter-sm">
+      <aside className="hidden lg:flex lg:w-64 xl:w-72 shrink-0 bg-surface-elevated border-r border-outline-variant px-5 py-5 flex-col justify-between gap-4 sticky top-0 h-screen">
+        <div className="flex flex-col gap-4 min-h-0 flex-1">
+          <Link href="/" className="flex items-center gap-gutter-sm shrink-0">
             <img
               src="/logo.png"
               alt="MemoCare logo"
               className="w-10 h-10 rounded-full object-cover shrink-0"
             />
-            <div className="flex flex-col">
-              <span className="font-headline text-headline-sm text-primary">MemoCare</span>
-              <span className="font-label text-label-sm text-on-surface-muted">
+            <div className="flex flex-col min-w-0">
+              <span className="font-headline text-headline-sm text-primary leading-tight">
+                MemoCare
+              </span>
+              <span className="font-label text-label-sm text-on-surface-muted leading-tight">
                 Caregiver Portal
               </span>
             </div>
           </Link>
 
-          <div className="flex flex-col gap-gutter-xs">
+          <div className="flex flex-col gap-1.5 shrink-0">
             {patients.length > 0 && (
               <select
                 aria-label="Active patient"
                 value={selectedId}
                 onChange={(e) => setSelectedId(e.target.value)}
-                className="min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-xl font-label text-label-md text-on-surface"
+                className="min-h-[42px] px-3 bg-surface border border-outline-variant rounded-xl font-label text-label-md text-on-surface"
               >
                 {patients.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -548,14 +550,17 @@ export default function CaregiverPage() {
             <button
               type="button"
               onClick={() => setShowAddPatient((v) => !v)}
-              className="min-h-[40px] px-gutter-md bg-surface border border-outline-variant rounded-xl font-label text-label-sm text-on-surface hover:bg-surface-cream inline-flex items-center justify-center"
+              className="min-h-[36px] px-3 bg-surface border border-outline-variant rounded-xl font-label text-label-sm text-on-surface hover:bg-surface-cream inline-flex items-center justify-center"
             >
               {showAddPatient ? "Cancel New Patient" : "+ Add Patient"}
             </button>
           </div>
 
           {selectedId && (
-            <nav className="flex flex-col gap-gutter-xs" aria-label="Caregiver desktop navigation">
+            <nav
+              className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-1 pr-0.5"
+              aria-label="Caregiver desktop navigation"
+            >
               {tabs.map((item) => {
                 const active = tab === item.id;
                 return (
@@ -563,13 +568,13 @@ export default function CaregiverPage() {
                     key={item.id}
                     type="button"
                     onClick={() => setTab(item.id)}
-                    className={`min-h-[48px] px-gutter-md rounded-xl inline-flex items-center gap-gutter-sm font-label text-label-md text-left transition-colors ${
+                    className={`min-h-[40px] px-3 rounded-xl inline-flex items-center gap-2.5 font-label text-label-md text-left transition-colors shrink-0 ${
                       active
-                        ? "bg-primary text-on-primary"
+                        ? "bg-primary text-on-primary shadow-xs"
                         : "text-on-surface-muted hover:bg-surface hover:text-on-surface"
                     }`}
                   >
-                    <AppIcon name={item.icon} className="text-[20px] shrink-0" />
+                    <AppIcon name={item.icon} className="text-[18px] shrink-0" />
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
@@ -578,35 +583,37 @@ export default function CaregiverPage() {
           )}
         </div>
 
-        <div className="flex flex-col gap-gutter-xs pt-gutter-md border-t border-outline-variant">
-          <div className="flex items-center justify-between px-gutter-xs pb-gutter-xs">
-            <span className="font-label text-label-sm text-on-surface-muted">Appearance</span>
+        <div className="flex flex-col gap-1.5 pt-3 border-t border-outline-variant shrink-0">
+          <div className="flex items-center justify-between px-1 pb-1">
+            <span className="font-label text-label-sm text-on-surface-muted">Theme</span>
             <ThemeToggle compact />
           </div>
           <button
             type="button"
             onClick={handleSwitchToPatientMode}
             disabled={!selectedId}
-            className="min-h-[44px] px-gutter-md rounded-xl bg-tertiary-container text-primary inline-flex items-center gap-gutter-sm font-label text-label-md disabled:opacity-50"
+            className="min-h-[40px] px-3 rounded-xl bg-tertiary-container text-primary inline-flex items-center justify-center gap-2 font-label text-label-md disabled:opacity-50"
           >
             <AppIcon name="visibility" className="text-[18px]" />
             <span>Patient Preview</span>
           </button>
-          <Link
-            href="/how-to-use"
-            className="min-h-[44px] px-gutter-md rounded-xl text-on-surface-muted hover:bg-surface inline-flex items-center gap-gutter-sm font-label text-label-md"
-          >
-            <AppIcon name="help_outline" className="text-[18px]" />
-            <span>How to Use</span>
-          </Link>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="min-h-[44px] px-gutter-md rounded-xl text-urgent hover:bg-urgent-container inline-flex items-center gap-gutter-sm font-label text-label-md"
-          >
-            <AppIcon name="logout" className="text-[18px]" />
-            <span>Sign Out</span>
-          </button>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Link
+              href="/how-to-use"
+              className="min-h-[38px] px-2 rounded-xl text-on-surface-muted hover:bg-surface inline-flex items-center justify-center gap-1.5 font-label text-label-sm"
+            >
+              <AppIcon name="help_outline" className="text-[16px]" />
+              <span>Guide</span>
+            </Link>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="min-h-[38px] px-2 rounded-xl text-urgent hover:bg-urgent-container inline-flex items-center justify-center gap-1.5 font-label text-label-sm"
+            >
+              <AppIcon name="logout" className="text-[16px]" />
+              <span>Sign Out</span>
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -875,7 +882,41 @@ export default function CaregiverPage() {
         </div>
       )}
 
-      <div className="w-full max-w-md md:max-w-7xl lg:flex-1 lg:min-w-0 mx-auto px-gutter-md md:px-gutter-xl py-gutter-md md:py-gutter-xl flex-1 flex flex-col gap-gutter-lg">
+      <div className="w-full max-w-md md:max-w-full lg:flex-1 lg:min-w-0 mx-auto lg:mx-0 flex-1 flex flex-col">
+        {selectedId && activePatient && (
+          <div className="hidden lg:flex items-center justify-between gap-4 px-8 py-3 bg-surface-elevated/85 backdrop-blur border-b border-outline-variant sticky top-0 z-20">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
+              <span className="font-label text-label-md text-on-surface truncate">
+                {activePatient.display_name}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-surface border border-outline-variant font-label text-label-sm text-on-surface-muted">
+                {activePatient.preferred_language.toUpperCase()}
+              </span>
+            </div>
+
+            {digest && (
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm tabular-nums">
+                  {digest.reminders_summary.acknowledged_count} Done
+                </span>
+                <span className="px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface-muted font-label text-label-sm tabular-nums">
+                  {digest.reminders_summary.pending_count} Pending
+                </span>
+                {digest.reminders_summary.overdue_count > 0 && (
+                  <span className="px-3 py-1 rounded-full bg-urgent-container text-on-urgent-container font-label text-label-sm tabular-nums">
+                    {digest.reminders_summary.overdue_count} Overdue
+                  </span>
+                )}
+                <span className="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm tabular-nums">
+                  {digest.recent_help_requests.length} Help
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="w-full max-w-6xl mx-auto px-gutter-md md:px-8 py-gutter-md md:py-7 flex-1 flex flex-col gap-6">
         <header className="hidden md:flex lg:hidden flex-col gap-gutter-sm">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm flex-wrap">
@@ -1019,7 +1060,7 @@ export default function CaregiverPage() {
         )}
 
         {selectedId && digest && tab !== "settings" && (
-          <section className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
+          <section className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm lg:hidden">
             <div data-gsap-cg className="bg-tertiary-container rounded-xl border border-tertiary p-gutter-sm text-center card-interactive">
               <div className="font-headline text-headline-sm tabular-nums text-on-tertiary-container">
                 {digest.reminders_summary.acknowledged_count}
@@ -1583,6 +1624,7 @@ export default function CaregiverPage() {
             ← Open Patient Sanctuary
           </Link>
         </footer>
+        </div>
       </div>
 
       {selectedId && (

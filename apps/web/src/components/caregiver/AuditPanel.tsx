@@ -249,7 +249,7 @@ export function AuditPanel({
         </section>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-gutter-lg items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[0.9fr_1.1fr] gap-gutter-lg items-start">
       <section className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sm:p-gutter-lg sanctuary-shadow flex flex-col gap-gutter-md">
         <div className="flex items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
           <div className="flex items-center gap-gutter-xs">
