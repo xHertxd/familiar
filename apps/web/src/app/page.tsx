@@ -628,9 +628,6 @@ export default function HomePage() {
             className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start scroll-mt-24 pt-4"
           >
             <div data-scroll-heading className="lg:col-span-5 flex flex-col gap-4 lg:sticky lg:top-28">
-              <span className="font-mono text-mono-sm uppercase tracking-wider text-primary">
-                01 / Dignity Architecture
-              </span>
               <h2 className="font-headline font-bold text-headline-lg lg:text-editorial-display text-on-surface leading-[1.08] text-balance">
                 Never quiz someone you love. Just reassure them.
               </h2>
@@ -697,9 +694,6 @@ export default function HomePage() {
 
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div data-scroll-heading className="flex flex-col gap-2 max-w-xl">
-                <span className="font-mono text-[12px] uppercase tracking-widest text-[#C58D50]">
-                  02 / Interactive Experience
-                </span>
                 <h2 className="font-headline font-bold text-headline-lg lg:text-editorial-lg text-[#FAF8F3] text-balance">
                   Explore every surface inside MemoCare
                 </h2>
@@ -878,18 +872,15 @@ export default function HomePage() {
             className="relative bg-surface-elevated rounded-2xl border border-outline-variant p-gutter-lg lg:p-gutter-xl sanctuary-shadow flex flex-col gap-gutter-md lg:gap-gutter-lg scroll-mt-24"
           >
             <div data-scroll-heading className="flex flex-col gap-1">
-              <span className="font-mono text-mono-sm uppercase tracking-wider text-primary">
-                03 / Seamless Setup
-              </span>
               <h2 className="font-headline text-headline-md lg:text-editorial-md text-on-surface">
                 Three calm steps to set up your sanctuary
               </h2>
             </div>
 
-            <div className="relative grid grid-cols-1 md:grid-cols-3 gap-gutter-md lg:gap-gutter-lg">
+            <div className="relative grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
               <div
                 aria-hidden="true"
-                className="hidden md:block absolute top-4 left-12 right-12 h-0.5 bg-outline-variant/60 overflow-hidden"
+                className="hidden md:block absolute top-[18px] left-5 right-[33%] h-0.5 bg-outline-variant/60 overflow-hidden"
               >
                 <div
                   data-steps-line
@@ -897,10 +888,10 @@ export default function HomePage() {
                 />
               </div>
 
-              <div data-scroll-item className="relative z-10 flex items-start gap-gutter-md">
+              <div data-scroll-item className="relative z-10 flex flex-col gap-3">
                 <span
                   data-step-badge
-                  className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0 shadow-xs"
+                  className="w-9 h-9 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0 ring-4 ring-surface-elevated shadow-xs"
                 >
                   1
                 </span>
@@ -915,10 +906,10 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div data-scroll-item className="relative z-10 flex items-start gap-gutter-md">
+              <div data-scroll-item className="relative z-10 flex flex-col gap-3">
                 <span
                   data-step-badge
-                  className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0 shadow-xs"
+                  className="w-9 h-9 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0 ring-4 ring-surface-elevated shadow-xs"
                 >
                   2
                 </span>
@@ -933,10 +924,10 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div data-scroll-item className="relative z-10 flex items-start gap-gutter-md">
+              <div data-scroll-item className="relative z-10 flex flex-col gap-3">
                 <span
                   data-step-badge
-                  className="w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0 shadow-xs"
+                  className="w-9 h-9 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0 ring-4 ring-surface-elevated shadow-xs"
                 >
                   3
                 </span>
