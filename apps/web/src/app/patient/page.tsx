@@ -154,6 +154,7 @@ export default function PatientHomePage() {
 
   // Browser TTS
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speakingText, setSpeakingText] = useState("");
 
   // Voice assistant
   const [voiceInput, setVoiceInput] = useState("");
@@ -196,9 +197,17 @@ export default function PatientHomePage() {
       const utter = new SpeechSynthesisUtterance(text);
       utter.rate = ttsRate;
       utter.lang = lang === "hi" ? "hi-IN" : "en-US";
+      setSpeakingText(text);
+      setIsSpeaking(true);
       utter.onstart = () => setIsSpeaking(true);
-      utter.onend = () => setIsSpeaking(false);
-      utter.onerror = () => setIsSpeaking(false);
+      utter.onend = () => {
+        setIsSpeaking(false);
+        setSpeakingText("");
+      };
+      utter.onerror = () => {
+        setIsSpeaking(false);
+        setSpeakingText("");
+      };
       window.speechSynthesis.speak(utter);
     },
     [lang, ttsRate]
@@ -209,6 +218,7 @@ export default function PatientHomePage() {
       window.speechSynthesis.cancel();
     }
     setIsSpeaking(false);
+    setSpeakingText("");
   }
 
   async function playRecording(recId: string, title: string, url: string | null) {
@@ -1277,8 +1287,25 @@ export default function PatientHomePage() {
               <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
                 <div className="flex items-center justify-between gap-gutter-sm">
                   <div className="flex items-center gap-gutter-sm min-w-0">
-                    <div className="w-11 h-11 rounded-full bg-tertiary-container text-primary flex items-center justify-center shrink-0">
-                      <AppIcon name="graphic_eq" className="text-[22px]" />
+                    <div
+                      className={`w-11 h-11 rounded-full bg-tertiary-container text-primary flex items-center justify-center gap-0.5 px-2 shrink-0 ${
+                        isPaused ? "wave-paused" : ""
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {[
+                        { cls: "h-3", delay: "0.00s" },
+                        { cls: "h-5", delay: "0.14s" },
+                        { cls: "h-6", delay: "0.28s" },
+                        { cls: "h-4", delay: "0.10s" },
+                        { cls: "h-3", delay: "0.22s" },
+                      ].map((bar, idx) => (
+                        <span
+                          key={idx}
+                          className={`wave-bar w-0.5 ${bar.cls} rounded-full bg-primary`}
+                          style={{ animationDelay: bar.delay }}
+                        />
+                      ))}
                     </div>
                     <div className="flex flex-col min-w-0">
                       <span className="font-label text-label-sm text-primary">Now playing</span>
@@ -1460,18 +1487,25 @@ export default function PatientHomePage() {
         </div>
 
         {/* Full-Screen Listening / Speaking Overlay (Stitch MobileBasicSpeaking.html) */}
-        {isListening && (
+        {(isListening || (isSpeaking && !activeDropIn)) && (
           <div
             role="dialog"
             aria-modal="true"
-            aria-label={copy.listeningText}
+            aria-label={isListening ? copy.listeningText : "Speaking"}
             className="fixed inset-0 z-50 bg-primary text-on-primary flex flex-col items-center justify-between px-gutter-lg py-gutter-xl text-center"
           >
             <span className="px-gutter-md py-gutter-xs bg-surface-elevated/15 rounded-full font-label text-label-md text-on-primary">
-              {lang === "hi" ? "मैं सुन रहा हूँ" : "Listening to you"}
+              {isListening
+                ? lang === "hi"
+                  ? "मैं सुन रहा हूँ"
+                  : "Listening to you"
+                : lang === "hi"
+                ? "बोल रहा हूँ"
+                : "Speaking to you"}
             </span>
 
             <div className="flex flex-col items-center gap-gutter-lg max-w-md w-full my-auto">
+              {/* Live Voice Sound Wave */}
               <div
                 className="h-28 flex items-center justify-center gap-gutter-sm px-gutter-md"
                 aria-hidden="true"
@@ -1498,34 +1532,52 @@ export default function PatientHomePage() {
               </div>
 
               <div className="flex flex-col gap-gutter-xs">
-                <h2 className="font-headline text-display-lg-mobile text-on-primary text-balance">
-                  {lang === "hi"
-                    ? `मैं सुन रहा हूँ, ${profile?.patient.display_name || "दोस्त"}`
-                    : `I'm listening, ${profile?.patient.display_name || "Friend"}`}
+                <h2 className="font-headline text-display-lg-mobile lg:text-display-lg text-on-primary text-balance">
+                  {isListening
+                    ? lang === "hi"
+                      ? `मैं सुन रहा हूँ, ${profile?.patient.display_name || "दोस्त"}`
+                      : `I'm listening, ${profile?.patient.display_name || "Friend"}`
+                    : lang === "hi"
+                    ? `सुनिए, ${profile?.patient.display_name || "दोस्त"}`
+                    : `Speaking to ${profile?.patient.display_name || "you"}`}
                 </h2>
-                <p className="font-body text-body-lg text-on-primary opacity-90 text-pretty">
-                  {lang === "hi"
-                    ? "आराम से बोलें। कोई जल्दी नहीं है।"
-                    : "Speak naturally. Take your time."}
+                <p className="font-body text-body-lg text-on-primary opacity-90 text-pretty max-h-40 overflow-y-auto">
+                  {isListening
+                    ? lang === "hi"
+                      ? "आराम से बोलें। कोई जल्दी नहीं है।"
+                      : "Speak naturally. Take your time."
+                    : speakingText || "Reading aloud..."}
                 </p>
               </div>
 
               <button
                 type="button"
-                onClick={toggleMicCommand}
-                aria-label={lang === "hi" ? "बोलना पूरा हुआ" : "Finish speaking"}
+                onClick={isListening ? toggleMicCommand : stopSpeaking}
+                aria-label={
+                  isListening
+                    ? lang === "hi"
+                      ? "बोलना पूरा हुआ"
+                      : "Finish speaking"
+                    : copy.stopAudioBtn
+                }
                 className="w-28 h-28 rounded-full bg-surface text-primary flex items-center justify-center shadow-2xl hover:scale-[1.03] transition-transform"
               >
-                <AppIcon name="mic" className="text-[56px]" />
+                <AppIcon name={isListening ? "mic" : "volume_off"} className="text-[52px]" />
               </button>
             </div>
 
             <button
               type="button"
-              onClick={toggleMicCommand}
+              onClick={isListening ? toggleMicCommand : stopSpeaking}
               className="min-h-[48px] px-gutter-lg inline-flex items-center justify-center font-body text-body-md text-on-primary/80 underline"
             >
-              {lang === "hi" ? "बोलना पूरा हुआ" : "done speaking"}
+              {isListening
+                ? lang === "hi"
+                  ? "बोलना पूरा हुआ"
+                  : "done speaking"
+                : lang === "hi"
+                ? "आवाज़ रोकें"
+                : "stop speaking"}
             </button>
           </div>
         )}
@@ -1561,6 +1613,29 @@ export default function PatientHomePage() {
 
               {playingId === activeDropIn.recording_id ? (
                 <div className="flex flex-col items-center gap-gutter-md">
+                  <div
+                    className={`h-14 flex items-center justify-center gap-1.5 ${
+                      isPaused ? "wave-paused" : ""
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {[
+                      { cls: "h-5", delay: "0.00s" },
+                      { cls: "h-9", delay: "0.14s" },
+                      { cls: "h-12", delay: "0.26s" },
+                      { cls: "h-14", delay: "0.08s" },
+                      { cls: "h-10", delay: "0.20s" },
+                      { cls: "h-12", delay: "0.34s" },
+                      { cls: "h-8", delay: "0.12s" },
+                      { cls: "h-5", delay: "0.24s" },
+                    ].map((bar, idx) => (
+                      <span
+                        key={idx}
+                        className={`wave-bar w-1.5 ${bar.cls} rounded-full bg-surface`}
+                        style={{ animationDelay: bar.delay }}
+                      />
+                    ))}
+                  </div>
                   <button
                     type="button"
                     aria-label={isPaused ? "Resume voice message" : "Pause voice message"}
