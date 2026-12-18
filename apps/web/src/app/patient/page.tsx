@@ -22,6 +22,7 @@ import {
 } from "@/lib/api";
 import { useClientSnapshot, useIsOnline } from "@/lib/clientHooks";
 import { getPatientCopy } from "@/lib/i18n";
+import { speakSafely, stopMobileSpeech, unlockMobileAudio } from "@/lib/speech";
 import {
   getReminderOutbox,
   loadCachedAudioUrl,
@@ -157,6 +158,7 @@ export default function PatientHomePage() {
 
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingText, setSpeakingText] = useState("");
+  const [speechBlocked, setSpeechBlocked] = useState(false);
 
   const [voiceInput, setVoiceInput] = useState("");
   const [voiceQuestion, setVoiceQuestion] = useState<string | null>(null);
@@ -192,33 +194,36 @@ export default function PatientHomePage() {
 
   const speakText = useCallback(
     (text: string) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window) || !text.trim()) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = ttsRate;
-      utter.lang = lang === "hi" ? "hi-IN" : "en-US";
+      if (!text.trim()) return;
       setSpeakingText(text);
       setIsSpeaking(true);
-      utter.onstart = () => setIsSpeaking(true);
-      utter.onend = () => {
-        setIsSpeaking(false);
-        setSpeakingText("");
-      };
-      utter.onerror = () => {
-        setIsSpeaking(false);
-        setSpeakingText("");
-      };
-      window.speechSynthesis.speak(utter);
+      setSpeechBlocked(false);
+      speakSafely(text, {
+        lang,
+        rate: ttsRate,
+        onStart: () => {
+          setIsSpeaking(true);
+          setSpeechBlocked(false);
+        },
+        onEnd: () => {
+          setIsSpeaking(false);
+          setSpeakingText("");
+          setSpeechBlocked(false);
+        },
+        onBlocked: () => {
+          setIsSpeaking(true);
+          setSpeechBlocked(true);
+        },
+      });
     },
     [lang, ttsRate]
   );
 
   function stopSpeaking() {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopMobileSpeech();
     setIsSpeaking(false);
     setSpeakingText("");
+    setSpeechBlocked(false);
   }
 
   async function playRecording(recId: string, title: string, url: string | null) {
@@ -671,6 +676,7 @@ export default function PatientHomePage() {
 
   async function handleTextVoiceSubmit(e: FormEvent) {
     e.preventDefault();
+    unlockMobileAudio();
     const q = voiceInput.trim();
     if (!q) return;
     const form = new FormData();
@@ -681,6 +687,7 @@ export default function PatientHomePage() {
   }
 
   async function toggleMicCommand() {
+    unlockMobileAudio();
     if (isListening) {
       voiceRecorderRef.current?.stop();
       return;
@@ -695,6 +702,7 @@ export default function PatientHomePage() {
       recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
         setIsListening(false);
+        await new Promise((r) => setTimeout(r, 150));
         const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || "audio/webm" });
         const form = new FormData();
         form.append("audio", blob, "command.webm");
@@ -1518,6 +1526,7 @@ export default function PatientHomePage() {
                       type="button"
                       disabled={!isOnline || voiceBusy}
                       onClick={() => {
+                        unlockMobileAudio();
                         const f = new FormData();
                         f.append("text", chip.prompt);
                         f.append("input_mode", "quick_tap");
@@ -1596,6 +1605,28 @@ export default function PatientHomePage() {
                     : speakingText || "Reading aloud..."}
                 </p>
               </div>
+
+              {!isListening && speakingText && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    unlockMobileAudio();
+                    speakText(speakingText);
+                  }}
+                  className="inline-flex items-center gap-2 min-h-[48px] px-6 rounded-full bg-surface text-primary font-label text-label-md shadow-lg"
+                >
+                  <AppIcon name="volume_up" className="text-[22px]" />
+                  <span>
+                    {speechBlocked
+                      ? lang === "hi"
+                        ? "सुनने के लिए टैप करें"
+                        : "Tap to Hear Aloud"
+                      : lang === "hi"
+                      ? "फिर से सुनें"
+                      : "Hear Again"}
+                  </span>
+                </button>
+              )}
 
               <button
                 type="button"

@@ -1,7 +1,7 @@
 # MemoCare — Live Session Handoff
 
 **Last Updated:** 2026-12-18  
-**Current Phase:** Transparent Favicon/Icon Removal + Permanent Trusted Person Delete (`DELETE /caregiver/people/{id}` + inline confirm) Complete (`28/28` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
+**Current Phase:** Mobile SpeechSynthesis Audio Unlock + Transparent Favicon & Permanent Trusted Person Delete Complete (`28/28` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
 
 ---
 
