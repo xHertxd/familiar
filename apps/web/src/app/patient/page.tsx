@@ -787,7 +787,7 @@ export default function PatientHomePage() {
                     <span>{isOnline ? copy.syncLive : copy.syncOffline}</span>
                   </span>
                 </div>
-                <h1 className={`font-editorial ${headingScaleCls} text-on-surface truncate`}>
+                <h1 className={`font-headline ${headingScaleCls} text-on-surface truncate`}>
                   {profile ? copy.greetingTitle(profile.patient.display_name) : "Hello"}
                 </h1>
               </div>
@@ -898,7 +898,7 @@ export default function PatientHomePage() {
                       <AppIcon name="photo_camera" className="text-[32px] text-on-primary" />
                     </div>
                     <div className="flex flex-col gap-gutter-xs min-w-0">
-                      <h2 className="font-editorial text-editorial-md text-on-primary">
+                      <h2 className="font-headline text-editorial-md text-on-primary">
                         {copy.whoIsThisTab}
                       </h2>
                       <p className={`font-body ${bodyScaleCls} text-on-primary opacity-90`}>
@@ -1254,7 +1254,7 @@ export default function PatientHomePage() {
               >
                 <div className="flex items-center justify-between gap-gutter-md">
                   <div className="flex flex-col gap-gutter-xs min-w-0">
-                    <h2 className="font-editorial text-editorial-md text-on-secondary">
+                    <h2 className="font-headline text-editorial-md text-on-secondary">
                       {copy.needHelp}
                     </h2>
                     <p className="font-body text-body-md text-on-secondary truncate">

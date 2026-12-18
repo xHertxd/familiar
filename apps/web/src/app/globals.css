@@ -36,8 +36,8 @@
   --color-foreground: var(--foreground);
 
   /* Fonts */
-  --font-display: var(--font-fraunces), Georgia, serif;
-  --font-editorial: var(--font-fraunces), Georgia, serif;
+  --font-display: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-editorial: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
   --font-headline: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
   --font-body: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
   --font-label: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;

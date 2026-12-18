@@ -23,7 +23,7 @@ export default function HomePage() {
     return (
       <main className="min-h-screen bg-surface-canvas flex flex-col items-center justify-center p-gutter-lg text-center">
         <div className="bg-surface-elevated border border-outline-variant rounded-xl px-gutter-xl py-gutter-lg shadow-sm max-w-sm w-full space-y-2">
-          <p className="font-display text-title-md font-bold text-on-surface">Opening Patient Sanctuary...</p>
+          <p className="font-headline text-title-md font-bold text-on-surface">Opening Patient Sanctuary...</p>
           <p className="font-body text-body-sm text-on-surface-muted">
             Taking you directly to your active session.
           </p>
@@ -245,7 +245,7 @@ export default function HomePage() {
                 </span>
                 <AppIcon name="face" className="text-[28px] text-on-primary" />
               </div>
-              <h2 className="font-editorial text-editorial-md text-on-primary">Patient Mode</h2>
+              <h2 className="font-headline text-editorial-md text-on-primary">Patient Mode</h2>
               <p className="font-body text-body-md text-on-primary/90 text-pretty">
                 Check who someone is, listen to recorded family voice messages, see today&apos;s
                 gentle reminders, or call your primary caregiver.
@@ -273,7 +273,7 @@ export default function HomePage() {
                 </span>
                 <AppIcon name="shield_lock" className="text-[28px] text-primary" />
               </div>
-              <h2 className="font-editorial text-editorial-md text-on-surface">Caregiver Portal</h2>
+              <h2 className="font-headline text-editorial-md text-on-surface">Caregiver Portal</h2>
               <p className="font-body text-body-md text-on-surface-muted text-pretty">
                 Manage trusted people and face enrolment, record familiar voices, schedule daily
                 reminders, pair patient devices, and review activity logs.

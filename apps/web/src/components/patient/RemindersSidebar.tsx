@@ -153,7 +153,7 @@ export function RemindersSidebar({
       {/* Header matching Stitch Gentle Day Timeline */}
       <div className="flex flex-col gap-gutter-xs border-b border-outline-variant pb-gutter-sm">
         <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
-          <h2 className="font-editorial text-editorial-md text-on-surface">
+          <h2 className="font-headline text-editorial-md text-on-surface">
             {copy.todayRemindersTitle}
           </h2>
           <div className="flex items-center gap-gutter-xs">
