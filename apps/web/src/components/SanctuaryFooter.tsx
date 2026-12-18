@@ -153,9 +153,17 @@ export function SanctuaryFooter() {
             One calm, glare-free space for familiar faces, warm family voices, gentle daily
             routines, and live walk-home navigation.
           </p>
-          <div className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-white/8 border border-white/15 font-label text-label-sm text-[#EBF2EB]">
-            <AppIcon name="verified_user" className="text-[16px] text-[#C58D50]" />
-            <span>Zero biometric image retention</span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/8 border border-white/15 font-label text-label-sm text-[#EBF2EB]">
+              <AppIcon name="verified_user" className="text-[16px] text-[#C58D50]" />
+              <span>Zero biometric image retention</span>
+            </div>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#4C9F38]/20 border border-[#4C9F38]/45 font-label text-label-sm text-[#EBF2EB]">
+              <span className="w-5 h-5 rounded-sm bg-[#4C9F38] text-white font-headline font-bold text-[12px] inline-flex items-center justify-center shrink-0">
+                3
+              </span>
+              <span>Inspired by UN SDG Goal 3 · Good Health &amp; Well-Being</span>
+            </div>
           </div>
         </div>
 
@@ -317,8 +325,8 @@ export function SanctuaryFooter() {
         <p className="font-body text-body-sm text-[#EBF2EB]/65">
           Private to your family circle. Not a diagnostic or emergency service.
         </p>
-        <p className="font-mono text-[12px] text-[#A9BDAA]/75">
-          MemoCare · Personal family sanctuary
+        <p className="font-mono text-[12px] text-[#A9BDAA]/80">
+          MemoCare · Inspired by SDG Goal 3 (Good Health &amp; Well-Being)
         </p>
       </div>
     </footer>
