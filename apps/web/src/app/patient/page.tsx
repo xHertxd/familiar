@@ -748,8 +748,8 @@ export default function PatientHomePage() {
         </div>
       )}
 
-      <main className="w-full max-w-6xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-md sm:py-gutter-lg flex-1 flex flex-col gap-gutter-md">
-        {/* Top Bar (Stitch Patient Home Header + Day Clock Orientation) */}
+      <main className="w-full max-w-md lg:max-w-7xl mx-auto px-gutter-lg py-gutter-lg lg:px-gutter-xl flex-1 flex flex-col gap-gutter-lg">
+        {/* Top Bar (Stitch MobileBasicPatientHome on phones, PatientSanctuaryDesktop on lg+) */}
         <header className="flex flex-col gap-gutter-sm">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm min-w-0">
@@ -757,7 +757,7 @@ export default function PatientHomePage() {
               <img
                 src="/logo.png"
                 alt="FAMILIAR logo"
-                className="w-11 h-11 rounded-md object-cover shrink-0 border border-outline-variant"
+                className="hidden lg:block w-11 h-11 rounded-md object-cover shrink-0 border border-outline-variant"
               />
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-gutter-sm flex-wrap">
@@ -786,7 +786,7 @@ export default function PatientHomePage() {
             <div className="flex items-center gap-gutter-xs shrink-0">
               <Link
                 href="/how-to-use"
-                className="hidden sm:inline-flex items-center min-h-[44px] px-gutter-md bg-surface-elevated border border-outline-variant rounded-full font-label text-label-sm text-on-surface-muted hover:text-on-surface"
+                className="hidden lg:inline-flex items-center min-h-[44px] px-gutter-md bg-surface-elevated border border-outline-variant rounded-full font-label text-label-sm text-on-surface-muted hover:text-on-surface"
               >
                 How to Use
               </Link>
@@ -800,7 +800,7 @@ export default function PatientHomePage() {
                   setUnlockError(null);
                   setShowUnlock(true);
                 }}
-                className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md bg-surface-elevated border border-outline-variant rounded-full font-label text-label-sm text-on-surface hover:bg-surface-cream"
+                className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md bg-surface-elevated lg:border lg:border-outline-variant rounded-full font-label text-label-sm text-on-surface hover:bg-surface-cream shadow-xs lg:shadow-none"
               >
                 <AppIcon name="lock" className="text-[16px]" />
                 <span>{copy.caregiverUnlock}</span>
@@ -810,11 +810,11 @@ export default function PatientHomePage() {
 
           {/* Clinical Day Clock Orientation Pill */}
           <div className="bg-surface-elevated border border-outline-variant rounded-md px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-xs">
-            <span className="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface">
+            <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm lg:text-label-md text-on-surface">
               <AppIcon name="today" className="text-[18px] text-primary" />
               <span>{getDayClockBanner(lang, clockNow)}</span>
             </span>
-            <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">
+            <span className="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container">
               {copy.dayClockSafeNote}
             </span>
           </div>
@@ -824,7 +824,7 @@ export default function PatientHomePage() {
             <button
               type="button"
               onClick={stopSpeaking}
-              className="w-full min-h-[48px] bg-urgent text-on-urgent rounded-sm font-label text-label-lg flex items-center justify-center gap-gutter-xs shadow-sm"
+              className="w-full min-h-[48px] bg-urgent text-on-urgent rounded-full font-label text-label-lg flex items-center justify-center gap-gutter-xs shadow-sm"
             >
               <AppIcon name="volume_off" className="text-[22px]" />
               <span>{copy.stopAudioBtn}</span>
@@ -849,10 +849,10 @@ export default function PatientHomePage() {
           </section>
         )}
 
-        {/* Responsive Grid: Single-column Stitch stack on phones, scaled 2-column Patient Sanctuary on desktops */}
+        {/* Responsive Grid: MobileBasicPatientHome vertical flow on <lg (Cards -> Reminders -> Help -> Voice Dock), 2-Column Sanctuary on lg+ */}
         <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_0.95fr] gap-gutter-lg items-start">
-          {/* Left Primary Content Column */}
-          <div className="flex flex-col gap-gutter-md">
+          {/* Slot 1: Main Cards / Active Sub-View */}
+          <div className="lg:col-start-1 flex flex-col gap-gutter-md">
             {/* Back button when inside a sub-section */}
             {section !== "home" && (
               <div className="flex items-center justify-between gap-gutter-sm">
@@ -988,11 +988,11 @@ export default function PatientHomePage() {
                   </div>
                 </button>
 
-                {/* Block 4: Muted Amber Card — I Need Help */}
+                {/* Block 4 (Desktop Home position): Muted Amber Card — I Need Help */}
                 <button
                   type="button"
                   onClick={() => void openHelpFlow("button")}
-                  className="sm:col-span-2 bg-secondary-container text-on-secondary-container border border-secondary rounded-xl p-gutter-lg sanctuary-shadow flex flex-wrap items-center justify-between gap-gutter-md min-h-[104px] text-left hover:opacity-95 transition-opacity"
+                  className="hidden lg:flex sm:col-span-2 bg-secondary-container text-on-secondary-container border border-secondary rounded-xl p-gutter-lg sanctuary-shadow flex-wrap items-center justify-between gap-gutter-md min-h-[104px] text-left hover:opacity-95 transition-opacity"
                 >
                   <div className="flex items-center gap-gutter-md min-w-0">
                     <div className="w-12 h-12 rounded-md bg-surface-elevated border border-secondary flex items-center justify-center shrink-0">
@@ -1202,86 +1202,153 @@ export default function PatientHomePage() {
               </section>
             )}
 
-            {/* Active Audio Playback Bar (Stitch mobile_basic_familiar_voices) */}
-            {playingId && (
-              <div className="bg-surface-elevated rounded-md border border-outline p-gutter-md shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
-                <div className="flex flex-col">
-                  <span className="font-label text-label-sm text-primary">
-                    Recorded voice message
-                  </span>
-                  <span className="font-headline text-headline-sm text-on-surface">
-                    {playingTitle}
-                  </span>
+            </div>
+
+          {/* Slot 2: Permanent Reminders Timeline (Below Home Blocks on Mobile, Sticky Right Column on Desktop) */}
+          <div className="lg:col-start-2 lg:row-span-2 flex flex-col gap-gutter-md lg:sticky lg:top-6">
+            <RemindersSidebar
+              reminders={reminders}
+              onAction={handleReminderAction}
+              onSpeak={speakText}
+              lang={lang}
+              fontScale={fontScale}
+            />
+
+            {/* Block 4 on Mobile Home (placed directly below Today's Reminders matching MobileBasicPatientHome.html) */}
+            {section === "home" && (
+              <button
+                type="button"
+                onClick={() => void openHelpFlow("button")}
+                className="lg:hidden w-full text-left bg-secondary text-on-secondary rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md min-h-[88px] hover:opacity-95 transition-opacity"
+              >
+                <div className="flex flex-col gap-gutter-xs min-w-0">
+                  <h2 className="font-headline text-headline-md text-on-secondary">
+                    {copy.needHelp}
+                  </h2>
+                  <p className={`font-body ${bodyScaleCls} text-on-secondary truncate`}>
+                    {profile?.primary_contact
+                      ? lang === "hi"
+                        ? `${profile.primary_contact.name} (${profile.primary_contact.relationship}) को कॉल करें`
+                        : `Call ${profile.primary_contact.name} (${profile.primary_contact.relationship})`
+                      : copy.noContactSaved}
+                  </p>
                 </div>
-                <div className="flex items-center gap-gutter-sm">
-                  <input
-                    type="range"
-                    min="0.2"
-                    max="1"
-                    step="0.1"
-                    value={volume}
-                    onChange={(e) => {
-                      const v = Number(e.target.value);
-                      setVolume(v);
-                      if (audioRef.current) audioRef.current.volume = v;
-                    }}
-                    aria-label="Volume"
-                    className="w-28 accent-primary"
-                  />
-                  {isPaused ? (
+                <AppIcon name="call" className="text-[30px] shrink-0" />
+              </button>
+            )}
+
+            {section !== "home" && (
+              <section
+                aria-label={copy.needHelp}
+                className="bg-secondary text-on-secondary rounded-2xl p-gutter-lg sanctuary-shadow flex flex-col gap-gutter-md"
+              >
+                <div className="flex items-center justify-between gap-gutter-md">
+                  <div className="flex flex-col gap-gutter-xs min-w-0">
+                    <h2 className="font-editorial text-editorial-md text-on-secondary">
+                      {copy.needHelp}
+                    </h2>
+                    <p className="font-body text-body-md text-on-secondary truncate">
+                      {profile?.primary_contact
+                        ? `${profile.primary_contact.name} · ${profile.primary_contact.relationship}`
+                        : copy.noContactSaved}
+                    </p>
+                  </div>
+                  <div className="w-12 h-12 rounded-full bg-surface-elevated/80 flex items-center justify-center shrink-0">
+                    <AppIcon name="call" className="text-[24px] text-on-secondary" />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void openHelpFlow("button")}
+                  className="w-full min-h-[52px] px-gutter-lg bg-surface-elevated text-on-surface rounded-full font-label text-label-lg hover:bg-surface transition-colors"
+                >
+                  {profile?.primary_contact
+                    ? `${copy.callNowBtn} · ${profile.primary_contact.name}`
+                    : copy.needHelp}
+                </button>
+              </section>
+            )}
+          </div>
+
+          {/* Slot 3: Audio Player & Voice Companion Dock (Bottom Sticky Dock on Mobile, Bottom Left on Desktop) */}
+          <div className="lg:col-start-1 flex flex-col gap-gutter-md">
+            {/* Active Audio Playback Bar (Stitch MobileBasicVoices.html) */}
+            {playingId && (
+              <div className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+                <div className="flex items-center justify-between gap-gutter-sm">
+                  <div className="flex items-center gap-gutter-sm min-w-0">
+                    <div className="w-11 h-11 rounded-full bg-tertiary-container text-primary flex items-center justify-center shrink-0">
+                      <AppIcon name="graphic_eq" className="text-[22px]" />
+                    </div>
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-label text-label-sm text-primary">Now playing</span>
+                      <span className="font-headline text-headline-sm text-on-surface truncate">
+                        {playingTitle}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-gutter-xs shrink-0">
+                    <input
+                      type="range"
+                      min="0.2"
+                      max="1"
+                      step="0.1"
+                      value={volume}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        setVolume(v);
+                        if (audioRef.current) audioRef.current.volume = v;
+                      }}
+                      aria-label="Volume"
+                      className="hidden sm:block w-24 accent-primary mr-2"
+                    />
+                    {isPaused ? (
+                      <button
+                        type="button"
+                        onClick={resumeRecordingAudio}
+                        aria-label="Resume audio"
+                        className="w-11 h-11 rounded-full bg-primary text-on-primary inline-flex items-center justify-center"
+                      >
+                        <AppIcon name="play_arrow" className="text-[22px]" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={pauseRecordingAudio}
+                        aria-label="Pause audio"
+                        className="w-11 h-11 rounded-full bg-primary text-on-primary inline-flex items-center justify-center"
+                      >
+                        <AppIcon name="pause" className="text-[20px]" />
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={resumeRecordingAudio}
-                      className="min-h-[44px] px-gutter-md bg-primary text-on-primary rounded-sm font-label text-label-sm"
+                      onClick={stopRecordingAudio}
+                      aria-label="Stop audio"
+                      className="w-11 h-11 rounded-full bg-urgent-container text-urgent inline-flex items-center justify-center"
                     >
-                      Resume
+                      <AppIcon name="stop" className="text-[20px]" />
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={pauseRecordingAudio}
-                      className="min-h-[44px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-label text-label-sm text-on-surface"
-                    >
-                      Pause
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={stopRecordingAudio}
-                    className="min-h-[44px] px-gutter-md bg-urgent text-on-urgent rounded-sm font-label text-label-sm"
-                  >
-                    Stop
-                  </button>
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* Voice Assistant Conversation + Bottom Dock (Stitch mobile_basic_voice_assistant) */}
+            {/* Voice Assistant Conversation + Bottom Dock (Stitch MobileBasicPatientHome + VoiceAssistant) */}
             <section className="flex flex-col gap-gutter-md">
-              {(isListening || voiceBusy) && (
+              {voiceBusy && !isListening && (
                 <div className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-lg flex flex-col items-center text-center gap-gutter-sm">
                   <div className="w-16 h-16 rounded-full bg-primary text-on-primary flex items-center justify-center animate-pulse">
                     <AppIcon name="graphic_eq" className="text-[32px]" />
                   </div>
                   <h2 className="font-headline text-headline-md text-on-surface">
-                    {isListening
-                      ? copy.listeningText
-                      : copy.transcribingText}
+                    {copy.transcribingText}
                   </h2>
                   <p className="font-body text-body-md text-on-surface-muted">
                     {lang === "hi"
-                      ? "आराम से बोलें, कोई जल्दी नहीं है।"
-                      : "Speak naturally. Take your time."}
+                      ? "बस एक पल..."
+                      : "Finding your answer..."}
                   </p>
-                  {isListening && (
-                    <button
-                      type="button"
-                      onClick={toggleMicCommand}
-                      className="min-h-[44px] px-gutter-lg bg-surface border border-outline-variant rounded-sm font-label text-label-md text-on-surface"
-                    >
-                      {lang === "hi" ? "बोलना पूरा हुआ" : "Done Speaking"}
-                    </button>
-                  )}
                 </div>
               )}
 
@@ -1325,7 +1392,7 @@ export default function PatientHomePage() {
               )}
 
               {/* Docked Voice Controls */}
-              <footer className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sanctuary-shadow flex flex-col gap-gutter-sm sticky bottom-2">
+              <footer className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md sanctuary-shadow flex flex-col gap-gutter-sm sticky bottom-4 z-20">
                 <button
                   type="button"
                   disabled={!isOnline || voiceBusy}
@@ -1353,12 +1420,12 @@ export default function PatientHomePage() {
                     aria-label={copy.askPlaceholder}
                     value={voiceInput}
                     onChange={(e) => setVoiceInput(e.target.value)}
-                    className="flex-1 min-w-0 min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+                    className="flex-1 min-w-0 min-h-[48px] px-gutter-md bg-surface border border-outline-variant rounded-full font-body text-body-md"
                   />
                   <button
                     type="submit"
                     disabled={!isOnline || voiceBusy}
-                    className="min-h-[48px] px-gutter-lg bg-charcoal text-on-charcoal rounded-sm font-label text-label-md shrink-0 disabled:opacity-50"
+                    className="min-h-[48px] px-gutter-lg bg-charcoal text-on-charcoal rounded-full font-label text-label-md shrink-0 disabled:opacity-50"
                   >
                     {copy.askBtn}
                   </button>
@@ -1381,7 +1448,7 @@ export default function PatientHomePage() {
                         f.append("language", lang);
                         void runVoiceCommand(f, chip.label);
                       }}
-                      className="min-h-[36px] px-gutter-md bg-surface rounded-sm border border-outline-variant font-label text-label-sm text-on-surface hover:bg-tertiary-container disabled:opacity-50"
+                      className="min-h-[36px] px-gutter-md bg-surface rounded-full border border-outline-variant font-label text-label-sm text-on-surface hover:bg-tertiary-container disabled:opacity-50"
                     >
                       {chip.label}
                     </button>
@@ -1390,50 +1457,78 @@ export default function PatientHomePage() {
               </footer>
             </section>
           </div>
-
-          {/* Right Column: Permanent Reminders Timeline + Persistent Need Help Card */}
-          <div className="flex flex-col gap-gutter-md lg:sticky lg:top-6">
-            <RemindersSidebar
-              reminders={reminders}
-              onAction={handleReminderAction}
-              onSpeak={speakText}
-              lang={lang}
-              fontScale={fontScale}
-            />
-
-            {section !== "home" && (
-              <section
-                aria-label={copy.needHelp}
-                className="bg-secondary text-on-secondary rounded-2xl p-gutter-lg sanctuary-shadow flex flex-col gap-gutter-md"
-              >
-                <div className="flex items-center justify-between gap-gutter-md">
-                  <div className="flex flex-col gap-gutter-xs min-w-0">
-                    <h2 className="font-editorial text-editorial-md text-on-secondary">
-                      {copy.needHelp}
-                    </h2>
-                    <p className="font-body text-body-md text-on-secondary truncate">
-                      {profile?.primary_contact
-                        ? `${profile.primary_contact.name} · ${profile.primary_contact.relationship}`
-                        : copy.noContactSaved}
-                    </p>
-                  </div>
-                  <div className="w-12 h-12 rounded-full bg-surface-elevated/80 flex items-center justify-center shrink-0">
-                    <AppIcon name="call" className="text-[24px] text-on-secondary" />
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void openHelpFlow("button")}
-                  className="w-full min-h-[52px] px-gutter-lg bg-surface-elevated text-on-surface rounded-full font-label text-label-lg hover:bg-surface transition-colors"
-                >
-                  {profile?.primary_contact
-                    ? `${copy.callNowBtn} · ${profile.primary_contact.name}`
-                    : copy.needHelp}
-                </button>
-              </section>
-            )}
-          </div>
         </div>
+
+        {/* Full-Screen Listening / Speaking Overlay (Stitch MobileBasicSpeaking.html) */}
+        {isListening && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={copy.listeningText}
+            className="fixed inset-0 z-50 bg-primary text-on-primary flex flex-col items-center justify-between px-gutter-lg py-gutter-xl text-center"
+          >
+            <span className="px-gutter-md py-gutter-xs bg-surface-elevated/15 rounded-full font-label text-label-md text-on-primary">
+              {lang === "hi" ? "मैं सुन रहा हूँ" : "Listening to you"}
+            </span>
+
+            <div className="flex flex-col items-center gap-gutter-lg max-w-md w-full my-auto">
+              <div
+                className="h-28 flex items-center justify-center gap-gutter-sm px-gutter-md"
+                aria-hidden="true"
+              >
+                {[
+                  { cls: "h-8", delay: "0.00s" },
+                  { cls: "h-14", delay: "0.12s" },
+                  { cls: "h-20", delay: "0.24s" },
+                  { cls: "h-16", delay: "0.36s" },
+                  { cls: "h-24", delay: "0.18s" },
+                  { cls: "h-28", delay: "0.06s" },
+                  { cls: "h-24", delay: "0.28s" },
+                  { cls: "h-16", delay: "0.42s" },
+                  { cls: "h-20", delay: "0.16s" },
+                  { cls: "h-14", delay: "0.32s" },
+                  { cls: "h-8", delay: "0.08s" },
+                ].map((bar, idx) => (
+                  <span
+                    key={idx}
+                    className={`wave-bar w-1.5 ${bar.cls} rounded-full bg-surface`}
+                    style={{ animationDelay: bar.delay }}
+                  />
+                ))}
+              </div>
+
+              <div className="flex flex-col gap-gutter-xs">
+                <h2 className="font-headline text-display-lg-mobile text-on-primary text-balance">
+                  {lang === "hi"
+                    ? `मैं सुन रहा हूँ, ${profile?.patient.display_name || "दोस्त"}`
+                    : `I'm listening, ${profile?.patient.display_name || "Friend"}`}
+                </h2>
+                <p className="font-body text-body-lg text-on-primary opacity-90 text-pretty">
+                  {lang === "hi"
+                    ? "आराम से बोलें। कोई जल्दी नहीं है।"
+                    : "Speak naturally. Take your time."}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleMicCommand}
+                aria-label={lang === "hi" ? "बोलना पूरा हुआ" : "Finish speaking"}
+                className="w-28 h-28 rounded-full bg-surface text-primary flex items-center justify-center shadow-2xl hover:scale-[1.03] transition-transform"
+              >
+                <AppIcon name="mic" className="text-[56px]" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleMicCommand}
+              className="min-h-[48px] px-gutter-lg inline-flex items-center justify-center font-body text-body-md text-on-primary/80 underline"
+            >
+              {lang === "hi" ? "बोलना पूरा हुआ" : "done speaking"}
+            </button>
+          </div>
+        )}
 
         {/* Full-Screen Caregiver Voice Drop-In Overlay (Stitch mobile_basic_voice_drop_in) */}
         {activeDropIn && (
@@ -1443,16 +1538,20 @@ export default function PatientHomePage() {
             </span>
 
             <div className="flex flex-col items-center gap-gutter-lg max-w-lg w-full my-auto">
-              {activeDropInPerson?.avatar_url && (
+              {activeDropInPerson?.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={activeDropInPerson.avatar_url}
                   alt={activeDropIn.sender_name}
                   className="w-28 h-28 rounded-full object-cover border-4 border-surface"
                 />
+              ) : (
+                <div className="w-28 h-28 rounded-full bg-surface-elevated/15 border-4 border-surface flex items-center justify-center font-headline text-display-lg text-on-primary">
+                  {activeDropIn.sender_name.slice(0, 2).toUpperCase()}
+                </div>
               )}
               <div className="flex flex-col gap-gutter-xs">
-                <h2 className="font-headline text-display-lg text-on-primary">
+                <h2 className="font-headline text-display-lg-mobile lg:text-display-lg text-on-primary">
                   {copy.voiceMessageFrom(activeDropIn.sender_name)}
                 </h2>
                 <p className="font-body text-body-lg text-on-primary opacity-90">
@@ -1461,28 +1560,19 @@ export default function PatientHomePage() {
               </div>
 
               {playingId === activeDropIn.recording_id ? (
-                <div className="flex flex-wrap justify-center gap-gutter-md">
-                  {isPaused ? (
-                    <button
-                      type="button"
-                      onClick={resumeRecordingAudio}
-                      className="min-h-[64px] px-gutter-xl rounded-full bg-surface text-primary font-headline text-headline-md shadow-xl"
-                    >
-                      Resume
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={pauseRecordingAudio}
-                      className="min-h-[64px] px-gutter-xl rounded-full bg-surface-elevated/20 text-on-primary border border-on-primary/30 font-headline text-headline-md"
-                    >
-                      Pause
-                    </button>
-                  )}
+                <div className="flex flex-col items-center gap-gutter-md">
+                  <button
+                    type="button"
+                    aria-label={isPaused ? "Resume voice message" : "Pause voice message"}
+                    onClick={isPaused ? resumeRecordingAudio : pauseRecordingAudio}
+                    className="w-28 h-28 rounded-full bg-surface text-primary flex items-center justify-center shadow-2xl hover:scale-[1.03] transition-transform"
+                  >
+                    <AppIcon name={isPaused ? "play_arrow" : "pause"} className="text-[52px]" />
+                  </button>
                   <button
                     type="button"
                     onClick={handleDismissDropIn}
-                    className="min-h-[64px] px-gutter-xl rounded-full bg-surface text-primary font-headline text-headline-md shadow-xl"
+                    className="min-h-[48px] px-gutter-xl rounded-full bg-surface-elevated/20 text-on-primary border border-on-primary/30 font-label text-label-md"
                   >
                     Done
                   </button>

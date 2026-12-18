@@ -49,6 +49,7 @@ export default function CaregiverPage() {
   const [patients, setPatients] = useState<PatientRow[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
   const [tab, setTab] = useState<TabId>("people");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isOnline = useIsOnline();
 
   // Add / Edit patient forms
@@ -422,56 +423,244 @@ export default function CaregiverPage() {
     router.push("/");
   }
 
-  const tabs: Array<{ id: TabId; label: string }> = [
-    { id: "people", label: `People (${people.length})` },
-    { id: "voices", label: `Voices (${recordings.length})` },
-    { id: "moments", label: `Moments (${moments.length})` },
-    { id: "reminders", label: `Reminders (${reminders.length})` },
-    { id: "contacts", label: `Contacts (${contacts.length})` },
-    { id: "audit", label: "Audit" },
-    { id: "settings", label: "Settings & Digest" },
+  const tabs: Array<{
+    id: TabId;
+    label: string;
+    icon: Parameters<typeof AppIcon>[0]["name"];
+  }> = [
+    { id: "people", label: `People (${people.length})`, icon: "group" },
+    { id: "voices", label: `Voices (${recordings.length})`, icon: "graphic_eq" },
+    { id: "moments", label: `Moments (${moments.length})`, icon: "photo_library" },
+    { id: "reminders", label: `Reminders (${reminders.length})`, icon: "event_note" },
+    { id: "contacts", label: `Contacts (${contacts.length})`, icon: "call" },
+    { id: "audit", label: "Audit & Telemetry", icon: "monitoring" },
+    { id: "settings", label: "Settings & Digest", icon: "settings" },
+  ];
+
+  const mobileDockTabs: Array<{
+    id: TabId;
+    shortLabel: string;
+    icon: Parameters<typeof AppIcon>[0]["name"];
+  }> = [
+    { id: "people", shortLabel: "People", icon: "group" },
+    { id: "voices", shortLabel: "Voices", icon: "mic" },
+    { id: "reminders", shortLabel: "Alerts", icon: "notifications" },
+    { id: "contacts", shortLabel: "Calls", icon: "call" },
+    { id: "settings", shortLabel: "Settings", icon: "settings" },
   ];
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col">
-      <div className="w-full max-w-6xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-md sm:py-gutter-lg flex-1 flex flex-col gap-gutter-md">
-        {/* Top Header (Stitch mobile_basic_caregiver_portal scaled cleanly across desktop) */}
-        <header className="flex flex-col gap-gutter-sm">
+      {/* MOBILE HEADER (md:hidden — Stitch MobileBasicCaregiver.html) */}
+      <header className="md:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur px-gutter-md pt-gutter-md pb-gutter-sm flex items-center justify-between gap-gutter-sm border-b border-outline-variant/60">
+        {patients.length > 0 ? (
+          <select
+            aria-label="Select patient"
+            value={selectedId}
+            onChange={(e) => setSelectedId(e.target.value)}
+            className="min-h-[44px] max-w-[165px] px-gutter-md bg-surface-elevated border border-outline-variant rounded-full font-label text-label-sm text-on-surface truncate"
+          >
+            {patients.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.display_name} · {p.preferred_language.toUpperCase()}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className="font-headline text-headline-sm text-primary">FAMILIAR</span>
+        )}
+
+        <div className="flex items-center gap-gutter-xs shrink-0">
+          <button
+            type="button"
+            onClick={handleSwitchToPatientMode}
+            disabled={!selectedId}
+            className="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md bg-tertiary-container rounded-full font-label text-label-sm text-primary disabled:opacity-50"
+          >
+            <AppIcon name="visibility" className="text-[16px]" />
+            <span>Patient Mode</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={mobileMenuOpen}
+            className="w-11 h-11 bg-surface-elevated border border-outline-variant rounded-full inline-flex items-center justify-center text-on-surface shrink-0"
+          >
+            <AppIcon name="menu" className="text-[20px]" />
+          </button>
+        </div>
+      </header>
+
+      {/* MOBILE FULL-PAGE CAREGIVER MENU SHEET (Stitch MobileBasicCaregiver.html) */}
+      {mobileMenuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Caregiver menu"
+          className="md:hidden fixed inset-0 z-50 bg-surface flex flex-col justify-between px-gutter-lg py-gutter-lg overflow-y-auto"
+        >
+          <div className="flex flex-col gap-gutter-lg">
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <h2 className="font-headline text-headline-lg text-on-surface">Menu</h2>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close menu"
+                className="w-11 h-11 bg-surface-elevated border border-outline-variant rounded-full inline-flex items-center justify-center text-on-surface shrink-0"
+              >
+                <AppIcon name="close" className="text-[20px]" />
+              </button>
+            </div>
+
+            <nav aria-label="Caregiver full menu" className="flex flex-col gap-gutter-md">
+              <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab("people");
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-primary bg-tertiary-container/40"
+                >
+                  <span className="font-body text-body-lg">Caregiver Portal</span>
+                  <AppIcon name="dashboard" className="text-[20px] text-primary" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab("moments");
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-on-surface hover:bg-surface-cream"
+                >
+                  <span className="font-body text-body-lg">Memory Moments ({moments.length})</span>
+                  <AppIcon name="photo_library" className="text-[20px] text-on-surface-muted" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAddPatient((v) => !v);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-on-surface hover:bg-surface-cream"
+                >
+                  <span className="font-body text-body-lg">+ Add New Patient</span>
+                  <AppIcon name="swap_horiz" className="text-[20px] text-on-surface-muted" />
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedId}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    void handleSwitchToPatientMode();
+                  }}
+                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-primary hover:bg-surface-cream disabled:opacity-50"
+                >
+                  <span className="font-body text-body-lg">Open Patient Mode</span>
+                  <AppIcon name="visibility" className="text-[20px] text-primary" />
+                </button>
+              </div>
+
+              <div className="bg-surface-elevated rounded-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab("audit");
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-on-surface hover:bg-surface-cream"
+                >
+                  <span className="font-body text-body-lg">Audit &amp; Telemetry</span>
+                  <AppIcon name="monitoring" className="text-[20px] text-on-surface-muted" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab("settings");
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-on-surface hover:bg-surface-cream"
+                >
+                  <span className="font-body text-body-lg">Full Settings &amp; Digest</span>
+                  <AppIcon name="tune" className="text-[20px] text-on-surface-muted" />
+                </button>
+                <Link
+                  href="/how-to-use"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="min-h-[56px] px-gutter-lg flex items-center justify-between text-on-surface hover:bg-surface-cream"
+                >
+                  <span className="font-body text-body-lg">How to Use</span>
+                  <AppIcon name="help_outline" className="text-[20px] text-on-surface-muted" />
+                </Link>
+              </div>
+
+              <div className="bg-surface-elevated rounded-md border border-outline-variant overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleSignOut();
+                  }}
+                  className="w-full min-h-[56px] px-gutter-lg flex items-center justify-between text-left text-urgent hover:bg-urgent-container"
+                >
+                  <span className="font-body text-body-lg">Sign Out</span>
+                  <AppIcon name="logout" className="text-[20px]" />
+                </button>
+              </div>
+            </nav>
+          </div>
+
+          <p className="text-center font-body text-body-sm text-on-surface-muted pt-gutter-lg">
+            FAMILIAR · Caregiver Portal
+          </p>
+        </div>
+      )}
+
+      <div className="w-full max-w-md md:max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-gutter-md md:py-gutter-lg flex-1 flex flex-col gap-gutter-md">
+        {/* DESKTOP HEADER (hidden md:flex — Stitch CaregiverPortal.html) */}
+        <header className="hidden md:flex flex-col gap-gutter-sm">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm flex-wrap">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.png" alt="FAMILIAR logo" className="w-9 h-9 rounded-sm" />
-              {patients.length > 0 ? (
+              <img src="/logo.png" alt="FAMILIAR logo" className="w-10 h-10 rounded-md object-cover" />
+              <span className="font-headline text-headline-md text-primary mr-gutter-xs">
+                Caregiver Portal
+              </span>
+              {patients.length > 0 && (
                 <select
                   aria-label="Select patient"
                   value={selectedId}
                   onChange={(e) => setSelectedId(e.target.value)}
-                  className="min-h-[44px] px-gutter-md bg-surface-elevated border border-outline rounded-sm font-label text-label-md text-on-surface"
+                  className="min-h-[40px] px-gutter-md bg-surface-elevated border border-outline rounded-full font-label text-label-md text-on-surface"
                 >
                   {patients.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.display_name} ({p.preferred_language.toUpperCase()})
+                      {p.display_name} · {p.preferred_language.toUpperCase()}
                     </option>
                   ))}
                 </select>
-              ) : (
-                <span className="font-headline text-headline-sm text-on-surface">
-                  Caregiver Portal
-                </span>
               )}
               <button
                 type="button"
                 onClick={() => setShowAddPatient((v) => !v)}
-                className="min-h-[44px] px-gutter-md bg-tertiary-container rounded-sm font-label text-label-sm text-on-tertiary-container"
+                className="inline-flex items-center min-h-[40px] px-gutter-md bg-surface-elevated border border-outline rounded-full font-label text-label-md text-on-surface hover:bg-surface-cream"
               >
-                {showAddPatient ? "Cancel" : "+ New Patient"}
+                {showAddPatient ? "Cancel" : "+ Add Patient"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("settings")}
+                className="inline-flex items-center min-h-[40px] px-gutter-md bg-surface-elevated border border-outline rounded-full font-label text-label-md text-on-surface hover:bg-surface-cream"
+              >
+                Settings
               </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-gutter-sm">
               <Link
                 href="/how-to-use"
-                className="font-label text-label-sm text-on-surface-muted hover:text-on-surface"
+                className="font-label text-label-md text-on-surface-muted hover:text-on-surface px-gutter-xs"
               >
                 How to Use
               </Link>
@@ -479,56 +668,56 @@ export default function CaregiverPage() {
                 type="button"
                 onClick={handleSwitchToPatientMode}
                 disabled={!selectedId}
-                className="min-h-[44px] px-gutter-lg bg-surface-elevated border border-outline text-primary rounded-full font-label text-label-md inline-flex items-center justify-center hover:bg-surface-cream disabled:opacity-50"
+                className="min-h-[44px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-md inline-flex items-center justify-center hover:opacity-95 disabled:opacity-50"
               >
-                Switch to Patient Mode →
+                Patient Mode →
               </button>
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="font-label text-label-md text-on-surface-muted hover:text-on-surface underline px-gutter-xs"
+                className="font-label text-label-md text-on-surface-muted hover:text-on-surface px-gutter-xs"
               >
                 Sign Out
               </button>
             </div>
           </div>
-
-          {showAddPatient && (
-            <form
-              onSubmit={handleAddPatient}
-              className="bg-surface-elevated rounded-md border border-outline-variant p-gutter-md flex flex-wrap items-end gap-gutter-sm"
-            >
-              <label className="flex-1 min-w-[200px] flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm text-on-surface">Patient Name *</span>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Dadi"
-                  value={newPatientName}
-                  onChange={(e) => setNewPatientName(e.target.value)}
-                  className="min-h-[44px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
-                />
-              </label>
-              <label className="flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-sm text-on-surface">Language</span>
-                <select
-                  value={newPatientLang}
-                  onChange={(e) => setNewPatientLang(e.target.value as "en" | "hi")}
-                  className="min-h-[44px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
-                >
-                  <option value="en">English</option>
-                  <option value="hi">Hindi (हिन्दी)</option>
-                </select>
-              </label>
-              <button
-                type="submit"
-                className="min-h-[44px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-md"
-              >
-                Create Patient
-              </button>
-            </form>
-          )}
         </header>
+
+        {showAddPatient && (
+          <form
+            onSubmit={handleAddPatient}
+            className="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-md flex flex-wrap items-end gap-gutter-sm"
+          >
+            <label className="flex-1 min-w-[200px] flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-sm text-on-surface">Patient Name *</span>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Dadi"
+                value={newPatientName}
+                onChange={(e) => setNewPatientName(e.target.value)}
+                className="min-h-[44px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+              />
+            </label>
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-sm text-on-surface">Language</span>
+              <select
+                value={newPatientLang}
+                onChange={(e) => setNewPatientLang(e.target.value as "en" | "hi")}
+                className="min-h-[44px] px-gutter-md bg-surface border border-outline-variant rounded-sm font-body text-body-md"
+              >
+                <option value="en">English</option>
+                <option value="hi">Hindi (हिन्दी)</option>
+              </select>
+            </label>
+            <button
+              type="submit"
+              className="min-h-[44px] px-gutter-lg bg-primary text-on-primary rounded-full font-label text-label-md"
+            >
+              Create Patient
+            </button>
+          </form>
+        )}
 
         {!isOnline && (
           <p className="rounded-md bg-secondary-container p-gutter-md font-body text-body-sm text-on-secondary-container">
@@ -546,26 +735,26 @@ export default function CaregiverPage() {
           </p>
         )}
 
-        {/* Compact Daily Digest Summary Strip when visible outside Settings */}
+        {/* Compact Daily Digest Summary Strip */}
         {selectedId && digest && tab !== "settings" && (
           <section className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
-            <div className="bg-tertiary-container rounded-md p-gutter-sm text-center">
+            <div className="bg-tertiary-container rounded-xl border border-tertiary p-gutter-sm text-center">
               <div className="font-headline text-headline-sm tabular-nums text-on-tertiary-container">
                 {digest.reminders_summary.acknowledged_count}
               </div>
               <div className="font-label text-label-sm text-on-tertiary-container">Done today</div>
             </div>
-            <div className="bg-surface-elevated border border-outline-variant rounded-md p-gutter-sm text-center">
+            <div className="bg-surface-elevated border border-outline-variant rounded-xl p-gutter-sm text-center">
               <div className="font-headline text-headline-sm tabular-nums text-on-surface">
                 {digest.reminders_summary.pending_count}
               </div>
               <div className="font-label text-label-sm text-on-surface-muted">Remaining</div>
             </div>
             <div
-              className={`rounded-md p-gutter-sm text-center ${
+              className={`rounded-xl border p-gutter-sm text-center ${
                 digest.reminders_summary.overdue_count > 0
-                  ? "bg-urgent-container text-on-urgent-container"
-                  : "bg-surface-elevated border border-outline-variant text-on-surface"
+                  ? "bg-urgent-container border-urgent text-on-urgent-container"
+                  : "bg-surface-elevated border-outline-variant text-on-surface"
               }`}
             >
               <div className="font-headline text-headline-sm tabular-nums">
@@ -573,7 +762,7 @@ export default function CaregiverPage() {
               </div>
               <div className="font-label text-label-sm">Overdue</div>
             </div>
-            <div className="bg-secondary-container rounded-md p-gutter-sm text-center">
+            <div className="bg-secondary-container border border-secondary/40 rounded-xl p-gutter-sm text-center">
               <div className="font-headline text-headline-sm tabular-nums text-on-secondary-container">
                 {digest.recent_help_requests.length}
               </div>
@@ -584,11 +773,11 @@ export default function CaregiverPage() {
           </section>
         )}
 
-        {/* Clean Underline Tab Bar (Stitch mobile_basic_caregiver_portal) */}
+        {/* DESKTOP PILL TAB BAR (hidden md:flex — Stitch CaregiverPortal.html) */}
         {selectedId && (
           <nav
-            aria-label="Caregiver sections"
-            className="flex items-center gap-gutter-md sm:gap-gutter-lg border-b border-outline overflow-x-auto"
+            aria-label="Caregiver desktop sections"
+            className="hidden md:flex flex-wrap gap-gutter-sm border-b border-outline pb-gutter-md"
           >
             {tabs.map((item) => {
               const active = tab === item.id;
@@ -597,17 +786,34 @@ export default function CaregiverPage() {
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`min-h-[44px] px-gutter-xs border-b-2 font-label text-label-md shrink-0 transition-colors ${
+                  className={`inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md rounded-full font-label text-label-md transition-colors ${
                     active
-                      ? "border-primary text-primary"
-                      : "border-transparent text-on-surface-muted hover:text-on-surface"
+                      ? "bg-primary text-on-primary"
+                      : "bg-surface-elevated text-on-surface border border-outline hover:bg-surface-cream"
                   }`}
                 >
-                  {item.label}
+                  <AppIcon name={item.icon} className="text-[18px]" />
+                  <span>{item.label}</span>
                 </button>
               );
             })}
           </nav>
+        )}
+
+        {/* Mobile Section Heading when opening Menu-only Views (Moments / Audit) */}
+        {selectedId && (tab === "moments" || tab === "audit") && (
+          <div className="md:hidden flex items-center justify-between gap-gutter-sm">
+            <h1 className="font-headline text-headline-md text-on-surface">
+              {tab === "moments" ? "Memory Moments" : "Audit & Telemetry"}
+            </h1>
+            <button
+              type="button"
+              onClick={() => setTab("people")}
+              className="font-label text-label-sm text-primary"
+            >
+              Back to People
+            </button>
+          </div>
         )}
 
         {/* Active Tab Content */}
@@ -1025,12 +1231,41 @@ export default function CaregiverPage() {
           </main>
         )}
 
-        <footer className="pt-gutter-sm text-center border-t border-outline-variant/60">
-          <Link href="/" className="font-label text-label-sm text-primary hover:underline">
-            ← Back to Welcome
+        <footer className="hidden md:block pt-gutter-sm text-center border-t border-outline-variant/60">
+          <Link href="/patient" className="font-label text-label-sm text-primary hover:underline">
+            ← Open Patient Sanctuary
           </Link>
         </footer>
       </div>
+
+      {/* MOBILE FLOATING PILL BOTTOM DOCK (md:hidden — Stitch MobileBasicCaregiver.html) */}
+      {selectedId && (
+        <div className="md:hidden sticky bottom-0 z-30 px-gutter-md pb-gutter-md pt-gutter-xs pointer-events-none">
+          <nav
+            aria-label="Caregiver mobile bottom sections"
+            className="pointer-events-auto max-w-md mx-auto bg-surface-elevated border border-outline-variant rounded-full p-gutter-xs shadow-md grid grid-cols-5 items-center gap-gutter-xs"
+          >
+            {mobileDockTabs.map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`min-h-[50px] rounded-full flex flex-col items-center justify-center gap-0.5 font-label text-label-sm transition-colors ${
+                    active
+                      ? "bg-tertiary-container text-primary"
+                      : "text-on-surface-muted hover:text-on-surface"
+                  }`}
+                >
+                  <AppIcon name={item.icon} className="text-[20px]" />
+                  <span className="text-[11px] leading-tight">{item.shortLabel}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      )}
     </div>
   );
 }
