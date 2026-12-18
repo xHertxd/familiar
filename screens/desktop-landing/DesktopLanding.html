@@ -1,0 +1,376 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MemoCare — Calm Memory Companion (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc4273f5a6abe466===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#174C45',
+        'on-primary': '#F7F5EF',
+        'surface': '#F7F5EF',
+        'surface-cream': '#FAF8F3',
+        'on-surface': '#292F2D',
+        'on-surface-muted': '#57605E',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#292F2D',
+        'secondary': '#C58D50',
+        'on-secondary': '#292F2D',
+        'secondary-container': '#FFEEE0',
+        'on-secondary-container': '#292F2D',
+        'tertiary': '#A9BDAA',
+        'on-tertiary': '#292F2D',
+        'tertiary-container': '#EBF2EB',
+        'on-tertiary-container': '#292F2D',
+        'outline': '#D9C6A5',
+        'outline-variant': '#E8DEC8',
+        'charcoal': '#292F2D',
+        'on-charcoal': '#F7F5EF',
+        'urgent': '#B84A39',
+        'on-urgent': '#FFFFFF',
+        'urgent-container': '#FDF0EE',
+        'on-urgent-container': '#8B2E20',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'editorial': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'editorial-display': ['38px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'editorial-display-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col max-w-7xl mx-auto px-gutter-xl py-gutter-lg gap-section">
+
+    <!-- Top Navigation Bar (No Sign Up / No Login Buttons) -->
+    <header class="flex items-center justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">favorite</span>
+        </div>
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-primary">MemoCare</span>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-gutter-lg" aria-label="Landing sections">
+        <a href="#why-memocare" class="min-h-[48px] inline-flex items-center font-label text-label-md text-on-surface-muted hover:text-on-surface">
+          <span data-design-text-token="label-md">Why MemoCare</span>
+        </a>
+        <a href="#features" class="min-h-[48px] inline-flex items-center font-label text-label-md text-on-surface-muted hover:text-on-surface">
+          <span data-design-text-token="label-md">Features</span>
+        </a>
+        <a href="#how-it-works" class="min-h-[48px] inline-flex items-center font-label text-label-md text-on-surface-muted hover:text-on-surface">
+          <span data-design-text-token="label-md">How It Works</span>
+        </a>
+        <a href="../how-to-use/HowToUse.html" class="min-h-[48px] inline-flex items-center font-label text-label-md text-on-surface-muted hover:text-on-surface">
+          <span data-design-text-token="label-md">Guide</span>
+        </a>
+      </nav>
+
+      <a href="../desktop-patient-preview/DesktopPatientPreview.html" class="min-h-[48px] px-gutter-lg rounded-full bg-primary text-on-primary inline-flex items-center gap-gutter-xs font-label text-label-md shrink-0">
+        <span data-design-text-token="label-md">Preview Patient Mode</span>
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+      </a>
+    </header>
+
+    <!-- Main Full-Length Landing Content -->
+    <main class="flex flex-col gap-section">
+
+      <!-- 1. Hero Section (2-Column Desktop Split) -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <div class="lg:col-span-6 flex flex-col gap-gutter-lg">
+          <div class="inline-flex items-center gap-gutter-xs self-start px-gutter-md py-gutter-xs rounded-full bg-tertiary-container text-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shield_with_heart</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Alzheimer&#39;s &amp; Family Companion</span>
+          </div>
+
+          <h1 data-design-text-token="editorial-display" class="font-display text-editorial-display text-on-surface text-balance">
+            A calm memory companion for the people you love.
+          </h1>
+
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted text-pretty max-w-prose">
+            Help a loved one recognize family faces, hear familiar voices, follow daily routines, and find their way home—on one quiet, glare-free screen.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <a href="#features" class="min-h-[52px] px-gutter-xl bg-primary text-on-primary rounded-full font-label text-label-lg inline-flex items-center gap-gutter-xs">
+              <span data-design-text-token="label-lg">Explore what MemoCare does</span>
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_downward</span>
+            </a>
+            <a href="../desktop-patient-preview/DesktopPatientPreview.html" class="min-h-[52px] px-gutter-xl bg-surface-elevated border border-outline-variant text-on-surface rounded-full font-label text-label-lg inline-flex items-center gap-gutter-xs">
+              <span data-design-text-token="label-lg">Preview Patient Mode</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6">
+          <div class="bg-surface-elevated rounded-xl border border-outline-variant overflow-hidden">
+            <img src="../../images/who_is_with_me_art.jpg" alt="Warm family illustration showing calm recognition and support" class="w-full h-96 object-cover">
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Why MemoCare (USPs) -->
+      <section id="why-memocare" class="flex flex-col gap-gutter-lg">
+        <div class="max-w-2xl flex flex-col gap-gutter-xs">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
+            Designed for dignity, never clinical.
+          </h2>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted text-pretty">
+            Every detail is built to reduce anxiety and keep your loved one feeling safe and respected.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+          <article class="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-xl flex flex-col gap-gutter-md h-full">
+            <div class="w-12 h-12 rounded-full bg-tertiary-container text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">psychology_alt</span>
+            </div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Gentle framing, zero quizzing</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Never asks &#34;Do you remember Rahul?&#34; Instead, it calmly reassures: &#34;This is Rahul, your son.&#34;
+            </p>
+          </article>
+
+          <article class="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-xl flex flex-col gap-gutter-md h-full">
+            <div class="w-12 h-12 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">visibility</span>
+            </div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Glare-free &amp; effortless to tap</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Warm ivory surfaces, large readable type, and generous 48px+ touch targets built for aging eyes and hands.
+            </p>
+          </article>
+
+          <article class="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-xl flex flex-col gap-gutter-md h-full">
+            <div class="w-12 h-12 rounded-full bg-tertiary-container text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">lock</span>
+            </div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Private to your family circle</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Photos, voice recordings, and home locations stay strictly within your invited family—works offline too.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 3. Core Features Breakdown -->
+      <section id="features" class="flex flex-col gap-gutter-lg">
+        <div class="max-w-2xl flex flex-col gap-gutter-xs">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
+            Everything in one quiet companion
+          </h2>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted text-pretty">
+            Five focused tools that support daily independence without overwhelming menus.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+          <article class="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-xl flex flex-col gap-gutter-md h-full">
+            <div class="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">photo_camera</span>
+            </div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Who is this?</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Instant face check and offline family cards that show a person&#39;s name, relationship, and a warm note.
+            </p>
+          </article>
+
+          <article class="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-xl flex flex-col gap-gutter-md h-full">
+            <div class="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">graphic_eq</span>
+            </div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Familiar Voices &amp; Drop-In</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Play saved greetings from children and grandchildren, or receive soothing recorded voice drop-ins.
+            </p>
+          </article>
+
+          <article class="bg-primary text-on-primary rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-md h-full">
+            <div class="flex flex-col gap-gutter-md">
+              <div class="w-12 h-12 rounded-md bg-surface-elevated/15 text-on-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px]" aria-hidden="true">navigation</span>
+              </div>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-primary">Walk Home GPS</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-primary/90 text-pretty">
+                If your loved one feels lost outdoors, a full-screen green compass shows bold Left, Straight, and Right arrows back home.
+              </p>
+            </div>
+            <a href="../desktop-walk-home/DesktopWalkHome.html" class="min-h-[48px] px-gutter-md rounded-full bg-surface text-primary font-label text-label-md inline-flex items-center justify-center gap-gutter-xs self-start">
+              <span data-design-text-token="label-md">Preview GPS Compass</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+
+          <article class="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-xl flex flex-col gap-gutter-md h-full">
+            <div class="w-12 h-12 rounded-md bg-secondary-container text-on-secondary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">notifications_active</span>
+            </div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Calm Daily Routines</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Gentle reminders for meals, water, and medicine—plus a 2-step &#34;I need help&#34; button that alerts family.
+            </p>
+          </article>
+
+          <article class="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-xl flex flex-col gap-gutter-md h-full">
+            <div class="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">mic</span>
+            </div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Voice Assistant</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              One tap to ask &#34;When is Rahul coming over?&#34; or &#34;What day is it?&#34; with calm spoken and written answers.
+            </p>
+          </article>
+
+          <article class="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-xl flex flex-col gap-gutter-md h-full">
+            <div class="w-12 h-12 rounded-md bg-tertiary-container text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">laptop_mac</span>
+            </div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Desktop Caregiver Portal</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Manage trusted people, record voice notes, set home GPS coordinates, and monitor calm activity from your laptop.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 4. How It Works (3 Columns) -->
+      <section id="how-it-works" class="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+        <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">
+          How MemoCare works
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-xl">
+          <div class="flex flex-col gap-gutter-sm">
+            <span data-design-text-token="label-md" class="w-9 h-9 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center">1</span>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Family sets up the circle</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Add trusted people, record short voice notes, set daily routines, and save the home address.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <span data-design-text-token="label-md" class="w-9 h-9 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center">2</span>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Pair one calm screen</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Patient Mode stays focused and uncluttered—no confusing settings, no accidental sign-outs.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <span data-design-text-token="label-md" class="w-9 h-9 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center">3</span>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Stay reassured together</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Caregivers see calm updates when reminders are seen or help is tapped, from anywhere.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Built for Two People -->
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+        <article class="bg-tertiary-container rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-md h-full">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">For your loved one</span>
+            <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-tertiary-container">Patient Mode</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-tertiary-container text-pretty">
+              Large buttons, familiar faces, warm voices, and simple arrow guidance home—available in English and Hindi.
+            </p>
+          </div>
+          <a href="../desktop-patient-preview/DesktopPatientPreview.html" class="min-h-[48px] px-gutter-lg rounded-full bg-primary text-on-primary font-label text-label-md inline-flex items-center gap-gutter-xs self-start">
+            <span data-design-text-token="label-md">Preview Patient Mode</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </a>
+        </article>
+
+        <article class="bg-surface-elevated rounded-xl border border-outline-variant p-gutter-xl flex flex-col justify-between gap-gutter-md h-full">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">For family caregivers</span>
+            <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Caregiver Portal</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Manage trusted people, record voice greetings, schedule reminders, and review gentle activity logs on desktop.
+            </p>
+          </div>
+          <a href="../desktop-caregiver-people/DesktopCaregiverPeople.html" class="min-h-[48px] px-gutter-lg rounded-full bg-surface border border-outline-variant text-on-surface font-label text-label-md inline-flex items-center gap-gutter-xs self-start">
+            <span data-design-text-token="label-md">Explore Caregiver Portal</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </a>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Calm Footer -->
+    <footer class="pt-gutter-lg border-t border-outline-variant flex flex-col sm:flex-row items-center justify-between gap-gutter-sm">
+      <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">
+        Private to your family circle. Not a diagnostic or emergency service.
+      </p>
+      <a href="../how-to-use/HowToUse.html" class="min-h-[40px] inline-flex items-center font-label text-label-md text-primary">
+        <span data-design-text-token="label-md">Read How-To Guide</span>
+      </a>
+    </footer>
+
+  </div>
+
+
+</body></html>

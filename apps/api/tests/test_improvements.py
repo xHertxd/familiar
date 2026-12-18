@@ -491,3 +491,21 @@ def test_patient_moments_and_reassurance_recording_returned(monkeypatch):
         assert res_r.json()["reassurance_recording"]["id"] == str(rec_id)
     finally:
         app.dependency_overrides.clear()
+
+
+def test_passkey_resolve_rp_and_origin():
+    from app.services.passkey import resolve_rp_and_origin
+
+    assert resolve_rp_and_origin("http://localhost:3000") == (
+        "localhost",
+        "http://localhost:3000",
+    )
+    assert resolve_rp_and_origin("https://familiar.xhertxd.me") == (
+        "familiar.xhertxd.me",
+        "https://familiar.xhertxd.me",
+    )
+    assert resolve_rp_and_origin("https://memocare.pages.dev/") == (
+        "memocare.pages.dev",
+        "https://memocare.pages.dev",
+    )
+

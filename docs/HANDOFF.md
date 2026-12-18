@@ -1,7 +1,7 @@
 # MemoCare — Live Session Handoff
 
 **Last Updated:** 2026-12-18  
-**Current Phase:** MemoCare GPS Safe-Places Navigation, Audit Redesign & Mobile/Desktop Stitch UI Complete (`23/23` pytest, `eslint` 0 errors / 0 warnings, `npm run build` 15/15 static routes)
+**Current Phase:** MemoCare Passkey PIN Prompt + Origin Fix, In-App Walk Home Compass Navigation & Stitch Logo Complete (`24/24` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
 
 ---
 
@@ -22,7 +22,11 @@
   - Custom FAMILIAR logo & app icons, `/manifest.webmanifest`, Service Worker (`public/sw.js`), IndexedDB snapshot/audio/moments/outbox offline cache, Cloudflare Workers static export (`wrangler.jsonc` + `output: "export"`).
 - [x] **Persistent Sessions & Direct Patient Sanctuary Redirect (`apps/api/app/config.py`, `apps/web/src/lib/api.ts`, `apps/web/src/app/page.tsx`, `apps/web/src/app/patient/page.tsx`):**
   - Extended default session lifetimes (`patient_session_ttl_hours = 24 * 365 * 10`, `caregiver_unlock_ttl_minutes = 60 * 24 * 365`), added proactive JWT expiry-window refresh (`ensureFreshCaregiverToken`), stopped `401` token deletion so sessions persist until explicit sign-out (`clearAllSessions()`), redirected logged-in users at `/` directly to `/patient`, removed the `Backend: Connected / Storage: supabase` status pill from `/`, and allowed `/patient` to run smoothly under both `patient_token` (locked mode) and `caregiver_token` (direct `/caregiver` access + `patient_id` scoping).
-- [x] `apps/api` tests passing (`23/23` in `tests/test_foundation.py`, `tests/test_caregiver_and_patient.py`, `tests/test_improvements.py`)
+- [x] **Caregiver Passkey PIN Prompt & Origin Normalization (`apps/api/app/services/passkey.py`, `apps/api/app/routers/auth.py`, `apps/web/src/lib/webauthn.ts`, `apps/web/src/app/caregiver/page.tsx`):**
+  - Saving a Caregiver PIN prompts immediately (`"PIN Saved! Add a Passkey too?"`) to register a device Passkey on the spot; updated WebAuthn RP/origin resolution for `localhost` + HTTPS `.xhertxd.me`/`.workers.dev`/`.pages.dev`, `rawId`/`id` matching, and actionable `DOMException` messages.
+- [x] **In-App Turn-by-Turn Walk Home GPS & Turning Compass (`apps/web/src/components/patient/PatientNavigationView.tsx`, `apps/web/src/app/globals.css`, `apps/web/src/app/patient/page.tsx`):**
+  - Full-screen Deep Teal in-app Walk Home sanctuary (`MobileBasicWalkHome` & `DesktopWalkHome`) with ZERO external Google Maps redirects, smooth `.compass-revolve` + `.arrow-float` turning compass driven by OSRM steps & live GPS/device heading, toggleable in-app Leaflet `SafePlaceMap`, Soft Sage `"Take Me Home"` home card, destination switcher (auto-selected when 1 place), voice mute/repeat controls, and MemoCare logo/icons cropped from Stitch `memocare_logo_home_wave.jpg`.
+- [x] `apps/api` tests passing (`24/24` in `tests/test_foundation.py`, `tests/test_caregiver_and_patient.py`, `tests/test_improvements.py`)
 - [x] `apps/web` lint (`npm run lint`, 0 errors / 0 warnings) & production build (`npm run build`, 15 static pages including `/onboarding`) passing
 - [x] Docs & summary updated in `docs/` (`UI_UX_HANDOFF.md` for design handoff) and `Familiar.md`
 

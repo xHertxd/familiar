@@ -70,6 +70,7 @@ export default function CaregiverPage() {
   const [showPin, setShowPin] = useState(false);
   const webauthnReady = useClientSnapshot(() => isWebAuthnSupported(), false);
   const [registeringPasskey, setRegisteringPasskey] = useState(false);
+  const [showPasskeyPrompt, setShowPasskeyPrompt] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -368,6 +369,7 @@ export default function CaregiverPage() {
       setPatients((prev) =>
         prev.map((p) => ({ ...p, passkey_count: (p.passkey_count || 0) + 1 }))
       );
+      setShowPasskeyPrompt(false);
       setStatusMsg(
         "Passkey registered! You can now unlock Patient Mode using your passkey."
       );
@@ -396,6 +398,9 @@ export default function CaregiverPage() {
       setPatients((prev) =>
         prev.map((p) => (p.id === selectedId ? { ...p, has_pin: true } : p))
       );
+      if (webauthnReady) {
+        setShowPasskeyPrompt(true);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save PIN.");
     }
@@ -1301,6 +1306,62 @@ export default function CaregiverPage() {
               );
             })}
           </nav>
+        </div>
+      )}
+
+      {/* Prompt to Add a Passkey right after saving Caregiver PIN */}
+      {showPasskeyPrompt && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add a Passkey"
+          className="fixed inset-0 z-50 bg-charcoal/50 flex items-center justify-center p-gutter-md"
+        >
+          <div className="bg-surface-elevated border border-outline rounded-xl p-gutter-lg max-w-md w-full shadow-xl flex flex-col gap-gutter-md">
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <div className="w-12 h-12 rounded-full bg-tertiary-container text-primary flex items-center justify-center">
+                <AppIcon name="passkey" className="text-[24px]" />
+              </div>
+              <span className="px-gutter-sm py-0.5 bg-tertiary-container rounded-full font-label text-label-sm text-on-tertiary-container">
+                PIN Saved
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-gutter-xs">
+              <h2 className="font-headline text-headline-md text-on-surface">
+                Add a Passkey too?
+              </h2>
+              <p className="font-body text-body-md text-on-surface-muted text-pretty">
+                A Passkey lets you unlock Patient Mode in one tap on this device or your phone — no
+                PIN typing required.
+              </p>
+            </div>
+
+            {error && (
+              <p className="rounded-sm bg-urgent-container p-gutter-sm font-body text-body-sm text-on-urgent-container">
+                {error}
+              </p>
+            )}
+
+            <div className="flex flex-col gap-gutter-sm pt-gutter-xs">
+              <button
+                type="button"
+                disabled={registeringPasskey}
+                onClick={() => void handleRegisterPasskey()}
+                className="w-full min-h-[48px] bg-primary text-on-primary rounded-full font-label text-label-lg inline-flex items-center justify-center gap-gutter-xs disabled:opacity-50"
+              >
+                <AppIcon name="passkey" className="text-[20px]" />
+                <span>{registeringPasskey ? "Adding Passkey..." : "Add Passkey Now"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPasskeyPrompt(false)}
+                className="w-full min-h-[44px] bg-surface border border-outline-variant rounded-full font-label text-label-md text-on-surface"
+              >
+                Skip for now
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

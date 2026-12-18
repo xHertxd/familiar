@@ -1,0 +1,293 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAMILIAR — Walk Home GPS (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc4273f5a6abe466===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#174C45',
+        'on-primary': '#F7F5EF',
+        'surface': '#F7F5EF',
+        'surface-cream': '#FAF8F3',
+        'on-surface': '#292F2D',
+        'on-surface-muted': '#57605E',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#292F2D',
+        'secondary': '#C58D50',
+        'on-secondary': '#292F2D',
+        'secondary-container': '#FFEEE0',
+        'on-secondary-container': '#292F2D',
+        'tertiary': '#A9BDAA',
+        'on-tertiary': '#292F2D',
+        'tertiary-container': '#EBF2EB',
+        'on-tertiary-container': '#292F2D',
+        'outline': '#D9C6A5',
+        'outline-variant': '#E8DEC8',
+        'charcoal': '#292F2D',
+        'on-charcoal': '#F7F5EF',
+        'urgent': '#B84A39',
+        'on-urgent': '#FFFFFF',
+        'urgent-container': '#FDF0EE',
+        'on-urgent-container': '#8B2E20',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'editorial': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'editorial-display': ['38px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'editorial-display-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'editorial-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes arrowNudge {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .arrow-float {
+      animation: arrowNudge 1.8s ease-in-out infinite;
+    }
+    .compass-revolve {
+      transition: transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center;
+    }
+  </style>
+</head>
+<body class="bg-primary text-on-primary font-body antialiased">
+  <div class="min-h-screen flex flex-col justify-between max-w-md mx-auto px-gutter-lg py-gutter-lg gap-gutter-lg">
+
+    <!-- Top Bar: Back + GPS Distance + Voice Toggle -->
+    <header class="flex items-center justify-between gap-gutter-sm">
+      <a href="../mobile-basic-patient-home/MobileBasicPatientHome.html" class="min-h-[48px] px-gutter-md inline-flex items-center gap-gutter-xs rounded-full bg-surface-elevated/15 text-on-primary font-label text-label-md" aria-label="Back to Patient Home">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-md">Back</span>
+      </a>
+
+      <div class="min-h-[48px] px-gutter-md inline-flex items-center gap-gutter-xs rounded-full bg-surface-elevated/15 text-on-primary">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+        <span id="gps-distance-badge" data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">350 m to Home</span>
+      </div>
+
+      <button type="button" id="voice-toggle-btn" onclick="toggleVoiceGuide()" class="w-12 h-12 rounded-full bg-surface-elevated/15 text-on-primary flex items-center justify-center shrink-0" aria-label="Mute or unmute voice directions">
+        <span id="voice-toggle-icon" class="material-symbols-outlined text-[24px]" aria-hidden="true">volume_up</span>
+      </button>
+    </header>
+
+    <!-- Main Full-Screen Directional Arrow Hero -->
+    <main class="flex-1 flex flex-col items-center justify-center text-center gap-gutter-lg py-gutter-md">
+      <div class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-surface-elevated/15">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">my_location</span>
+        <span id="gps-step-label" data-design-text-token="label-md" class="font-label text-label-md text-on-primary">Step 1 of 3 · GPS Active</span>
+      </div>
+
+      <!-- Massive High-Contrast Revolving Compass Arrow -->
+      <div class="relative w-60 h-60 rounded-full bg-surface-elevated/15 border border-on-primary/25 flex items-center justify-center">
+        <div id="compass-dial" class="compass-revolve relative w-full h-full rounded-full flex items-center justify-center" style="transform: rotate(0deg);">
+          <!-- Top directional arc indicator that revolves with the arrow -->
+          <span class="absolute inset-0 rounded-full border-4 border-transparent border-t-on-primary pointer-events-none" aria-hidden="true"></span>
+          <span id="direction-arrow-icon" class="material-symbols-outlined text-[152px] text-on-primary arrow-float" aria-hidden="true">arrow_upward</span>
+        </div>
+      </div>
+
+      <!-- Clear Direction & Street Cue -->
+      <div class="flex flex-col items-center gap-gutter-sm">
+        <h1 id="direction-title" data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-on-primary text-balance">
+          Go Straight
+        </h1>
+        <p id="direction-cue" data-design-text-token="body-lg" class="font-body text-body-lg text-on-primary/90 text-pretty max-w-xs">
+          Walk straight ahead for 120 m along Rose Garden Path.
+        </p>
+      </div>
+
+      <!-- Calm Voice Prompt Pill -->
+      <div class="px-gutter-md py-gutter-sm rounded-xl bg-surface-elevated/10 border border-on-primary/15 inline-flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[20px] text-on-primary" aria-hidden="true">record_voice_over</span>
+        <span id="voice-caption" data-design-text-token="body-md" class="font-body text-body-md text-on-primary">
+          &#34;Keep walking straight, Dadaji.&#34;
+        </span>
+      </div>
+    </main>
+
+    <!-- Bottom Direction Switcher & Safety Help Action -->
+    <footer class="flex flex-col gap-gutter-md">
+      <!-- Interactive Left / Straight / Right Preview -->
+      <div class="grid grid-cols-3 gap-gutter-sm p-gutter-xs rounded-full bg-surface-elevated/15" role="tablist" aria-label="GPS Direction State">
+        <button type="button" data-dir="left" onclick="setDirection(&#39;left&#39;)" class="dir-tab min-h-[48px] rounded-full inline-flex items-center justify-center gap-gutter-xs font-label text-label-md text-on-primary transition-colors duration-state-change" aria-selected="false">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">turn_left</span>
+          <span data-design-text-token="label-md">Left</span>
+        </button>
+
+        <button type="button" data-dir="straight" onclick="setDirection(&#39;straight&#39;)" class="dir-tab min-h-[48px] rounded-full inline-flex items-center justify-center gap-gutter-xs font-label text-label-md bg-surface text-primary transition-colors duration-state-change" aria-selected="true">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_upward</span>
+          <span data-design-text-token="label-md">Straight</span>
+        </button>
+
+        <button type="button" data-dir="right" onclick="setDirection(&#39;right&#39;)" class="dir-tab min-h-[48px] rounded-full inline-flex items-center justify-center gap-gutter-xs font-label text-label-md text-on-primary transition-colors duration-state-change" aria-selected="false">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">turn_right</span>
+          <span data-design-text-token="label-md">Right</span>
+        </button>
+      </div>
+
+      <!-- Safety Action Row -->
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <a href="../mobile-basic-help-confirm/MobileBasicHelpConfirm.html" class="min-h-[48px] px-gutter-md rounded-full bg-secondary-container text-on-secondary-container inline-flex items-center justify-center gap-gutter-xs font-label text-label-md">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+          <span data-design-text-token="label-md">Call Rahul</span>
+        </a>
+
+        <a href="../mobile-basic-patient-home/MobileBasicPatientHome.html" class="min-h-[48px] px-gutter-md rounded-full bg-surface text-primary inline-flex items-center justify-center gap-gutter-xs font-label text-label-md">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+          <span data-design-text-token="label-md">I&#39;m Home</span>
+        </a>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    const DIRECTIONS = {
+      left: {
+        angle: -90,
+        title: 'Turn Left',
+        cue: 'Turn left in 20 m onto Oak Tree Lane toward Home.',
+        step: 'Step 2 of 3 · GPS Active',
+        distance: '190 m to Home',
+        voice: '"Turn left at the corner, Dadaji."'
+      },
+      straight: {
+        angle: 0,
+        title: 'Go Straight',
+        cue: 'Walk straight ahead for 120 m along Rose Garden Path.',
+        step: 'Step 1 of 3 · GPS Active',
+        distance: '350 m to Home',
+        voice: '"Keep walking straight, Dadaji."'
+      },
+      right: {
+        angle: 90,
+        title: 'Turn Right',
+        cue: 'Turn right onto 14 Rose Garden. Your home gate is ahead.',
+        step: 'Step 3 of 3 · Almost Home',
+        distance: '45 m to Home',
+        voice: '"Turn right here. You are almost home."'
+      }
+    };
+
+    let voiceMuted = false;
+
+    function setDirection(dir) {
+      const data = DIRECTIONS[dir];
+      if (!data) return;
+      const dial = document.getElementById('compass-dial');
+      if (dial) {
+        dial.style.transform = `rotate(${data.angle}deg)`;
+      }
+      document.getElementById('direction-title').textContent = data.title;
+      document.getElementById('direction-cue').textContent = data.cue;
+      document.getElementById('gps-step-label').textContent = data.step;
+      document.getElementById('gps-distance-badge').textContent = data.distance;
+      if (!voiceMuted) {
+        document.getElementById('voice-caption').textContent = data.voice;
+      }
+
+      document.querySelectorAll('.dir-tab').forEach(btn => {
+        const isActive = btn.dataset.dir === dir;
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        if (isActive) {
+          btn.classList.remove('text-on-primary');
+          btn.classList.add('bg-surface', 'text-primary');
+        } else {
+          btn.classList.remove('bg-surface', 'text-primary');
+          btn.classList.add('text-on-primary');
+        }
+      });
+    }
+
+    function toggleVoiceGuide() {
+      voiceMuted = !voiceMuted;
+      const icon = document.getElementById('voice-toggle-icon');
+      const caption = document.getElementById('voice-caption');
+      if (voiceMuted) {
+        icon.textContent = 'volume_off';
+        caption.textContent = 'Voice guidance muted';
+      } else {
+        icon.textContent = 'volume_up';
+        const activeBtn = document.querySelector('.dir-tab[aria-selected="true"]');
+        const dir = activeBtn ? activeBtn.dataset.dir : 'straight';
+        caption.textContent = DIRECTIONS[dir].voice;
+      }
+    }
+  </script>
+
+
+</body></html>

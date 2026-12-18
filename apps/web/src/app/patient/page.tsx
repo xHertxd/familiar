@@ -1003,26 +1003,26 @@ export default function PatientHomePage() {
                   </div>
                 </button>
 
-                {/* Take Me Home / Safe Places GPS Card */}
+                {/* Take Me Home / Safe Places GPS Card — Soft Sage Sanctuary (DesktopPatientPreview.html) */}
                 <button
                   type="button"
                   onClick={() => setSection("places")}
-                  className="sm:col-span-2 bg-surface-elevated border border-outline rounded-xl p-gutter-lg sanctuary-shadow flex flex-wrap items-center justify-between gap-gutter-md text-left hover:border-primary transition-colors"
+                  className="sm:col-span-2 bg-tertiary-container text-on-tertiary-container border border-tertiary rounded-xl p-gutter-lg sanctuary-shadow flex flex-wrap items-center justify-between gap-gutter-md text-left hover:opacity-95 transition-opacity"
                 >
                   <div className="flex items-center gap-gutter-md min-w-0 flex-1">
-                    <div className="w-12 h-12 rounded-md bg-tertiary-container flex items-center justify-center shrink-0">
+                    <div className="w-12 h-12 rounded-md bg-surface-elevated border border-tertiary flex items-center justify-center shrink-0">
                       <AppIcon name="navigation" className="text-[26px] text-primary" />
                     </div>
                     <div className="flex flex-col gap-gutter-xs min-w-0">
-                      <h2 className="font-headline text-headline-md text-on-surface">
+                      <h2 className="font-headline text-headline-md text-on-tertiary-container">
                         {copy.takeMeHomeTab}
                       </h2>
-                      <p className={`font-body ${bodyScaleCls} text-on-surface-muted`}>
+                      <p className={`font-body ${bodyScaleCls} text-on-tertiary-container/85`}>
                         {copy.takeMeHomeSub}
                       </p>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-tertiary-container rounded-full font-label text-label-sm text-on-tertiary-container shrink-0">
+                  <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs bg-surface-elevated rounded-full font-label text-label-sm text-primary shrink-0">
                     <AppIcon name="map" className="text-[16px] text-primary" />
                     <span>
                       {(profile?.patient.care_preferences?.safe_places || []).length}{" "}
@@ -1072,15 +1072,17 @@ export default function PatientHomePage() {
               />
             )}
 
-            {/* TAKE ME HOME / SAFE PLACES GPS NAVIGATION */}
+            {/* TAKE ME HOME / SAFE PLACES GPS NAVIGATION (In-App Revolving Compass) */}
             {section === "places" && (
               <PatientNavigationView
                 safePlaces={profile?.patient.care_preferences?.safe_places || []}
                 isOnline={isOnline}
                 lang={lang}
                 fontScale={fontScale}
+                primaryContactName={profile?.primary_contact?.name}
                 onSpeak={speakText}
                 onNeedHelp={() => void openHelpFlow("button")}
+                onBack={() => setSection("home")}
               />
             )}
 
@@ -1531,8 +1533,8 @@ export default function PatientHomePage() {
           </div>
         </div>
 
-        {/* Full-Screen Listening / Speaking Overlay (Stitch MobileBasicSpeaking.html) */}
-        {(isListening || (isSpeaking && !activeDropIn)) && (
+        {/* Full-Screen Listening / Speaking Overlay (hidden during in-app Walk Home compass navigation) */}
+        {(isListening || (isSpeaking && !activeDropIn && section !== "places")) && (
           <div
             role="dialog"
             aria-modal="true"

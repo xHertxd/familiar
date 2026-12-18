@@ -26,14 +26,25 @@ from app.config import get_settings
 def resolve_rp_and_origin(origin_header: str | None) -> tuple[str, str]:
     """Resolve WebAuthn RP ID and expected origin from request Origin header."""
     settings = get_settings()
-    allowed = settings.cors_origin_list or ["http://localhost:3000"]
+    allowed = [o.rstrip("/") for o in (settings.cors_origin_list or ["http://localhost:3000"])]
     chosen = allowed[0]
-    if origin_header and origin_header.rstrip("/") in [o.rstrip("/") for o in allowed]:
-        chosen = origin_header.rstrip("/")
-    elif origin_header and settings.app_env == "development":
-        parsed_req = urlparse(origin_header)
-        if parsed_req.hostname in ("localhost", "127.0.0.1"):
-            chosen = origin_header.rstrip("/")
+    if origin_header:
+        clean_origin = origin_header.rstrip("/")
+        parsed_req = urlparse(clean_origin)
+        host = (parsed_req.hostname or "").lower()
+        if clean_origin in allowed:
+            chosen = clean_origin
+        elif host == "localhost":
+            chosen = clean_origin
+        elif parsed_req.scheme == "https" and (
+            host.endswith(".xhertxd.me")
+            or host.endswith(".workers.dev")
+            or host.endswith(".pages.dev")
+            or host.endswith(".vercel.app")
+        ):
+            chosen = clean_origin
+        elif settings.app_env == "development" and host in ("localhost", "127.0.0.1"):
+            chosen = clean_origin
     parsed = urlparse(chosen)
     rp_id = parsed.hostname or "localhost"
     return rp_id, chosen

@@ -27,6 +27,24 @@ export function isWebAuthnSupported(): boolean {
 
 type RawDescriptor = { id: string; type: PublicKeyCredentialType; transports?: AuthenticatorTransport[] };
 
+function explainWebAuthnError(err: unknown, fallback: string): Error {
+  if (err instanceof DOMException) {
+    if (err.name === "NotAllowedError") {
+      return new Error("Passkey prompt was cancelled or timed out.");
+    }
+    if (err.name === "InvalidStateError") {
+      return new Error("A passkey is already registered on this device.");
+    }
+    if (err.name === "SecurityError") {
+      return new Error(
+        "Passkeys require HTTPS or http://localhost (IP addresses like 127.0.0.1 are blocked by browsers)."
+      );
+    }
+    if (err.message) return new Error(err.message);
+  }
+  return err instanceof Error ? err : new Error(fallback);
+}
+
 export async function createPasskeyCredential(optionsJson: Record<string, unknown>): Promise<Record<string, unknown>> {
   const publicKey: PublicKeyCredentialCreationOptions = {
     ...(optionsJson as unknown as PublicKeyCredentialCreationOptions),
@@ -41,14 +59,20 @@ export async function createPasskeyCredential(optionsJson: Record<string, unknow
     })),
   };
 
-  const cred = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null;
+  let cred: PublicKeyCredential | null = null;
+  try {
+    cred = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null;
+  } catch (err) {
+    throw explainWebAuthnError(err, "Passkey registration failed.");
+  }
   if (!cred) {
     throw new Error("Passkey setup was cancelled.");
   }
   const resp = cred.response as AuthenticatorAttestationResponse;
+  const rawIdB64 = bufferToBase64Url(cred.rawId);
   return {
-    id: cred.id,
-    rawId: bufferToBase64Url(cred.rawId),
+    id: rawIdB64 || cred.id,
+    rawId: rawIdB64,
     type: cred.type,
     response: {
       clientDataJSON: bufferToBase64Url(resp.clientDataJSON),
@@ -67,14 +91,20 @@ export async function getPasskeyAssertion(optionsJson: Record<string, unknown>):
     })),
   };
 
-  const cred = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential | null;
+  let cred: PublicKeyCredential | null = null;
+  try {
+    cred = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential | null;
+  } catch (err) {
+    throw explainWebAuthnError(err, "Passkey sign-in failed.");
+  }
   if (!cred) {
     throw new Error("Passkey unlock was cancelled.");
   }
   const resp = cred.response as AuthenticatorAssertionResponse;
+  const rawIdB64 = bufferToBase64Url(cred.rawId);
   return {
-    id: cred.id,
-    rawId: bufferToBase64Url(cred.rawId),
+    id: rawIdB64 || cred.id,
+    rawId: rawIdB64,
     type: cred.type,
     response: {
       clientDataJSON: bufferToBase64Url(resp.clientDataJSON),

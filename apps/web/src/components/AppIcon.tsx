@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 export type AppIconName =
   | "arrow_back"
   | "arrow_forward"
+  | "arrow_upward"
   | "call"
   | "check_circle"
   | "chevron_right"
@@ -48,6 +49,8 @@ export type AppIconName =
   | "swap_horiz"
   | "today"
   | "tune"
+  | "turn_left"
+  | "turn_right"
   | "upload"
   | "upload_file"
   | "verified_user"
@@ -73,6 +76,27 @@ function renderIconPaths(name: AppIconName): ReactNode {
         <>
           <path d="M5 12h14" />
           <path d="m12 5 7 7-7 7" />
+        </>
+      );
+    case "arrow_upward":
+      return (
+        <>
+          <path d="M12 19V5" />
+          <path d="m5 12 7-7 7 7" />
+        </>
+      );
+    case "turn_left":
+      return (
+        <>
+          <path d="M9 14 4 9l5-5" />
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5V20" />
+        </>
+      );
+    case "turn_right":
+      return (
+        <>
+          <path d="m15 14 5-5-5-5" />
+          <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5V20" />
         </>
       );
     case "chevron_right":

@@ -358,7 +358,7 @@ def webauthn_register_verify(
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Biometric registration verification failed: {exc}",
+            detail=f"Passkey registration verification failed: {exc}",
         ) from exc
 
     with get_conn() as conn:
@@ -411,7 +411,7 @@ def webauthn_unlock_options(
     if not rows:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No device biometrics registered for this patient's caregivers. Use PIN or password.",
+            detail="No passkeys registered for this patient's caregivers yet. Use PIN or password, or add a Passkey in Caregiver Settings.",
         )
 
     options, challenge_token = build_unlock_options(
@@ -427,8 +427,16 @@ def webauthn_unlock_verify(
     request: Request,
     body: WebAuthnUnlockVerifyRequest,
 ) -> dict:
-    cred_id = body.credential.get("id") or body.credential.get("rawId")
-    if not cred_id:
+    raw_id = body.credential.get("rawId")
+    cred_id = body.credential.get("id")
+    candidate_ids = list(
+        dict.fromkeys(
+            cid.rstrip("=")
+            for cid in (raw_id, cred_id)
+            if isinstance(cid, str) and cid
+        )
+    )
+    if not candidate_ids:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing credential id.")
 
     with get_conn() as conn:
@@ -437,12 +445,13 @@ def webauthn_unlock_verify(
             SELECT wc.id, wc.user_id, wc.public_key, wc.sign_count
             FROM webauthn_credentials wc
             JOIN caregiver_memberships cm ON cm.user_id = wc.user_id
-            WHERE wc.credential_id = %s AND cm.patient_id = %s AND cm.status = 'active'
+            WHERE wc.credential_id = ANY(%s) AND cm.patient_id = %s AND cm.status = 'active'
+            LIMIT 1
             """,
-            (cred_id, body.patient_id),
+            (candidate_ids, body.patient_id),
         ).fetchone()
         if not row:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Biometric passkey not recognized.")
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Passkey not recognized.")
 
         try:
             new_sign_count = verify_unlock_payload(
@@ -456,7 +465,7 @@ def webauthn_unlock_verify(
         except Exception as exc:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail=f"Biometric verification failed: {exc}",
+                detail=f"Passkey verification failed: {exc}",
             ) from exc
 
         conn.execute(
