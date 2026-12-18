@@ -735,6 +735,33 @@ export default function CaregiverPage() {
           </p>
         )}
 
+        {/* DESKTOP PILL TAB BAR (fixed above overview strip so tabs never shift) */}
+        {selectedId && (
+          <nav
+            aria-label="Caregiver desktop sections"
+            className="hidden md:flex flex-wrap gap-gutter-sm border-b border-outline pb-gutter-md"
+          >
+            {tabs.map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md rounded-full font-label text-label-md transition-colors ${
+                    active
+                      ? "bg-primary text-on-primary"
+                      : "bg-surface-elevated text-on-surface border border-outline hover:bg-surface-cream"
+                  }`}
+                >
+                  <AppIcon name={item.icon} className="text-[18px]" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
         {/* Compact Daily Digest Summary Strip */}
         {selectedId && digest && tab !== "settings" && (
           <section className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
@@ -771,33 +798,6 @@ export default function CaregiverPage() {
               </div>
             </div>
           </section>
-        )}
-
-        {/* DESKTOP PILL TAB BAR (hidden md:flex — Stitch CaregiverPortal.html) */}
-        {selectedId && (
-          <nav
-            aria-label="Caregiver desktop sections"
-            className="hidden md:flex flex-wrap gap-gutter-sm border-b border-outline pb-gutter-md"
-          >
-            {tabs.map((item) => {
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md rounded-full font-label text-label-md transition-colors ${
-                    active
-                      ? "bg-primary text-on-primary"
-                      : "bg-surface-elevated text-on-surface border border-outline hover:bg-surface-cream"
-                  }`}
-                >
-                  <AppIcon name={item.icon} className="text-[18px]" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
         )}
 
         {/* Mobile Section Heading when opening Menu-only Views (Moments / Audit) */}
