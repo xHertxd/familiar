@@ -4,6 +4,7 @@ import { AppIcon } from "@/components/AppIcon";
 import { SafePlaceMap, type MapPin } from "@/components/maps/SafePlaceMap";
 import type { SupportedLanguage } from "@/lib/i18n";
 import { getPatientCopy } from "@/lib/i18n";
+import { unlockMobileAudio } from "@/lib/speech";
 import type { SafePlace } from "@/lib/types";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -538,7 +539,11 @@ export function PatientNavigationView({
 
           <button
             type="button"
-            onClick={() => setVoiceMuted((m) => !m)}
+            onClick={() => {
+              const nextMuted = !voiceMuted;
+              setVoiceMuted(nextMuted);
+              if (!nextMuted) unlockMobileAudio();
+            }}
             aria-pressed={!voiceMuted}
             className="inline-flex items-center gap-2 min-h-[48px] px-4 sm:px-5 bg-surface-elevated/15 hover:bg-surface-elevated/25 rounded-full font-label text-label-md text-on-primary transition-colors shrink-0"
           >
@@ -629,6 +634,7 @@ export function PatientNavigationView({
               <button
                 type="button"
                 onClick={() => {
+                  unlockMobileAudio();
                   lastSpokenRef.current = "";
                   setViewMode("directions");
                 }}

@@ -1,7 +1,7 @@
 # MemoCare — Live Session Handoff
 
 **Last Updated:** 2026-12-18  
-**Current Phase:** Mobile SpeechSynthesis Audio Unlock + Transparent Favicon & Permanent Trusted Person Delete Complete (`28/28` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
+**Current Phase:** Flagship README.md + Mobile SpeechSynthesis Audio Unlock (`speech.ts` & `PatientNavigationView`) + Transparent Favicon & Permanent Person Delete Complete (`28/28` pytest, `eslint` 0 errors / 0 warnings, `npm run build` static export)
 
 ---
 
