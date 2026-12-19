@@ -245,32 +245,31 @@ export function WhoIsThisScanner({
       {result &&
         (result.state === "MATCH" ? (
           <article className="bg-tertiary-container rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-            <div className="flex items-start justify-between gap-gutter-sm">
-              <div className="flex items-center gap-gutter-md">
-                {result.person?.avatar_url && (
-                  <img
-                    src={result.person.avatar_url}
-                    alt={result.person.display_name}
-                    className="w-16 h-16 rounded-full object-cover border-2 border-surface shrink-0"
-                  />
-                )}
-                <div className="flex flex-col gap-gutter-xs">
-                  <span className="inline-flex self-start px-gutter-sm py-gutter-xs rounded-sm bg-surface-elevated font-label text-label-sm text-primary">
-                    {result.state}
-                  </span>
-                  <h3 className="font-headline text-headline-md text-on-tertiary-container">
-                    {result.message}
-                  </h3>
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <span className="inline-flex px-gutter-sm py-gutter-xs rounded-sm bg-surface-elevated font-label text-label-sm text-primary">
+                {result.state}
+              </span>
               <button
                 type="button"
                 onClick={() => onSpeak(buildMatchSpeech(result))}
-                className="min-h-[40px] px-gutter-md bg-surface-elevated rounded-sm font-label text-label-sm text-on-surface inline-flex items-center gap-gutter-xs shrink-0"
+                className="min-h-[40px] px-gutter-md bg-surface-elevated rounded-full font-label text-label-sm text-on-surface inline-flex items-center gap-gutter-xs shrink-0"
               >
                 <AppIcon name="volume_up" className="text-[18px]" />
                 <span>{copy.readAloudBtn}</span>
               </button>
+            </div>
+
+            <div className="flex items-center gap-gutter-md min-w-0">
+              {result.person?.avatar_url && (
+                <img
+                  src={result.person.avatar_url}
+                  alt={result.person.display_name}
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-surface shrink-0"
+                />
+              )}
+              <h3 className="font-headline text-headline-md text-on-tertiary-container text-pretty min-w-0 flex-1">
+                {result.message}
+              </h3>
             </div>
 
             {result.person?.introduction && (
